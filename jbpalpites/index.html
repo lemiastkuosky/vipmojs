@@ -124,8 +124,19 @@ footer{margin-top:28px;text-align:center;color:var(--mu);font-size:12.5px;paddin
 .bn{flex:1;min-width:0}
 .bn small,.r>small{color:var(--mu);font-size:12.5px}
 .r>small{text-align:right}
-.bar{height:5px;background:var(--s2);border-radius:3px;margin-top:5px}
+.bar{height:5px;background:var(--s2);border-radius:3px;margin-top:5px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--gd);border-radius:3px}
+.bar.ok i{background:var(--ok)}
+.bar.mu i{background:#666}
+.modcard{padding:11px 12px;margin:8px 0;border-radius:13px;background:linear-gradient(90deg,rgba(255,255,255,.045),rgba(255,255,255,.01));border:1px solid rgba(255,255,255,.05)}
+.modcard.up{background:linear-gradient(90deg,rgba(111,212,154,.12),rgba(111,212,154,.015));border-color:rgba(111,212,154,.28)}
+.modtop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.modname{font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:6px}
+.modpct{font-size:16px;font-weight:800}
+.modmeta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px;color:var(--mu)}
+.diff{display:inline-block;padding:1px 7px;border-radius:12px;font-size:11px;font-weight:700;margin-left:5px}
+.diff.up{background:rgba(111,212,154,.16);color:var(--ok)}
+.diff.eq{background:var(--s2);color:var(--mu)}
 .v{padding:12px;border-radius:12px;background:var(--s1);border:1px solid var(--ln);border-left:3px solid var(--mu);font-size:13.5px;margin:12px 0}
 .v.up{border-left-color:var(--ok)}.v.dn{border-left-color:var(--bad)}
 .lg{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:9px 0;border-bottom:1px solid var(--ln);font-size:13px}
@@ -178,7 +189,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="logo" id="lg">🐾</div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.3.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.5.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <nav>
 <button data-t="h" onclick="go('h')"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>Início</button>
@@ -190,8 +201,9 @@ nav button.on{color:var(--gd)}
 <script>
 const N=["Avestruz","Águia","Burro","Borboleta","Cachorro","Cabra","Carneiro","Camelo","Cobra","Coelho","Cavalo","Elefante","Galo","Gato","Jacaré","Leão","Macaco","Porco","Pavão","Peru","Touro","Tigre","Urso","Veado","Vaca"];
 const AE=["🐦","🦅","🐴","🦋","🐕","🐐","🐏","🐪","🐍","🐇","🐎","🐘","🐓","🐈","🐊","🦁","🐒","🐖","🦚","🦃","🐂","🐅","🐻","🦌","🐄"];
-const FN=["Freq. do 1º prêmio","Atraso do 1º","1º neste horário","Freq. 1º ao 5º","Repetição"];
-const MOD=["Bicho 1º","Bicho 1º ao 5º","Dezena 1º","Centena 1º","Milhar 1º","Terno de Grupo","Terno de Dezena"];
+const FN=["Freq. do 1º prêmio","Atraso do 1º","1º neste horário","Freq. 1º ao 5º","Repetição","Data do dia"];
+const DI=5;   // índice do critério "Data do dia" em FN
+const MOD=["Bicho 1º","Bicho 1º ao 5º","Dezena 1º","Centena 1º","Milhar 1º","Terno de Grupo","Terno de Dezena","Centena 500 (fixa)"];
 const ST=["07:20","09:20","11:20","14:20","16:20","18:20","21:20","23:20"];
 const MIN=15,DEC=.985,K=5,BASE=K/25;
 const $=s=>document.querySelector(s);
@@ -199,6 +211,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const pd=(v,n)=>String(v).padStart(n,'0'),pad=v=>pd(v,2);
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const sh=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const slotTime=(d,s)=>s===6&&d&&new Date(d+'T12:00:00').getDay()===6?'19:20':ST[s-1];
 const mins=t=>{const[a,b]=t.split(':');return +a*60+ +b};
 const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
 const hhmm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -213,15 +226,25 @@ const has=(d,s)=>D.find(x=>x.d===d&&x.s===s);
 function nextSlot(){const l=D[D.length-1];return l?{d:l.s===8?sh(l.d,1):l.d,s:l.s%8+1}:{d:today(),s:1}}
 const bo=v=>{v%=100;return v===0?25:Math.ceil(v/4)};              // dezena -> bicho
 const dzs=b=>[0,1,2,3].map(k=>((b-1)*4+k+1)%100);                  // bicho -> 4 dezenas
+// Pela data: [bicho da dezena do dia, bicho do grupo do dia, bicho da dezena invertida]. Ex.: dia 07 -> Águia, Carneiro, Porco.
+const dtB=d=>{const n=+d.slice(8),r=(n%10)*10+Math.floor(n/10);return[bo(n),(n-1)%25+1,bo(r)]};
+const DTL=['Dezena','Grupo','Invertida'];
+
+/* ---------- significância ---------- */
+// Probabilidade de acertar h ou mais vezes só por sorte (Poisson, serve também para eventos raros).
+const pv=(h,e)=>{if(h<=0)return 1;let t=Math.exp(-e),s=0;for(let i=0;i<h;i++){s+=t;t*=e/(i+1)}return Math.max(0,1-s)};
+const fp=p=>p<.001?'<0,1%':(p*100).toFixed(1).replace('.',',')+'%';
+const ALFA=.05/MOD.length;   // correção para o número de modalidades testadas
 
 /* ---------- análise ---------- */
-function feats(h,s){
+function feats(h,s,d){
   const F=FN.map(()=>Array(25).fill(0));
   h.slice(-100).forEach(x=>F[0][x.p[0]-1]++);
   for(let b=1;b<=25;b++){let k=0;for(let i=h.length-1;i>=0&&h[i].p[0]!==b;i--)k++;F[1][b-1]=Math.min(k,100)}
   h.filter(x=>x.s===s).slice(-20).forEach(x=>F[2][x.p[0]-1]++);
   h.slice(-40).forEach(x=>x.p.forEach(b=>F[3][b-1]++));
   if(h.length)h[h.length-1].p.forEach(b=>F[4][b-1]=1);
+  if(d)dtB(d).forEach(b=>F[DI][b-1]++);
   return F.map(a=>{const m=Math.max(...a);return m?a.map(v=>v/m):a});
 }
 const topN=(a,n)=>a.map((v,i)=>i).sort((x,y)=>a[y]-a[x]||x-y).slice(0,n);
@@ -257,6 +280,7 @@ function scoreMod(S,x){   // [acertou?, chance de acertar só por sorte] por mod
   o[0]=[S.X===P[0],1/25];
   o[1]=[set.has(S.b5),k/25];
   o[5]=[S.g.every(b=>set.has(b)),C3(k)/2300];
+  if(x.m){o[7]=[x.m[0]%1000===500,.001]}   // aposta fixa na centena 500 (não depende do funil)
   if(x.m&&S.dX!=null){
     const ms=x.m,dz=new Set(ms.map(v=>v%100));
     o[2]=[S.dX===ms[0]%100,.01];
@@ -271,16 +295,20 @@ function run(){
   const slot=nextSlot(),cacheKey=slot.d+':'+slot.s;
   if(RUN_CACHE&&RUN_CACHE.key===cacheKey)return RUN_CACHE.value;
   const st=FN.map(()=>({a:0,w:0})),st5=FN.map(()=>({a:0,w:0})),cb={a:0,w:0},tot={n:0,h:0},M=MOD.map(()=>({n:0,h:0,e:0})),log=[],C=newC();
+  const dt={n:0,h:0,e:0,hd:[0,0,0]};   // teste isolado do critério "Data do dia" no bicho do 1º prêmio
   let W=FN.map(()=>1/FN.length),W5=W;
   for(let i=0;i<D.length;i++){
     const x=D[i];
     if(i>=MIN){
-      const F=feats(D.slice(0,i),x.s),S=suggest(F,W,W5,C);
+      const F=feats(D.slice(0,i),x.s,x.d),S=suggest(F,W,W5,C);
       const hit=a=>topN(a,K).includes(x.p[0]-1)?1:0;
       const hit5=a=>topN(a,K).filter(b=>x.p.includes(b+1)).length,ex5=K*new Set(x.p).size/25;
       FN.forEach((_,k)=>{st[k].a=st[k].a*DEC+hit(F[k]);st[k].w=st[k].w*DEC+BASE;st5[k].a=st5[k].a*DEC+hit5(F[k]);st5[k].w=st5[k].w*DEC+ex5});
       const hc=hit(S.sc);
       cb.a=cb.a*DEC+hc;cb.w=cb.w*DEC+BASE;tot.n++;tot.h+=hc;
+      const db=dtB(x.d),ds=new Set(db);
+      dt.n++;dt.e+=ds.size/25;if(ds.has(x.p[0]))dt.h++;
+      db.forEach((b,j)=>{if(b===x.p[0])dt.hd[j]++});
       scoreMod(S,x).forEach((r,j)=>{if(r){M[j].n++;if(r[0])M[j].h++;M[j].e+=r[1]}});
       log.push({x,pred:S.top5,h:hc,S:{X:S.X,g:S.g,b5:S.b5,dX:S.dX,dg:S.dg,cent:S.cent,mil:S.mil}});
       W=weights(st);W5=weights(st5,lift5);
@@ -288,7 +316,7 @@ function run(){
     addC(C,x);
   }
   const t=slot;
-  const value={st,cb,tot,M,log,W,W5,t,S:suggest(feats(D,t.s),W,W5,C)};
+  const value={st,cb,tot,M,log,W,W5,t,dt,S:suggest(feats(D,t.s,t.d),W,W5,C)};
   RUN_CACHE={key:cacheKey,value};return value;
 }
 
@@ -300,8 +328,8 @@ const busy=()=>cur.some(Boolean)||curM.some(Boolean);
 // Escolhe sozinho o sorteio de hoje: o primeiro que já passou e não foi lançado; senão o próximo do relógio.
 function auto(){
   const d=today(),m=nowMin();fd=d;rst();
-  const p=ST.findIndex((t,i)=>mins(t)<=m&&!has(d,i+1));
-  if(p>=0)fs=p+1;else{const f=ST.findIndex(t=>mins(t)>m);fs=f>=0?f+1:8}
+  const p=ST.findIndex((_,i)=>mins(slotTime(d,i+1))<=m&&!has(d,i+1));
+  if(p>=0)fs=p+1;else{const f=ST.findIndex((_,i)=>mins(slotTime(d,i+1))>m);fs=f>=0?f+1:8}
 }
 auto();
 function toast(m,u){const t=$('#t');t.innerHTML=esc(m)+(u?'<button onclick="undoSave()">Desfazer</button>':'');t.classList.add('s');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('s'),u?7000:2600)}
@@ -338,7 +366,7 @@ function commit(){
   if(m)o.m=m;
   if(k>=0)D[k]=o;else D.push(o);
   LS={d:fd,s:fs,prev};save();
-  const t=ST[fs-1];
+  const t=slotTime(fd,fs);
   if(fd<today()){const f=ST.findIndex((x,i)=>!has(fd,i+1));rst();if(f>=0)fs=f+1;else auto()}else auto();
   render();toast('Salvo · '+t,1);
 }
@@ -376,6 +404,7 @@ async function cloudSave(silent){
   try{
     const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(D)});
     if(!r.ok)throw new Error('HTTP '+r.status);
+    LSS('bk',today());
     CLD_S={t:Date.now(),ok:true,msg:`${D.length} sorteios salvos`};
     rerender();
     if(!silent)toast('Nuvem atualizada');
@@ -404,6 +433,7 @@ async function cloudLoad(silent){
     });
     D.forEach(x=>{if(!remMap.has(x.d+':'+x.s))extra++});
     if(added){save(true);reposicionar()}
+    LSS('bk',today());
     CLD_B=false;
     CLD_S={t:Date.now(),ok:true,msg:added?`${added} trazidos da nuvem`:`${D.length} sorteios em dia`};
     if(extra)await cloudSave(true);
@@ -417,7 +447,7 @@ async function cloudLoad(silent){
   }
 }
 
-// Lê o texto da página (ou texto colado) e devolve só os sorteios LK dos 8 horários do app. PT e FD são ignorados.
+// Lê o texto da página (ou texto colado) e devolve só os sorteios LK dos 8 horários do app (incluindo 19:20 aos sábados).
 function lkParse(txt,dia,strict){
   txt=txt.replace(/&(?:ordm|#186|#xba);/gi,'º').replace(/&nbsp;|&#160;/g,' ');
   const hd=/\b([A-Z]{2})[\s-]*(\d{2}:\d{2})\b/g,hs=[];let m;
@@ -425,7 +455,7 @@ function lkParse(txt,dia,strict){
   const out=[];
   hs.forEach((h,k)=>{
     if(h.tipo!=='LK')return;
-    const s=ST.indexOf(h.hora)+1;if(!s)return;
+    const s=h.hora==='19:20'?6:ST.indexOf(h.hora)+1;if(!s)return;
     const seg=txt.slice(h.i,k+1<hs.length?hs[k+1].i:undefined);
     const ml=[...seg.matchAll(/\b([1-5])[º°]\s*\|?\s*(\d{4})\b/g)].map(a=>+a[2]);
     if(ml.length!==5)return;
@@ -506,15 +536,15 @@ function setAuto(v){AUTO_LK=v;LSS('as',v?'1':'0');toast(v?'Busca automática lig
 function lkAuto(){
   if(!AUTO_LK||LKB||document.hidden)return;
   const d=today(),m=nowMin();
-  if(!ST.some((t,i)=>mins(t)+3<=m&&!has(d,i+1)))return;
+  if(!ST.some((_,i)=>mins(slotTime(d,i+1))+3<=m&&!has(d,i+1)))return;
   if(LKS&&Date.now()-LKS.t<18e4)return;
   lkHoje(true);
 }
 
 /* ---------- compartilhar ---------- */
 const wa=t=>window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
-const wl=t=>ST[t.s-1]+(t.d!==today()?' · '+t.d.slice(5).split('-').reverse().join('/'):'');
-const EM=["🐾","⭐","🔟","💯","🎯","🎲","🎰"];
+const wl=t=>slotTime(t.d,t.s)+(t.d!==today()?' · '+t.d.slice(5).split('-').reverse().join('/'):'');
+const EM=["🐾","⭐","🔟","💯","🎯","🎲","🎰","5️⃣"];
 const pc=v=>v.toFixed(1).replace('.',',');
 const agora=()=>{const n=new Date();return n.toLocaleDateString('pt-BR')+' às '+n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
 const TITULOS=[["🔮","com 100% de fé e 0% de garantia"],["🎩","direto da cartola, sem truque nenhum"],["🐾","o único que conversa com os bichos"]];
@@ -546,6 +576,10 @@ function sugText(R){
     `🎲 Terno de Grupo: ${S.g.map(pad).join(' / ')}`,
     `🎰 Terno de Dezena: ${ok?S.dg.map(pad).join(' / '):d}`,
     ``,
+    `📅 *PELA DATA (dia ${pad(+R.t.d.slice(8))})*`,
+    `🐾 ${dtB(R.t.d).map((b,i)=>`${DTL[i]}: ${nb(b)}`).join(' · ')}`,
+    `5️⃣ Centena fixa: 500`,
+    ``,
     `⚠️ *ATENÇÃO:* ${AVISOS[lastA]}`,
     ``,
     `_🕒 Gerado em ${agora()}_`
@@ -554,7 +588,7 @@ function sugText(R){
 // Detalhe de um sorteio conferido: bicho, dezena, centena e milhar só no 1º prêmio; bicho extra e ternos do 1º ao 5º.
 function detLines(e){
   const x=e.x,S=e.S,P=x.p,m=x.m,L=[],ok=h=>h?'✅':'❌';
-  L.push(`⏰ *${ST[x.s-1]}* · saiu: ${m?m.map(v=>pd(v,4)).join(' · '):P.map(pad).join(' · ')}`);
+  L.push(`⏰ *${slotTime(x.d,x.s)}* · saiu: ${m?m.map(v=>pd(v,4)).join(' · '):P.map(pad).join(' · ')}`);
   L.push(`🐾 Bicho ${nb(S.X)}: ${ok(P[0]===S.X)}`);
   if(m&&S.dX!=null){
     L.push(`🔟 Dezena ${pad(S.dX)}: ${ok(m[0]%100===S.dX)}`);
@@ -566,6 +600,7 @@ function detLines(e){
   const g=S.g.filter(v=>P.includes(v)).length;
   L.push(`🎲 Terno de Grupo ${S.g.map(pad).join('/')}: ${ok(g===3)} (${g} de 3)`);
   if(m&&S.dX!=null){const dz=m.map(v=>v%100),t=S.dg.filter(v=>dz.includes(v)).length;L.push(`🎰 Terno de Dezena ${S.dg.map(pad).join('/')}: ${ok(t===3)} (${t} de 3)`)}
+  if(m)L.push(`5️⃣ Centena 500: ${ok(m[0]%1000===500)}`);
   return L;
 }
 function statText(R){
@@ -586,8 +621,8 @@ const shS=()=>wa(sugText(LR)),shA=()=>wa(statText(LR));
 /* ---------- telas ---------- */
 function slotStrip(d,fn,sel){
   const td=today(),m=nowMin();
-  const st=i=>has(d,i)?'ok':(d<td||(d===td&&mins(ST[i-1])<=m))?'pen':'fut';
-  return `<div class="strip">${ST.map((t,i)=>{const k=st(i+1);return `<button class="sl ${k}${i+1===sel?' on':''}" onclick="${fn}(${i+1})"><b>${t}</b><small>${k==='ok'?'lançado':k==='pen'?'pendente':'aguarda'}</small></button>`}).join('')}</div>`;
+  const st=i=>has(d,i)?'ok':(d<td||(d===td&&mins(slotTime(d,i))<=m))?'pen':'fut';
+  return `<div class="strip">${ST.map((_,i)=>{const t=slotTime(d,i+1),k=st(i+1);return `<button class="sl ${k}${i+1===sel?' on':''}" onclick="${fn}(${i+1})"><b>${t}</b><small>${k==='ok'?'lançado':k==='pen'?'pendente':'aguarda'}</small></button>`}).join('')}</div>`;
 }
 function todayCard(){
   const d=hd,td=today(),n=ST.filter((t,i)=>has(d,i+1)).length;
@@ -615,6 +650,8 @@ function sugCard(R){
   <div class="tk-g"><small>Bicho que pode sair do 1º ao 5º</small><div class="pills">${pill(S.b5)}</div></div>
   <div class="tk-g"><small>Terno de grupo (1º ao 5º)</small><div class="pills">${S.g.map(pill).join('')}</div></div>
   <div class="tk-g"><small>Terno de dezena (1º ao 5º)</small><div class="pills">${ok?S.dg.map(v=>`<span class="pill"><b>${pad(v)}</b></span>`).join(''):'<small>precisa de milhares registradas</small>'}</div></div>
+  <div class="tk-g"><small>Pela data (dia ${pad(+R.t.d.slice(8))})</small><div class="pills">${dtB(R.t.d).map((b,i)=>`<span class="pill"><b>${pad(b)}</b><i>${DTL[i]} · ${AE[b-1]} ${N[b-1]}</i></span>`).join('')}</div></div>
+  <div class="tk-g"><small>Centena fixa</small><div class="pills"><span class="pill"><b>500</b><i>🐄 Vaca</i></span></div></div>
   <button class="tk-wa" onclick="shS()">Compartilhar no WhatsApp</button>
   <div class="tk-fine">Só uma sugestão para o próximo horário, sem garantia de acerto.</div></section>`;
 }
@@ -636,9 +673,9 @@ function lastCard(R){
   if(!list.length){
     if(hd!==today())return `<div class="card"><div class="sectionhead"><h2>Resultados de ${hd.split('-').reverse().join('/')}</h2></div><div class="sub">Nenhum sorteio lançado neste dia.</div></div>`;
     const x=D[D.length-1];if(!x)return '';
-    return resultCard(x,R,'Último resultado',`${x.d.slice(5).split('-').reverse().join('/')} · ${ST[x.s-1]}`);
+    return resultCard(x,R,'Último resultado',`${x.d.slice(5).split('-').reverse().join('/')} · ${slotTime(x.d,x.s)}`);
   }
-  return list.map(x=>resultCard(x,R,`Resultado · ${ST[x.s-1]}`,x.d.slice(5).split('-').reverse().join('/'))).join('');
+  return list.map(x=>resultCard(x,R,`Resultado · ${slotTime(x.d,x.s)}`,x.d.slice(5).split('-').reverse().join('/'))).join('');
 }
 function vH(R){
   if(!D.length)return `${todayCard()}${sugCard(R)}`;
@@ -650,12 +687,12 @@ function vH(R){
   for(let b=1;b<=25;b++){let n=0;for(let i=D.length-1;i>=0&&!D[i].p.includes(b);i--)n++;delays[b-1]=n}
   const cells=N.map((name,i)=>({name,b:i+1,c:counts[i],d:delays[i]})).sort((a,b)=>b.c-a.c||a.b-b.b);
   const heat=cells.map(x=>`<div class="heatcell" style="--heat:${.08+.48*x.c/max}"><b>${AE[x.b-1]} ${pad(x.b)}</b><small>${x.name}</small><small>${x.c}× · atraso ${x.d}</small></div>`).join('');
-  const logs=R.log.slice(-20),bars=logs.map(e=>`<i title="${e.x.d} ${ST[e.x.s-1]}: ${e.h?'acerto':'não acertou'}" style="height:${e.h?100:12}%"></i>`).join('');
-  const F=feats(D,R.t.s),S=R.S,why=FN.map((name,i)=>({name,weight:R.W[i],value:F[i][S.X-1],score:R.W[i]*F[i][S.X-1]})).sort((a,b)=>b.score-a.score);
+  const logs=R.log.slice(-20),bars=logs.map(e=>`<i title="${e.x.d} ${slotTime(e.x.d,e.x.s)}: ${e.h?'acerto':'não acertou'}" style="height:${e.h?100:12}%"></i>`).join('');
+  const F=feats(D,R.t.s,R.t.d),S=R.S,why=FN.map((name,i)=>({name,weight:R.W[i],value:F[i][S.X-1],score:R.W[i]*F[i][S.X-1]})).sort((a,b)=>b.score-a.score);
   const reasons=why.map(x=>`<div class="reason"><div><b>${x.name}</b><div class="bar"><i style="width:${Math.max(2,x.weight*100)}%"></i></div></div><small class="num mu">peso ${(x.weight*100).toFixed(0)}%</small></div>`).join('');
   const top=cells.slice(0,3).map(x=>`${pad(x.b)} ${x.name}`).join(' · ');
   return `${todayCard()}${sugCard(R)}${lastCard(R)}
-  <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${ST[latest.s-1]}</div></div>
+  <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>
   <details class="more" ${OP.h?'open':''} ontoggle="OP.h=this.open"><summary>Ver análises detalhadas</summary>
   <div class="card"><div class="sectionhead"><h2>Desempenho recente</h2><span class="pillnote">Últimos ${logs.length} testes</span></div>${logs.length?`<div class="spark">${bars}</div><div class="legend"><span>Mais antigo</span><span>Amarelo = acerto</span><span>Mais recente</span></div>`:'<div class="sub">Ainda não há previsões conferidas para montar o gráfico.</div>'}<div class="sub" style="margin-top:10px">O gráfico mostra acertos e não acertos do funil no 1º prêmio. Não representa garantia de desempenho futuro.</div></div>
   <div class="card"><div class="sectionhead"><h2>Mapa de calor dos bichos</h2><span class="pillnote">Últimos ${recent.length}</span></div><div class="sub" style="margin-bottom:10px">Frequência nos cinco prêmios. A intensidade indica quantas aparições foram registradas.</div><div class="heat">${heat}</div><div class="sub" style="margin-top:10px">Mais frequentes neste recorte: ${top||'—'}</div></div>
@@ -680,25 +717,58 @@ function vL(R){
 }
 function vP(R){
   if(!D.length)return sugCard(R);
-  const F=feats(D,R.t.s),sc=R.S.sc,t=topN(sc,10),mx=Math.max(...sc)||1;
+  const F=feats(D,R.t.s,R.t.d),sc=R.S.sc,t=topN(sc,10),mx=Math.max(...sc)||1;
   const rows=t.map((b,i)=>{
     const k=FN.map((_,j)=>R.W[j]*F[j][b]),m=k.indexOf(Math.max(...k));
     return `<div class="r"><span class="n">${i+1}</span><div class="bn"><b>${AE[b]} ${N[b]}</b> <small class="num">${pad(b+1)}</small><div class="bar"><i style="width:${sc[b]/mx*100}%"></i></div></div><small>${FN[m]}</small></div>`}).join('');
-  const {n,h}=R.tot,e=n*BASE,z=n?(h-e)/Math.sqrt(n*BASE*(1-BASE)):0;
+  const {n,h}=R.tot,e=n*BASE,pp=pv(h,e);
   let v,c='';
   if(n<60){v=`Poucos dados: o funil só é testado depois de ${MIN} sorteios e só dá para confiar com 100 ou mais testados. Hoje: ${n}.`}
-  else if(z>2){v=`O funil acertou o 1º prêmio ${h} de ${n} vezes (acaso: ${e.toFixed(0)}). Isso passa do que a sorte explica, mas siga acompanhando.`;c='up'}
-  else{v=`O funil acertou o 1º prêmio ${h} de ${n} vezes (acaso: ${e.toFixed(0)}). Ainda sem vantagem comprovada sobre o acaso.`;c='dn'}
+  else if(pp<.01){v=`O funil acertou o 1º prêmio ${h} de ${n} vezes (acaso: ${e.toFixed(0)}). A chance de isso ser só sorte é ${fp(pp)}. Passa do que a sorte explica, mas siga acompanhando.`;c='up'}
+  else{v=`O funil acertou o 1º prêmio ${h} de ${n} vezes (acaso: ${e.toFixed(0)}). A chance de ser só sorte é ${fp(pp)}: ainda sem vantagem comprovada sobre o acaso.`;c='dn'}
   return `${sugCard(R)}<div class="card"><h2 style="margin-bottom:6px">Ranking dos bichos</h2>${rows}</div><div class="v ${c}">${v}</div>`;
 }
+function dataCard(R){
+  const dt=R.dt;
+  if(!dt.n)return `<div class="card"><h2>Critério “Data do dia”</h2><div class="sub" style="margin-top:6px">Ainda sem testes conferidos.</div></div>`;
+  const pp=pv(dt.h,dt.e),pct=dt.h/dt.n*100,exp=dt.e/dt.n*100,up=pp<.01;
+  const det=DTL.map((l,j)=>`${l}: ${dt.hd[j]}`).join(' · ');
+  return `<div class="card"><div class="sectionhead"><h2>Critério “Data do dia”</h2><span class="pillnote">${dt.n} testes</span></div>
+  <div class="sub" style="margin-bottom:8px">Aposta nos 3 bichos do dia (dezena, grupo e invertida) no 1º prêmio, testada isoladamente em todo o histórico.</div>
+  <div class="modcard ${up?'up':''}"><div class="modtop"><span class="modname">📅 Bichos da data no 1º</span><span class="modpct num ${up?'hit':''}">${pc(pct)}%</span></div>
+  <div class="modmeta num"><span><b>${dt.h}</b> ${dt.h===1?'acerto':'acertos'} · ${dt.n-dt.h} erros</span><span>acaso: ${exp.toFixed(2).replace('.',',')}% · chance de ser sorte: ${fp(pp)}</span></div>
+  <div class="modmeta num"><span>${det}</span></div></div>
+  <div class="sub">Verde só acende se a chance de ser sorte ficar abaixo de 1%.</div></div>`;
+}
 function vA(R){
+  const aboveCount=R.M.filter(m=>m.n&&pv(m.h,m.e)<ALFA).length;
   const rows=MOD.map((n,j)=>{
-    const m=R.M[j];if(!m.n)return `<div class="r"><div class="bn">${n}</div><small>sem dados</small></div>`;
-    const e=m.e,z=(m.h-e)/Math.sqrt(Math.max(e*(1-e/m.n),1e-6)),ok=m.n>=60&&z>3;
-    return `<div class="r"><div class="bn">${n}<br><small>acaso: ${(e/m.n*100).toFixed(2)}% · ${m.n} testes</small></div><small class="num ${ok?'hit':''}"><b>${m.h}</b> ${m.h===1?'acerto':'acertos'} · ${m.n-m.h} ${m.n-m.h===1?'erro':'erros'}<br>${(m.h/m.n*100).toFixed(1)}%${ok?' · acima do acaso':''}</small></div>`}).join('');
+    const m=R.M[j];
+    if(!m.n)return `<div class="modcard"><div class="modtop"><span class="modname">${EM[j]} ${n}</span><small class="mu">sem dados</small></div></div>`;
+    const pct=m.h/m.n*100,exp=m.e/m.n*100,diff=pct-exp,pp=pv(m.h,m.e),up=pp<ALFA;
+    const ratio=exp>0?Math.min(100,pct/(exp*2)*100):0;
+    const sgn=diff>=0?'+':'';
+    return `<div class="modcard ${up?'up':''}">
+      <div class="modtop">
+        <span class="modname">${EM[j]} ${n}</span>
+        <span class="modpct num ${up?'hit':''}">${pc(pct)}%<span class="diff ${up?'up':'eq'}">${sgn}${pc(diff)}%</span></span>
+      </div>
+      <div class="modmeta num">
+        <span><b>${m.h}</b> ${m.h===1?'acerto':'acertos'} · ${m.n-m.h} ${m.n-m.h===1?'erro':'erros'}</span>
+        <span>acaso: ${exp.toFixed(2).replace('.',',')}% · chance de ser sorte: ${fp(pp)}</span>
+      </div>
+      <div class="bar ${up?'ok':m.h?'':'mu'}"><i style="width:${m.h?Math.max(4,ratio):0}%"></i></div>
+    </div>`;
+  }).join('');
   const w=FN.map((f,k)=>`<div class="r"><div class="bn">${f}<div class="bar"><i style="width:${Math.min(100,R.W[k]*100)}%"></i></div></div><small class="num">${lift(R.st[k]).toFixed(2)}x · peso ${(R.W[k]*100).toFixed(0)}%</small></div>`).join('');
-  const lg=R.log.slice(-15).reverse().map(e=>`<div class="lg"><span class="mu num">${e.x.d.slice(5).split('-').reverse().join('/')}<br>${ST[e.x.s-1]}</span><span class="num">1º: <b class="${e.h?'hit':''}">${pad(e.x.p[0])} ${N[e.x.p[0]-1]}</b><br><span class="mu">funil: ${e.pred.map(b=>pad(b+1)).join(' ')}</span></span><b class="${e.h?'hit':''}">${e.h?'acertou':'errou'}</b></div>`).join('');
-  return `<div class="card"><h2>Resultados por modalidade</h2><div class="sub" style="margin:6px 0">Cada sugestão é conferida com o resultado real, usando só o que se sabia antes do sorteio.</div>${rows}<div class="row"><button class="p" onclick="shA()">Compartilhar resultados no WhatsApp</button></div>${R.tot.n?'':'<div class="sub">A conferência começa depois de '+MIN+' sorteios lançados.</div>'}</div>
+  const lg=R.log.slice(-15).reverse().map(e=>`<div class="lg"><span class="mu num">${e.x.d.slice(5).split('-').reverse().join('/')}<br>${slotTime(e.x.d,e.x.s)}</span><span class="num">1º: <b class="${e.h?'hit':''}">${pad(e.x.p[0])} ${N[e.x.p[0]-1]}</b><br><span class="mu">funil: ${e.pred.map(b=>pad(b+1)).join(' ')}</span></span><b class="${e.h?'hit':''}">${e.h?'acertou':'errou'}</b></div>`).join('');
+  return `<div class="card"><div class="sectionhead"><h2>Resultados por modalidade</h2><span class="pillnote">${R.tot.n} testes</span></div>
+  ${R.tot.n?`<div class="dashgrid" style="margin:8px 0 12px"><div class="kpi"><small>Acima do acaso</small><b class="${aboveCount?'hit':''}">${aboveCount} de ${MOD.length}</b></div><div class="kpi"><small>Funil no 1º prêmio</small><b>${pc(R.tot.h/R.tot.n*100)}%</b></div></div>`:''}
+  <div class="sub" style="margin:4px 0 10px">Cada sugestão é conferida com o resultado real, usando só o que se sabia antes do sorteio. “Acima do acaso” só conta se a chance de ser sorte for menor que ${fp(ALFA)}.</div>
+  ${rows}
+  <div class="row" style="margin-top:12px"><button class="p" onclick="shA()">Compartilhar resultados no WhatsApp</button></div>
+  ${R.tot.n?'':'<div class="sub">A conferência começa depois de '+MIN+' sorteios lançados.</div>'}</div>
+  ${dataCard(R)}
   <details class="more" ${OP.a?'open':''} ontoggle="OP.a=this.open"><summary>Ver como o palpite é montado</summary>
   <div class="card"><h2>O que o funil do bicho aprendeu</h2><div class="sub" style="margin:6px 0">1,00x é o acaso. O peso de um critério sobe só se ele ganha do acaso.</div>${w}</div>
   <div class="card"><h2 style="margin-bottom:6px">Últimos sorteios: funil x 1º prêmio</h2>${lg||'<span class="mu">Ainda sem dados.</span>'}</div></details>`;
@@ -707,7 +777,7 @@ function vN(R){
   return `<div class="seg"><button class="${SUB==='c'?'on':''}" onclick="setSub('c')">Conferência</button><button class="${SUB==='p'?'on':''}" onclick="setSub('p')">Padrões</button></div>`+(SUB==='c'?vA(R):vX());
 }
 function vD(){
-  const ls=D.slice(-15).reverse().map(x=>`<div class="r"><div class="bn num">${x.d.split('-').reverse().join('/')} · ${ST[x.s-1]}<br><small>${x.m?x.m.map(v=>pd(v,4)).join(' '):x.p.map(pad).join(' ')}</small></div><button onclick="del('${x.d}',${x.s})">Apagar</button></div>`).join('');
+  const ls=D.slice(-15).reverse().map(x=>`<div class="r"><div class="bn num">${x.d.split('-').reverse().join('/')} · ${slotTime(x.d,x.s)}<br><small>${x.m?x.m.map(v=>pd(v,4)).join(' '):x.p.map(pad).join(' ')}</small></div><button onclick="del('${x.d}',${x.s})">Apagar</button></div>`).join('');
   return `<div class="card"><h2>Look Loterias</h2><div class="sub" style="margin:6px 0 4px">Traz os resultados LK do site e acrescenta só os horários que faltam. O que já está lançado nunca é alterado.</div>
   <div class="row" style="align-items:flex-end"><label class="lb">Dia<input type="date" value="${LKD||today()}" onchange="LKD=this.value"></label><button class="p" style="flex:none;min-width:120px" onclick="lkSync([LKD||today()])" ${LKB?'disabled':''}>Buscar dia</button></div>
   <div class="row"><label class="lb">De<input type="date" value="${LKA}" onchange="LKA=this.value"></label><label class="lb">Até<input type="date" value="${LKE||today()}" onchange="LKE=this.value"></label></div>
@@ -722,14 +792,15 @@ function vD(){
   <input type="url" inputmode="url" placeholder="https://seu-worker.workers.dev/?url=" value="${esc(PX)}" onchange="setPx(this.value)">
   </details></div>
   <div class="card"><h2>Nuvem (Cloudflare KV)</h2><div class="sub" style="margin:6px 0 8px">Salva e sincroniza seus sorteios automaticamente entre celular e PC.</div><div class="row"><button class="p" onclick="cloudLoad(false)" ${CLD_B?'disabled':''}>${CLD_B?'Sincronizando…':'Sincronizar agora'}</button><button class="g" onclick="cloudSave(false)">Enviar para nuvem</button></div><div class="fine${CLD_S&&CLD_S.ok?' okk':''}">${esc(cldStatus())}</div></div>
-  <div class="card"><h2>Backup e segurança</h2><div class="row"><button class="p" onclick="bkpJson()">Backup completo JSON</button><button class="g" onclick="bkp()">Backup TXT</button></div><div class="row"><input type="file" accept=".json,application/json" id="fjson" style="display:none" onchange="imJson(this.files[0])"><button class="g" onclick="$('#fjson').click()">Importar JSON</button><input type="file" accept=".txt,text/plain" id="fi" style="display:none" onchange="im(this.files[0])"><button class="g" onclick="$('#fi').click()">Importar TXT antigo</button></div><div class="sub">${D.length} sorteios guardados neste aparelho. Último backup TXT: ${bk()||'nunca'}. O JSON inclui todos os campos e a versão do formato.</div></div>
+  <div class="card"><h2>Backup e segurança</h2><div class="row"><button class="p" onclick="bkpJson()">Backup completo JSON</button><button class="g" onclick="bkp()">Backup TXT</button></div><div class="row"><input type="file" accept=".json,application/json" id="fjson" style="display:none" onchange="imJson(this.files[0])"><button class="g" onclick="$('#fjson').click()">Importar JSON</button><input type="file" accept=".txt,text/plain" id="fi" style="display:none" onchange="im(this.files[0])"><button class="g" onclick="$('#fi').click()">Importar TXT antigo</button></div><div class="sub">${D.length} sorteios guardados neste aparelho. Último backup: ${bk()||'nunca'}. O JSON inclui todos os campos e a versão do formato.</div></div>
   <div class="card"><h2 style="margin-bottom:6px">Últimos lançamentos</h2>${ls||'<span class="mu">Nada lançado ainda.</span>'}</div>
   <div class="card"><h2>Sobre as análises</h2><div class="sub" style="margin-top:6px">O sistema compara palpites anteriores com resultados cadastrados e usa somente dados anteriores a cada sorteio no teste histórico. Estatísticas passadas não garantem nem asseguram vantagem em sorteios futuros.</div></div>`;
 }
 function bkpJson(){
   const payload={app:'Palpite do Le',format:2,exportedAt:new Date().toISOString(),draws:D};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='palpite-do-le-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup JSON gerado');
+  a.href=url;a.download='palpite-do-le-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  LSS('bk',today());toast('Backup JSON gerado');render();
 }
 function imJson(f){
   if(!f)return;const r=new FileReader();r.onload=()=>{try{
@@ -773,11 +844,15 @@ function pat(){
   [["Último dígito da milhar",v=>v%10],["Dezena (2º dígito)",v=>Math.floor(v/10)%10],["Centena (3º dígito)",v=>Math.floor(v/100)%10],["Milhar (1º dígito)",v=>Math.floor(v/1000)%10]].forEach(([nm,f])=>{
     const c=Array(10).fill(0);ms.forEach(v=>c[f(v)]++);
     add(nm,ms.length,300,chi(c,ms.length)>27.88,'dígito mais frequente: '+am(c))});
+  // Centena 500: quantas vezes saiu contra o esperado (1 em 1000 por milhar)
+  const dm=D.filter(x=>x.m),h1=dm.filter(x=>x.m[0]%1000===500).length,h5=ms.filter(v=>v%1000===500).length;
+  add('Centena 500 no 1º prêmio',dm.length,500,pv(h1,dm.length/1000)<.001,h1+' vezes (acaso: '+(dm.length/1000).toFixed(1).replace('.',',')+')');
+  add('Centena 500 do 1º ao 5º',ms.length,2500,pv(h5,ms.length/1000)<.001,h5+' vezes (acaso: '+(ms.length/1000).toFixed(1).replace('.',',')+')');
   const c1=Array(25).fill(0);D.forEach(x=>c1[x.p[0]-1]++);
   add('Bicho do 1º prêmio',D.length,125,chi(c1,D.length)>51.18,'mais frequente: '+N[am(c1)]);
   const ok=[],bad=[];
   ST.forEach((t,i)=>{const sub=D.filter(x=>x.s===i+1),c=Array(25).fill(0);sub.forEach(x=>c[x.p[0]-1]++);
-    if(sub.length>=125){ok.push(t);if(chi(c,sub.length)>51.18)bad.push(t)}});
+    if(sub.length>=125){ok.push(i===5?'18:20/19:20':t);if(chi(c,sub.length)>51.18)bad.push(i===5?'18:20/19:20':t)}});
   R.push({nm:'Bicho do 1º por horário',n:ok.length,min:1,k:!ok.length?'pen':bad.length?'hit':'mu',
     info:ok.length?ok.length+' horários testados'+(bad.length?' · desvio às '+bad.join(', '):''):'precisa de 125 sorteios por horário'});
   const n2=D.length-1;let h=0;for(let i=1;i<D.length;i++)if(D[i].p[0]===D[i-1].p[0])h++;
