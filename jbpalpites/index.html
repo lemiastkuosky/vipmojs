@@ -87,6 +87,19 @@ footer{margin-top:28px;text-align:center;color:var(--mu);font-size:12.5px;paddin
 .tk-wa{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--gd);color:#201803;font-weight:800;font-size:15.5px}
 .tk-fine{font-size:12px;color:var(--ink2);text-align:center;margin-top:10px}
 
+
+/* bilhete reorganizado */
+.tk-h{font-weight:800;font-size:14px;margin:0 0 10px;display:flex;align-items:center;gap:6px}
+.tk-h small{font-weight:600;font-size:12px;color:var(--ink2)}
+.tk-lab{font-size:12px;color:var(--ink2);margin:12px 0 6px}
+.tk-tile.sm b{font-size:22px;color:var(--tx)}
+.tk-tile.sm small:last-child{font-size:11.5px;margin-top:2px}
+.tk-one{display:flex;align-items:center;gap:12px;background:var(--paper2);border-radius:12px;padding:10px 12px}
+.tk-one .e{font-size:28px;line-height:1}
+.tk-one b{font-size:22px;font-weight:800;color:var(--tx)}
+.tk-one span{color:var(--ink2);font-size:13px}
+.tk-tile.dt b{color:var(--gd)}
+
 /* horários do dia */
 .day{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .day span{flex:1;text-align:center;font-weight:700;padding:10px 8px;cursor:pointer;text-transform:capitalize}
@@ -228,6 +241,7 @@ const bo=v=>{v%=100;return v===0?25:Math.ceil(v/4)};              // dezena -> b
 const dzs=b=>[0,1,2,3].map(k=>((b-1)*4+k+1)%100);                  // bicho -> 4 dezenas
 // Pela data: [bicho da dezena do dia, bicho do grupo do dia, bicho da dezena invertida]. Ex.: dia 07 -> Águia, Carneiro, Porco.
 const dtB=d=>{const n=+d.slice(8),r=(n%10)*10+Math.floor(n/10);return[bo(n),(n-1)%25+1,bo(r)]};
+const dtN=d=>{const n=+d.slice(8);return[n%100,(n-1)%25+1,(n%10)*10+Math.floor(n/10)]};   // números mostrados: dezena, grupo, invertida
 const DTL=['Dezena','Grupo','Invertida'];
 
 /* ---------- significância ---------- */
@@ -542,7 +556,17 @@ function lkAuto(){
 }
 
 /* ---------- compartilhar ---------- */
-const wa=t=>window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
+// Abre o WhatsApp por um link real (funciona no app instalado e no navegador). Se o aparelho bloquear, copia o texto.
+function wa(t){
+  const u='https://api.whatsapp.com/send?text='+encodeURIComponent(t);
+  try{
+    const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';
+    document.body.appendChild(a);a.click();a.remove();
+  }catch(e){
+    try{location.href=u}catch(e2){}
+  }
+  try{if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}
+}
 const wl=t=>slotTime(t.d,t.s)+(t.d!==today()?' · '+t.d.slice(5).split('-').reverse().join('/'):'');
 const EM=["🐾","⭐","🔟","💯","🎯","🎲","🎰","5️⃣"];
 const pc=v=>v.toFixed(1).replace('.',',');
@@ -577,8 +601,7 @@ function sugText(R){
     `🎰 Terno de Dezena: ${ok?S.dg.map(pad).join(' / '):d}`,
     ``,
     `📅 *PELA DATA (dia ${pad(+R.t.d.slice(8))})*`,
-    `🐾 ${dtB(R.t.d).map((b,i)=>`${DTL[i]}: ${nb(b)}`).join(' · ')}`,
-    `5️⃣ Centena fixa: 500`,
+    ...dtB(R.t.d).map((b,i)=>`🐾 ${DTL[i]} ${pad(dtN(R.t.d)[i])}: ${N[b-1]}`),
     ``,
     `⚠️ *ATENÇÃO:* ${AVISOS[lastA]}`,
     ``,
@@ -641,18 +664,25 @@ function todayCard(){
 }
 function sugCard(R){
   if(!D.length)return `<div class="card"><h2>Sem histórico ainda</h2><div class="sub" style="margin-top:6px">Toque em Atualizar resultados para trazer o dia de hoje. Para montar o histórico, use Buscar período na aba Dados.</div></div>`;
-  const S=R.S,d='—',ok=S.dX!=null;
-  const pill=v=>`<span class="pill"><b>${pad(v)}</b><i>${AE[v-1]} ${N[v-1]}</i></span>`;
+  const S=R.S,d='—',ok=S.dX!=null,dn=dtN(R.t.d),db=dtB(R.t.d);
+  const an=v=>`${AE[v-1]} ${N[v-1]}`;
+  const tile=(top,num,bot,cls)=>`<div class="tk-tile sm ${cls||''}"><small>${top}</small><b>${num}</b><small>${bot}</small></div>`;
   return `<section class="ticket"><div class="tk-top"><span class="tk-tag">Palpite do Le</span><span class="tk-when">para ${wl(R.t)}</span></div>
-  <div class="tk-main"><div class="tk-emo">${AE[S.X-1]}</div><div><div class="tk-name">${N[S.X-1]}</div><div class="tk-sub">Bicho do 1º prêmio · grupo ${pad(S.X)}</div></div></div>
+  <div class="tk-h">🥇 1º prêmio</div>
+  <div class="tk-main"><div class="tk-emo">${AE[S.X-1]}</div><div><div class="tk-name">${N[S.X-1]}</div><div class="tk-sub">Bicho · grupo ${pad(S.X)}</div></div></div>
   <div class="tk-tiles"><div class="tk-tile"><small>Dezena</small><b>${ok?pad(S.dX):d}</b></div><div class="tk-tile"><small>Centena</small><b>${ok?pd(S.cent,3):d}</b></div><div class="tk-tile"><small>Milhar</small><b>${ok?pd(S.mil,4):d}</b></div></div>
   <div class="tk-cut"></div>
-  <div class="tk-g"><small>Bicho que pode sair do 1º ao 5º</small><div class="pills">${pill(S.b5)}</div></div>
-  <div class="tk-g"><small>Terno de grupo (1º ao 5º)</small><div class="pills">${S.g.map(pill).join('')}</div></div>
-  <div class="tk-g"><small>Terno de dezena (1º ao 5º)</small><div class="pills">${ok?S.dg.map(v=>`<span class="pill"><b>${pad(v)}</b></span>`).join(''):'<small>precisa de milhares registradas</small>'}</div></div>
-  <div class="tk-g"><small>Pela data (dia ${pad(+R.t.d.slice(8))})</small><div class="pills">${dtB(R.t.d).map((b,i)=>`<span class="pill"><b>${pad(b)}</b><i>${DTL[i]} · ${AE[b-1]} ${N[b-1]}</i></span>`).join('')}</div></div>
-  <div class="tk-g"><small>Centena fixa</small><div class="pills"><span class="pill"><b>500</b><i>🐄 Vaca</i></span></div></div>
-  <button class="tk-wa" onclick="shS()">Compartilhar no WhatsApp</button>
+  <div class="tk-h">🎟️ Do 1º ao 5º prêmio</div>
+  <div class="tk-lab">Bicho</div>
+  <div class="tk-one"><span class="e">${AE[S.b5-1]}</span><b>${pad(S.b5)}</b><span>${N[S.b5-1]}</span></div>
+  <div class="tk-lab">Terno de grupo (os 3 precisam sair)</div>
+  <div class="tk-tiles">${S.g.map(v=>tile('Grupo',pad(v),an(v))).join('')}</div>
+  <div class="tk-lab">Terno de dezena (as 3 precisam sair)</div>
+  <div class="tk-tiles">${ok?S.dg.map(v=>tile('Dezena',pad(v),an(bo(v)))).join(''):'<small>precisa de milhares registradas</small>'}</div>
+  <div class="tk-cut"></div>
+  <div class="tk-h">📅 Pela data <small>dia ${pad(+R.t.d.slice(8))}</small></div>
+  <div class="tk-tiles">${db.map((b,i)=>tile(DTL[i],pad(dn[i]),an(b),'dt')).join('')}</div>
+  <button class="tk-wa" style="margin-top:16px" onclick="shS()">Compartilhar no WhatsApp</button>
   <div class="tk-fine">Só uma sugestão para o próximo horário, sem garantia de acerto.</div></section>`;
 }
 function hitBadges(x,R){
