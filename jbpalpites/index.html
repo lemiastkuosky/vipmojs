@@ -217,7 +217,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="logo" id="lg">🐾</div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.7.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.7.1</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <nav>
 <button data-t="h" onclick="go('h')"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>Início</button>
@@ -231,13 +231,13 @@ const N=["Avestruz","Águia","Burro","Borboleta","Cachorro","Cabra","Carneiro","
 const AE=["🐦","🦅","🐴","🦋","🐕","🐐","🐏","🐪","🐍","🐇","🐎","🐘","🐓","🐈","🐊","🦁","🐒","🐖","🦚","🦃","🐂","🐅","🐻","🦌","🐄"];
 const FN=["Freq. do 1º prêmio","Atraso do 1º","1º neste horário","Freq. 1º ao 5º","Repetição","Data do dia"];
 const DI=5;   // índice do critério "Data do dia" em FN
-const MOD=["Bicho 1º","Bicho 1º ao 5º","Dezena 1º","Centena 1º","Milhar 1º","Terno de Grupo","Terno de Dezena","Centena 500 (fixa)"];
+const MOD=["Bicho 1º","Grupo 1º ao 5º","Dezena 1º","Centena 1º","Milhar 1º","Terno de Grupo","Terno de Dezena","Centena 500 (fixa)","Centena 1º ao 5º","Milhar 1º ao 5º"];
 const ST=["07:20","09:20","11:20","14:20","16:20","18:20","21:20","23:20"];
 const MIN=15,DEC=.985,K=5,BASE=K/25;
 // Tabela de pagamento por R$ 1 apostado (editável na aba Análise > Retorno).
-const PAY0={b:20,dz:8,ce:800,mi:8000,tg:150,td:5000};
-const PAYMAP=['b',null,'dz','ce','mi','tg','td','ce'];   // chave de pagamento de cada item de MOD (Bicho 1º ao 5º não tem tabela)
-const PAYN={b:'Grupo (bicho)',dz:'Dezena',ce:'Centena',mi:'Milhar',tg:'Terno de Grupo',td:'Terno de Dezena'};
+const PAY0={b:20,b5:4,dz:8,ce:800,c5:160,mi:8000,m5:1600,tg:150,td:5000};
+const PAYMAP=['b','b5','dz','ce','mi','tg','td',null,'c5','m5'];
+const PAYN={b:'Grupo (1º)',b5:'Grupo (1º ao 5º)',dz:'Dezena (1º)',c5:'Centena (1º ao 5º)',ce:'Centena (1º)',m5:'Milhar (1º ao 5º)',mi:'Milhar (1º)',tg:'Terno de Grupo',td:'Terno de Dezena'};
 let PAY={...PAY0},RP=30,STK=1;
 try{PAY={...PAY0,...JSON.parse(localStorage.getItem('pay')||'{}')};RP=+localStorage.getItem('rp');if(![0,7,15,30,60].includes(RP))RP=30;STK=+localStorage.getItem('stk')||1}catch(e){}
 const $=s=>document.querySelector(s);
@@ -340,6 +340,8 @@ function scoreMod(S,x){   // [acertou?, chance de acertar só por sorte] por mod
     o[3]=[S.cent===ms[0]%1000,.001];
     o[4]=[S.mil===ms[0],1e-4];
     o[6]=[S.dg.every(v=>dz.has(v)),C3(dz.size)/161700];
+    o[8]=[ms.some(v=>v%1000===S.cent),1-Math.pow(.999,ms.length)];
+    o[9]=[ms.includes(S.mil),1-Math.pow(.9999,ms.length)];
   }
   return o;
 }
@@ -621,7 +623,7 @@ function wa(t){
   try{if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}
 }
 const wl=t=>slotTime(t.d,t.s)+(t.d!==today()?' · '+t.d.slice(5).split('-').reverse().join('/'):'');
-const EM=["🐾","⭐","🔟","💯","🎯","🎲","🎰","5️⃣"];
+const EM=["🐾","🐾","🔟","💯","🎯","🎲","🎰","5️⃣","💯","🎯"];
 const pc=v=>v.toFixed(1).replace('.',',');
 const agora=()=>{const n=new Date();return n.toLocaleDateString('pt-BR')+' às '+n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
 const TITULOS=[["🔮","com 100% de fé e 0% de garantia"],["🎩","direto da cartola, sem truque nenhum"],["🐾","o único que conversa com os bichos"]];
@@ -649,7 +651,9 @@ function sugText(R){
     `🎯 Milhar: ${ok?pd(S.mil,4):d}`,
     ``,
     `🎟️ *DO 1º AO 5º PRÊMIO*`,
-    `⭐ Bicho: ${nb(S.b5)}`,
+    `🐾 Grupo 1º ao 5º: ${nb(S.b5)}`,
+    `💯 Centena 1º ao 5º: ${ok?pd(S.cent,3):d}`,
+    `🎯 Milhar 1º ao 5º: ${ok?pd(S.mil,4):d}`,
     `🎲 Terno de Grupo: ${S.g.map(pad).join(' / ')}`,
     `🎰 Terno de Dezena: ${ok?S.dg.map(pad).join(' / '):d}`,
     ``,
@@ -673,7 +677,13 @@ function detLines(e){
     L.push(`🎯 Milhar ${pd(S.mil,4)}: ${ok(m[0]===S.mil)}`);
   }
   const i5=P.indexOf(S.b5);
-  L.push(`⭐ Bicho 1º ao 5º ${nb(S.b5)}: ${i5>=0?`✅ (saiu no ${i5+1}º)`:'❌'}`);
+  L.push(`🐾 Grupo 1º ao 5º ${nb(S.b5)}: ${i5>=0?`✅ (saiu no ${i5+1}º)`:'❌'}`);
+  if(m&&S.dX!=null){
+    const c5=m.findIndex(v=>v%1000===S.cent);
+    const m5=m.indexOf(S.mil);
+    L.push(`💯 Centena 1º ao 5º ${pd(S.cent,3)}: ${c5>=0?`✅ (saiu no ${c5+1}º)`:'❌'}`);
+    L.push(`🎯 Milhar 1º ao 5º ${pd(S.mil,4)}: ${m5>=0?`✅ (saiu no ${m5+1}º)`:'❌'}`);
+  }
   const g=S.g.filter(v=>P.includes(v)).length;
   L.push(`🎲 Terno de Grupo ${S.g.map(pad).join('/')}: ${ok(g===3)} (${g} de 3)`);
   if(m&&S.dX!=null){const dz=m.map(v=>v%100),t=S.dg.filter(v=>dz.includes(v)).length;L.push(`🎰 Terno de Dezena ${S.dg.map(pad).join('/')}: ${ok(t===3)} (${t} de 3)`)}
@@ -727,8 +737,10 @@ function sugCard(R){
   <div class="tk-tiles"><div class="tk-tile"><small>Dezena</small><b>${ok?pad(S.dX):d}</b></div><div class="tk-tile"><small>Centena</small><b>${ok?pd(S.cent,3):d}</b></div><div class="tk-tile"><small>Milhar</small><b>${ok?pd(S.mil,4):d}</b></div></div>
   <div class="tk-cut"></div>
   <div class="tk-h">🎟️ Do 1º ao 5º prêmio</div>
-  <div class="tk-lab">Bicho</div>
+  <div class="tk-lab">Grupo 1º ao 5º</div>
   <div class="tk-one"><span class="e">${AE[S.b5-1]}</span><b>${pad(S.b5)}</b><span>${N[S.b5-1]}</span></div>
+  <div class="tk-lab">Centena e Milhar (1º ao 5º)</div>
+  <div class="tk-tiles two">${tile('Centena 1º–5º',ok?pd(S.cent,3):d,ok?'mesma centena do palpite':'precisa de milhares')}${tile('Milhar 1º–5º',ok?pd(S.mil,4):d,ok?'mesma milhar do palpite':'precisa de milhares')}</div>
   <div class="tk-lab">Terno de grupo (os 3 precisam sair)</div>
   <div class="tk-tiles">${S.g.map(v=>tile('Grupo',pad(v),an(v))).join('')}</div>
   <div class="tk-lab">Terno de dezena (as 3 precisam sair)</div>
@@ -891,8 +903,8 @@ function vG(R){
     <div class="kpi" style="margin:0 0 6px"><small>Saldo se jogasse tudo</small><b class="num ${net<0?'neg':'hit'}">${net>=0?'+':''}${brl(net)}</b></div>${rows}`:'<div class="sub" style="margin-top:10px">Ainda sem sorteios conferidos neste período.</div>'}
     <div class="v ${net<0?'dn':'up'}" style="margin-top:12px">${net<0?'Este é o retorno do que o histórico mostra: o palpite se comporta como o acaso, e a tabela de pagamento paga menos do que a chance real de acertar. Por isso o saldo tende a ficar negativo.':'Saldo positivo neste período. Períodos curtos oscilam muito: um único acerto de milhar ou terno muda o resultado, então olhe também “Tudo”.'}</div></div>
   <div class="card"><h2>Tabela de pagamento</h2><div class="sub" style="margin:6px 0 4px">Quanto cada R$ 1 paga. Ajuste se a casa mudar.</div>
-    <div class="pay">${['b','dz','ce','mi','tg','td'].map(pr).join('')}</div>
-    <div class="sub" style="margin-top:10px">Terno de Grupo e Terno de Dezena valem do 1º ao 5º prêmio; as demais, só o 1º. O “Bicho 1º ao 5º” não entra na conta porque não tem valor na tabela.</div></div>`;
+    <div class="pay">${['b','b5','dz','c5','ce','m5','mi','tg','td'].map(pr).join('')}</div>
+    <div class="sub" style="margin-top:10px">Grupo (1º ao 5º), Centena (1º ao 5º), Milhar (1º ao 5º), Terno de Grupo e Terno de Dezena valem do 1º ao 5º prêmio; as demais, só o 1º.</div></div>`;
 }
 function vN(R){
   return `<div class="seg"><button class="${SUB==='c'?'on':''}" onclick="setSub('c')">Conferência</button><button class="${SUB==='g'?'on':''}" onclick="setSub('g')">Retorno</button><button class="${SUB==='p'?'on':''}" onclick="setSub('p')">Padrões</button></div>`+(SUB==='c'?vA(R):SUB==='g'?vG(R):vX());
