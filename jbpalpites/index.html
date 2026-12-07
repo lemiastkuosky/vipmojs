@@ -196,6 +196,18 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(26,26,26
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;padding:6px 0;min-height:52px;color:var(--mu);font-size:11.5px;font-weight:600}
 nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--gd)}
+/* retorno financeiro e quente/fria */
+.pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 2px}
+.pay .lb input{min-height:42px}
+.gr{padding:11px 0;border-bottom:1px solid var(--ln)}
+.gr:last-child{border:0}
+.gr .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.gr .t b{font-size:14.5px}
+.gr .t span{font-size:16px;font-weight:800}
+.gr .m{display:flex;justify-content:space-between;gap:8px;margin-top:3px;font-size:12px;color:var(--mu)}
+.neg{color:var(--bad)}
+.tk-tiles.two{grid-template-columns:repeat(2,1fr)}
+.seg.five button{padding:0 3px;font-size:13.5px}
 #t{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:92vw;background:var(--gd);color:#201803;padding:10px 18px;border-radius:24px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:5}
 #t.s{opacity:1;pointer-events:auto}
 #t button{min-height:34px;padding:0 12px;background:#201803;color:var(--gd);border:0}
@@ -205,7 +217,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="logo" id="lg">🐾</div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.6.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.7.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <nav>
 <button data-t="h" onclick="go('h')"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>Início</button>
@@ -222,6 +234,12 @@ const DI=5;   // índice do critério "Data do dia" em FN
 const MOD=["Bicho 1º","Bicho 1º ao 5º","Dezena 1º","Centena 1º","Milhar 1º","Terno de Grupo","Terno de Dezena","Centena 500 (fixa)"];
 const ST=["07:20","09:20","11:20","14:20","16:20","18:20","21:20","23:20"];
 const MIN=15,DEC=.985,K=5,BASE=K/25;
+// Tabela de pagamento por R$ 1 apostado (editável na aba Análise > Retorno).
+const PAY0={b:20,dz:8,ce:800,mi:8000,tg:150,td:5000};
+const PAYMAP=['b',null,'dz','ce','mi','tg','td','ce'];   // chave de pagamento de cada item de MOD (Bicho 1º ao 5º não tem tabela)
+const PAYN={b:'Grupo (bicho)',dz:'Dezena',ce:'Centena',mi:'Milhar',tg:'Terno de Grupo',td:'Terno de Dezena'};
+let PAY={...PAY0},RP=30,STK=1;
+try{PAY={...PAY0,...JSON.parse(localStorage.getItem('pay')||'{}')};RP=+localStorage.getItem('rp');if(![0,7,15,30,60].includes(RP))RP=30;STK=+localStorage.getItem('stk')||1}catch(e){}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pd=(v,n)=>String(v).padStart(n,'0'),pad=v=>pd(v,2);
@@ -297,6 +315,17 @@ function suggest(F,W,W5,C){
     S.dX=pk(X);S.dg=g.map(pk);S.cent=am(C.hd)*100+S.dX;S.mil=am(C.th)*1000+S.cent;
   }
   return S;
+}
+// Quente e fria: dígito mais e menos frequente em cada posição da milhar, contando as 5 milhares de cada sorteio guardado.
+function hotcold(){
+  const ms=D.filter(x=>x.m).flatMap(x=>x.m);
+  if(ms.length<300)return null;
+  const pos=[v=>Math.floor(v/1000)%10,v=>Math.floor(v/100)%10,v=>Math.floor(v/10)%10,v=>v%10];
+  const cs=pos.map(f=>{const c=Array(10).fill(0);ms.forEach(v=>c[f(v)]++);return c});
+  const hot=cs.map(c=>c.indexOf(Math.max(...c))),cold=cs.map(c=>c.indexOf(Math.min(...c)));
+  const cc=Array(1000).fill(0);ms.forEach(v=>cc[v%1000]++);
+  const mk=a=>{const mil=+a.join(''),cent=mil%1000;return{mil,cent,vz:cc[cent]}};
+  return{n:ms.length,esp:ms.length/1000,hot:mk(hot),cold:mk(cold)};
 }
 const C3=k=>k*(k-1)*(k-2)/6;
 function scoreMod(S,x){   // [acertou?, chance de acertar só por sorte] por modalidade
@@ -606,7 +635,7 @@ let lastT=-1,lastA=-1;
 const sorteia=(a,l)=>{let i;do{i=Math.floor(Math.random()*a.length)}while(a.length>1&&i===l);return i};   // nunca repete o do compartilhamento anterior
 const nb=b=>`${N[b-1]} (${pad(b)})`;
 function sugText(R){
-  const S=R.S,d='—',ok=S.dX!=null;
+  const S=R.S,d='—',ok=S.dX!=null,hc=hotcold();
   lastT=sorteia(TITULOS,lastT);lastA=sorteia(AVISOS,lastA);
   const[em,sub]=TITULOS[lastT];
   return[
@@ -627,6 +656,7 @@ function sugText(R){
     `📅 *PELA DATA (dia ${pad(+R.t.d.slice(8))})*`,
     ...dtB(R.t.d).map((b,i)=>`🐾 ${DTL[i]} ${pad(dtN(R.t.d)[i])}: ${N[b-1]}`),
     ``,
+    ...(hc?[`🔥 *QUENTE E FRIA*`,`🔥 Centena quente: ${pd(hc.hot.cent,3)} · Milhar quente: ${pd(hc.hot.mil,4)}`,`🧊 Centena fria: ${pd(hc.cold.cent,3)} · Milhar fria: ${pd(hc.cold.mil,4)}`,``]:[]),
     `⚠️ *ATENÇÃO:* ${AVISOS[lastA]}`,
     ``,
     `_🕒 Gerado em ${agora()}_`
@@ -706,6 +736,11 @@ function sugCard(R){
   <div class="tk-cut"></div>
   <div class="tk-h">📅 Pela data <small>dia ${pad(+R.t.d.slice(8))}</small></div>
   <div class="tk-tiles">${db.map((b,i)=>tile(DTL[i],pad(dn[i]),an(b),'dt')).join('')}</div>
+  ${(()=>{const hc=hotcold();if(!hc)return '';const f=v=>String(v).replace('.',',');
+    const t=(ic,nm,num,sub)=>`<div class="tk-tile sm"><small>${ic} ${nm}</small><b>${num}</b><small>${sub}</small></div>`;
+    return `<div class="tk-cut"></div><div class="tk-h">🔥 Quente e 🧊 fria <small>dígitos mais e menos frequentes</small></div>
+    <div class="tk-tiles two">${t('🔥','Centena quente',pd(hc.hot.cent,3),'saiu '+hc.hot.vz+'× (acaso '+f(hc.esp.toFixed(1))+')')}${t('🔥','Milhar quente',pd(hc.hot.mil,4),'')}${t('🧊','Centena fria',pd(hc.cold.cent,3),'saiu '+hc.cold.vz+'× (acaso '+f(hc.esp.toFixed(1))+')')}${t('🧊','Milhar fria',pd(hc.cold.mil,4),'')}</div>
+    <div class="tk-fine" style="margin-top:8px">Mostra o que já saiu mais e menos. Não torna nenhum número mais provável.</div>`})()}
   <button class="tk-wa" style="margin-top:16px" onclick="shS()">Compartilhar no WhatsApp</button>
   <div class="tk-fine">Só uma sugestão para o próximo horário, sem garantia de acerto.</div></section>`;
 }
@@ -746,7 +781,7 @@ function vH(R){
   const reasons=why.map(x=>`<div class="reason"><div><b>${x.name}</b><div class="bar"><i style="width:${Math.max(2,x.weight*100)}%"></i></div></div><small class="num mu">peso ${(x.weight*100).toFixed(0)}%</small></div>`).join('');
   const top=cells.slice(0,3).map(x=>`${pad(x.b)} ${x.name}`).join(' · ');
   return `${todayCard()}${sugCard(R)}${lastCard(R)}
-  <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>
+  <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º · acaso 20,0%</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>
   <details class="more" ${OP.h?'open':''} ontoggle="OP.h=this.open"><summary>Ver análises detalhadas</summary>
   <div class="card"><div class="sectionhead"><h2>Desempenho recente</h2><span class="pillnote">Últimos ${logs.length} testes</span></div>${logs.length?`<div class="spark">${bars}</div><div class="legend"><span>Mais antigo</span><span>Amarelo = acerto</span><span>Mais recente</span></div>`:'<div class="sub">Ainda não há previsões conferidas para montar o gráfico.</div>'}<div class="sub" style="margin-top:10px">O gráfico mostra acertos e não acertos do funil no 1º prêmio. Não representa garantia de desempenho futuro.</div></div>
   <div class="card"><div class="sectionhead"><h2>Mapa de calor dos bichos</h2><span class="pillnote">Últimos ${recent.length}</span></div><div class="sub" style="margin-bottom:10px">Frequência nos cinco prêmios. A intensidade indica quantas aparições foram registradas.</div><div class="heat">${heat}</div><div class="sub" style="margin-top:10px">Mais frequentes neste recorte: ${top||'—'}</div></div>
@@ -827,8 +862,40 @@ function vA(R){
   <div class="card"><h2>O que o funil do bicho aprendeu</h2><div class="sub" style="margin:6px 0">1,00x é o acaso. O peso de um critério sobe só se ele ganha do acaso.</div>${w}</div>
   <div class="card"><h2 style="margin-bottom:6px">Últimos sorteios: funil x 1º prêmio</h2>${lg||'<span class="mu">Ainda sem dados.</span>'}</div></details>`;
 }
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num2=s=>{const v=parseFloat(String(s).replace(',','.'));return isFinite(v)&&v>=0?v:null};
+function setPay(k,v){const x=num2(v);if(x===null){toast('Valor inválido');render();return}PAY[k]=x;LSS('pay',JSON.stringify(PAY));render()}
+function setStk(v){const x=num2(v);if(!x){toast('Valor inválido');render();return}STK=x;LSS('stk',String(x));render()}
+function setRP(n){RP=n;LSS('rp',String(n));render()}
+function vG(R){
+  const last=R.log.length?R.log[R.log.length-1].x.d:today(),from=RP?sh(last,-(RP-1)):'0000-00-00';
+  const L=R.log.filter(e=>e.x.d>=from),dias=new Set(L.map(e=>e.x.d)).size;
+  let sp=0,bk=0;
+  const rows=MOD.map((nm,j)=>{
+    const key=PAYMAP[j],pay=key?PAY[key]:null;let n=0,h=0;
+    L.forEach(e=>{const r=scoreMod(e.S,e.x)[j];if(r){n++;if(r[0])h++}});
+    const m=R.M[j],teo=pay!=null&&m.n?m.e/m.n*pay:null;   // retorno esperado por R$ 1 se fosse só sorte
+    if(pay==null)return `<div class="gr"><div class="t"><b>${EM[j]} ${nm}</b><span class="mu">—</span></div><div class="m"><span>${h} ${h===1?'acerto':'acertos'} em ${n}</span><span>sem valor na tabela de pagamento</span></div></div>`;
+    const gasto=n*STK,volta=h*pay*STK,saldo=volta-gasto;sp+=gasto;bk+=volta;
+    return `<div class="gr"><div class="t"><b>${EM[j]} ${nm}</b><span class="num ${saldo<0?'neg':'hit'}">${saldo>=0?'+':''}${brl(saldo)}</span></div>
+    <div class="m num"><span>jogou ${brl(gasto)} · voltou ${brl(volta)}</span><span>${h} ${h===1?'acerto':'acertos'} em ${n}</span></div>
+    <div class="m num"><span>paga ${brl(pay)} por R$ 1</span><span>no acaso voltaria ${brl(teo*STK*1)} por ${brl(STK)}</span></div></div>`;
+  }).join('');
+  const net=bk-sp,pr=(k)=>`<label class="lb">${PAYN[k]}<input type="text" inputmode="decimal" value="${String(PAY[k]).replace('.',',')}" onchange="setPay('${k}',this.value)"></label>`;
+  const per=[[7,'7 dias'],[15,'15 dias'],[30,'30 dias'],[60,'60 dias'],[0,'Tudo']].map(([n,t])=>`<button class="${RP===n?'on':''}" onclick="setRP(${n})">${t}</button>`).join('');
+  return `<div class="card"><div class="sectionhead"><h2>Quanto teria rendido</h2><span class="pillnote">${dias} ${dias===1?'dia':'dias'} · ${L.length} sorteios</span></div>
+    <div class="sub">Simula o palpite de cada sorteio (já conferido com o resultado real) apostado em cada modalidade, com a tabela de pagamento abaixo.</div>
+    <div class="seg five" style="margin:10px 0 6px">${per}</div>
+    <label class="lb" style="margin-top:6px">Valor por palpite (R$)<input type="text" inputmode="decimal" value="${String(STK).replace('.',',')}" onchange="setStk(this.value)"></label>
+    ${L.length?`<div class="dashgrid" style="margin:12px 0 4px"><div class="kpi"><small>Jogado</small><b class="num">${brl(sp)}</b></div><div class="kpi"><small>Voltou</small><b class="num">${brl(bk)}</b></div></div>
+    <div class="kpi" style="margin:0 0 6px"><small>Saldo se jogasse tudo</small><b class="num ${net<0?'neg':'hit'}">${net>=0?'+':''}${brl(net)}</b></div>${rows}`:'<div class="sub" style="margin-top:10px">Ainda sem sorteios conferidos neste período.</div>'}
+    <div class="v ${net<0?'dn':'up'}" style="margin-top:12px">${net<0?'Este é o retorno do que o histórico mostra: o palpite se comporta como o acaso, e a tabela de pagamento paga menos do que a chance real de acertar. Por isso o saldo tende a ficar negativo.':'Saldo positivo neste período. Períodos curtos oscilam muito: um único acerto de milhar ou terno muda o resultado, então olhe também “Tudo”.'}</div></div>
+  <div class="card"><h2>Tabela de pagamento</h2><div class="sub" style="margin:6px 0 4px">Quanto cada R$ 1 paga. Ajuste se a casa mudar.</div>
+    <div class="pay">${['b','dz','ce','mi','tg','td'].map(pr).join('')}</div>
+    <div class="sub" style="margin-top:10px">Terno de Grupo e Terno de Dezena valem do 1º ao 5º prêmio; as demais, só o 1º. O “Bicho 1º ao 5º” não entra na conta porque não tem valor na tabela.</div></div>`;
+}
 function vN(R){
-  return `<div class="seg"><button class="${SUB==='c'?'on':''}" onclick="setSub('c')">Conferência</button><button class="${SUB==='p'?'on':''}" onclick="setSub('p')">Padrões</button></div>`+(SUB==='c'?vA(R):vX());
+  return `<div class="seg"><button class="${SUB==='c'?'on':''}" onclick="setSub('c')">Conferência</button><button class="${SUB==='g'?'on':''}" onclick="setSub('g')">Retorno</button><button class="${SUB==='p'?'on':''}" onclick="setSub('p')">Padrões</button></div>`+(SUB==='c'?vA(R):SUB==='g'?vG(R):vX());
 }
 function vD(){
   const ls=D.slice(-15).reverse().map(x=>`<div class="r"><div class="bn num">${x.d.split('-').reverse().join('/')} · ${slotTime(x.d,x.s)}<br><small>${x.m?x.m.map(v=>pd(v,4)).join(' '):x.p.map(pad).join(' ')}</small></div><button onclick="del('${x.d}',${x.s})">Apagar</button></div>`).join('');
@@ -911,7 +978,7 @@ function pat(){
     info:ok.length?ok.length+' horários testados'+(bad.length?' · desvio às '+bad.join(', '):''):'precisa de 125 sorteios por horário'});
   const n2=D.length-1;let h=0;for(let i=1;i<D.length;i++)if(D[i].p[0]===D[i-1].p[0])h++;
   const z=n2>0?(h-n2/25)/Math.sqrt(n2*.04*.96):0;
-  add('1º prêmio repetindo o anterior',n2,125,Math.abs(z)>3.3,h+' repetições (acaso: '+(Math.max(n2,0)/25).toFixed(0)+')');
+  add('1º prêmio repetindo o anterior',n2,125,Math.abs(z)>3.3,h+' repetições em '+n2+' ('+pc(n2>0?h/n2*100:0)+'% · acaso 4,0%)');
   return R;
 }
 function vX(){
