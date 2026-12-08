@@ -230,6 +230,33 @@ nav button.on{color:var(--gd)}
 .gr .m{display:flex;justify-content:space-between;gap:8px;margin-top:3px;font-size:12px;color:var(--mu)}
 .neg{color:var(--bad)}
 .tk-tiles.two{grid-template-columns:repeat(2,1fr)}
+/* selo NOVO, tiles clicáveis, histórico, notas e aviso de prêmio */
+.nb{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:20px;background:var(--gd);color:#201803;font-size:10.5px;font-weight:800;letter-spacing:.04em;vertical-align:1px}
+.tk-tile.tp{cursor:pointer;border:1px solid transparent;touch-action:manipulation}
+.tk-tile.tp:active{transform:scale(.97)}
+.tk-tile.tp.on{border-color:var(--gd);background:#444}
+.hc-p{background:var(--paper2);border-radius:12px;padding:12px;margin-top:10px}
+.hc-t{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.hc-t b{font-size:14px}
+.hc-x{min-height:32px;width:32px;padding:0;border-radius:50%;font-size:14px;line-height:1}
+.hc-l{display:grid;grid-template-columns:1fr auto;column-gap:10px;padding:7px 0;border-top:1px solid var(--ln);font-size:13px}
+.hc-l b{text-align:right}
+.hc-l small{grid-column:1/-1;font-size:11.5px;color:var(--ink2)}
+.hc-lst{margin-top:6px}
+.hc-r{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:6px 0;border-top:1px solid var(--ln);font-size:12.5px;color:var(--ink2)}
+.hc-r b{color:var(--tx)}
+.hc-more{width:100%;min-height:38px;margin-top:8px;font-size:13px}
+.tk-notes{margin-top:12px;display:grid;gap:5px}
+.tk-notes p{margin:0;font-size:12px;line-height:1.45;color:var(--ink2);text-align:left}
+.prize{border:1px solid rgba(255,202,40,.4);background:linear-gradient(180deg,rgba(255,202,40,.13),rgba(255,202,40,.04))}
+.pz-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.pz-h b{font-size:15px}
+.pz-w{font-size:12.5px;font-weight:700;color:var(--gd);text-transform:capitalize}
+.pz-s{font-size:12px;color:var(--mu);margin-bottom:6px}
+.pz-r{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--ln);font-size:13px}
+.pz-r span{color:var(--mu)}
+.pz-r b{text-align:right}
+
 .seg.five button{padding:0 3px;font-size:13px}
 #t{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:92vw;background:var(--gd);color:#201803;padding:10px 18px;border-radius:24px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:5}
 #t.s{opacity:1;pointer-events:auto}
@@ -875,6 +902,38 @@ function freeze(R){
   const ks=Object.keys(FRZ).sort();while(ks.length>600)delete FRZ[ks.shift()];
   LSS('frz',JSON.stringify(FRZ));
 }
+// Histórico de um número (Centena/Milhar) tocado no card Quente e fria.
+let HCS=null,HCALL=false;
+const setHC=k=>{HCS=HCS===k?null:k;HCALL=false;render()};
+const fmtd=d=>d.slice(5).split('-').reverse().join('/'),quando=x=>fmtd(x.d)+' · '+slotTime(x.d,x.s);
+function occ(md,n){const o=[];let tot=0,last=-1;D.forEach((x,i)=>{if(!x.m)return;tot+=x.m.length;x.m.forEach((v,p)=>{if(v%md===n){o.push({x,p,v});last=i}})});return{o,tot,last}}
+function histPanel(){
+  if(!HCS)return '';
+  const t=HCS[0],n=+HCS.slice(2),f=v=>String(v).replace('.',',');
+  const specs=t==='m'?[[10000,n,'Milhar',4],[1000,n%1000,'Centena',3],[100,n%100,'Dezena',2]]:[[1000,n,'Centena',3],[100,n%100,'Dezena',2]];
+  const res=specs.map(([md,v,nm,dg])=>({md,v,nm,dg,...occ(md,v)})),m=res[0];
+  const sum=res.map(r=>{const ago=D.length-1-r.last,lt=r.o.length?'última: '+quando(r.o[r.o.length-1].x)+(ago===0?' (no último sorteio)':' (há '+ago+' sorteios)'):'ainda não saiu';
+    return `<div class="hc-l"><span>${r.nm} ${pd(r.v,r.dg)}</span><b>${r.o.length}×</b><small>acaso ${f((r.tot/r.md).toFixed(1))}× · ${lt}</small></div>`}).join('');
+  const lst=m.o.slice().reverse(),vis=HCALL?lst:lst.slice(0,8);
+  const rows=vis.length?vis.map(a=>`<div class="hc-r"><span>${quando(a.x)}</span><span>${a.p+1}º prêmio</span><b class="num">${pd(a.v,4)}</b></div>`).join(''):'<div class="hc-r"><span>Nenhuma vez no histórico.</span></div>';
+  const btn=lst.length>8?`<button class="hc-more" onclick="HCALL=!HCALL;render()">${HCALL?'Mostrar menos':'Ver todas ('+lst.length+')'}</button>`:'';
+  return `<div class="hc-p"><div class="hc-t"><b>Histórico · ${m.nm} ${pd(m.v,m.dg)}</b><button class="hc-x" onclick="setHC(null)" aria-label="Fechar">✕</button></div>${sum}<div class="hc-lst">${rows}</div>${btn}</div>`;
+}
+// Aviso do último prêmio batido: fica na tela até sair outro. Ignora Grupo 1º ao 5º e 5 bichos no 1º, que acertam quase toda hora.
+const PREM_IGN=new Set([1,11]);
+function premioCard(R){
+  for(let i=R.log.length-1;i>=0;i--){
+    const e=R.log[i],hits=[];
+    evalMod(e.S,e.x).forEach((r,j)=>{if(r&&r.ok&&!PREM_IGN.has(j))hits.push({j,r})});
+    if(!hits.length)continue;
+    hits.sort((a,b)=>a.r.p-b.r.p);
+    const x=e.x,dia=new Date(x.d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'}),ago=R.log.length-1-i;
+    const rows=hits.slice(0,4).map(h=>`<div class="pz-r"><span>${EM[h.j]} ${esc(MOD[h.j])}</span><b>${esc(h.r.det)}</b></div>`).join('');
+    return `<section class="card prize"><div class="pz-h"><b>🎉 Último prêmio batido</b><span class="pz-w">${dia} · ${slotTime(x.d,x.s)}</span></div>
+    <div class="pz-s">${ago===0?'No último sorteio conferido':'Há '+ago+(ago===1?' sorteio':' sorteios')}${hits.length>4?' · mais '+(hits.length-4)+' acertos no mesmo sorteio':''}</div>${rows}</section>`;
+  }
+  return '';
+}
 function sugCard(R){
   if(!D.length)return `<div class="card"><h2>Sem histórico ainda</h2><div class="sub" style="margin-top:6px">Toque em Atualizar resultados para trazer o dia de hoje. Para montar o histórico, use Buscar período na aba Dados.</div></div>`;
   const d='—',dn=dtN(R.t.d),db=dtB(R.t.d);
@@ -883,7 +942,7 @@ function sugCard(R){
   const tile=(top,num,bot,cls)=>`<div class="tk-tile sm ${cls||''}"><small>${top}</small><b>${num}</b><small>${bot}</small></div>`;
   const igual=R.S.X===R.SB.X&&R.S.dX===R.SB.dX&&R.S.cent===R.SB.cent&&R.S.mil===R.SB.mil;
   const col=(k,S)=>{const ok=S.dX!=null,row=(l,v)=>`<div class="dc-row"><span>${l}</span><b>${v}</b></div>`,bb=(t,n)=>`<div class="dc-b">${t} <small>${n}</small></div>`;
-    return `<div class="dc"><div class="dc-h">${k==='AB'?'Palpite (A e B iguais)':k==='A'?'Palpite A · novo':'Palpite B · antigo'}</div>
+    return `<div class="dc"><div class="dc-h">${k==='AB'?'Palpite (A e B iguais)':k==='A'?'Palpite A <span class="nb">NOVO</span>':'Palpite B · antigo'}</div>
     <div class="dc-main"><span class="e">${AE[S.X-1]}</span><div><div class="nm">${N[S.X-1]}</div><small>grupo ${pad(S.X)}</small></div></div>
     <div class="dc-lab">🥇 1º prêmio</div>${row('Dezena',ok?pad(S.dX):d)}${row('Centena',ok?pd(S.cent,3):d)}${row('Milhar',ok?pd(S.mil,4):d)}
   </div>`};
@@ -894,12 +953,13 @@ function sugCard(R){
   <div class="tk-h">📅 Pela data <small>dia ${pad(+R.t.d.slice(8))}</small></div>
   <div class="tk-tiles">${db.map((b,i)=>tile(DTL[i],pad(dn[i]),an(b),'dt')).join('')}</div>
   ${(()=>{const hc=hotcold();if(!hc)return '';const f=v=>String(v).replace('.',',');
-    const t=(ic,nm,num,sub)=>`<div class="tk-tile sm"><small>${ic} ${nm}</small><b>${num}</b><small>${sub}</small></div>`;
-    return `<div class="tk-cut"></div><div class="tk-h">🔥 Quente e 🧊 fria <small>dígitos mais e menos frequentes</small></div>
-    <div class="tk-tiles two">${t('🔥','Centena quente',pd(hc.hot.cent,3),'saiu '+hc.hot.vz+'× (acaso '+f(hc.esp.toFixed(1))+')')}${t('🔥','Milhar quente',pd(hc.hot.mil,4),'')}${t('🧊','Centena fria',pd(hc.cold.cent,3),'saiu '+hc.cold.vz+'× (acaso '+f(hc.esp.toFixed(1))+')')}${t('🧊','Milhar fria',pd(hc.cold.mil,4),'')}</div>
-    <div class="tk-fine" style="margin-top:8px">Mostra o que já saiu mais e menos. Não torna nenhum número mais provável.</div>`})()}
-  <div class="tk-fine">Só uma sugestão para o próximo horário, sem garantia de acerto.</div>
-  <div class="tk-fine">Palpite A (novo): ranking suavizado, desempate sorteado por horário e peso menor para bicho que já saiu hoje. Palpite B é o método antigo, só para comparar. Já saíram hoje: ${jaTxt}.</div></section>`;
+    const t=(ic,nm,num,sub,key)=>`<div class="tk-tile sm tp ${HCS===key?'on':''}" role="button" tabindex="0" onclick="setHC('${key}')"><small>${ic} ${nm}</small><b>${num}</b><small>${sub}</small></div>`;
+    const nv=(md,v)=>occ(md,v).o.length;
+    return `<div class="tk-cut"></div><div class="tk-h">🔥 Quente e 🧊 fria <small>toque para ver o histórico</small></div>
+    <div class="tk-tiles two">${t('🔥','Centena quente',pd(hc.hot.cent,3),'saiu '+hc.hot.vz+'× (acaso '+f(hc.esp.toFixed(1))+')','c:'+hc.hot.cent)}${t('🔥','Milhar quente',pd(hc.hot.mil,4),'saiu '+nv(10000,hc.hot.mil)+'×','m:'+hc.hot.mil)}${t('🧊','Centena fria',pd(hc.cold.cent,3),'saiu '+hc.cold.vz+'× (acaso '+f(hc.esp.toFixed(1))+')','c:'+hc.cold.cent)}${t('🧊','Milhar fria',pd(hc.cold.mil,4),'saiu '+nv(10000,hc.cold.mil)+'×','m:'+hc.cold.mil)}</div>
+    ${histPanel()}
+    <div class="tk-notes"><p>🔥 Quente é o que mais saiu e 🧊 fria é o que menos saiu.</p><p>Só olha o passado: não aumenta a chance de nenhum número.</p></div>`})()}
+  <div class="tk-notes" style="margin-top:14px"><p>💡 Sugestão para o próximo horário, sem garantia de acerto.</p><p>🆕 ${igual?'Método novo (variado); o antigo deu o mesmo palpite desta vez.':'A é o método novo (variado); B é o antigo, só para comparar.'}</p><p>📌 Já saíram hoje: ${jaTxt}.</p></div></section>`;
 }
 function hitBadges(x,R){
   const lg=R&&R.log.find(e=>e.x.d===x.d&&e.x.s===x.s);
@@ -937,7 +997,7 @@ function vH(R){
   const F=feats(D,R.t.s,R.t.d),S=R.S,why=FN.map((name,i)=>({name,weight:R.W[i],value:F[i][S.X-1],score:R.W[i]*F[i][S.X-1]})).sort((a,b)=>b.score-a.score);
   const reasons=why.map(x=>`<div class="reason"><div><b>${x.name}</b><div class="bar"><i style="width:${Math.max(2,x.weight*100)}%"></i></div></div><small class="num mu">peso ${(x.weight*100).toFixed(0)}%</small></div>`).join('');
   const top=cells.slice(0,3).map(x=>`${pad(x.b)} ${x.name}`).join(' · ');
-  return `${todayCard()}${sugCard(R)}${cincoCard(R)}${lastCard(R)}
+  return `${premioCard(R)}${todayCard()}${sugCard(R)}${cincoCard(R)}${lastCard(R)}
   <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º · acaso 20,0%</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>
   <details class="more" ${OP.h?'open':''} ontoggle="OP.h=this.open"><summary>Ver análises detalhadas</summary>
   <div class="card"><div class="sectionhead"><h2>Desempenho recente</h2><span class="pillnote">Últimos ${logs.length} testes</span></div>${logs.length?`<div class="spark">${bars}</div><div class="legend"><span>Mais antigo</span><span>Amarelo = acerto</span><span>Mais recente</span></div>`:'<div class="sub">Ainda não há previsões conferidas para montar o gráfico.</div>'}<div class="sub" style="margin-top:10px">O gráfico mostra acertos e não acertos do funil no 1º prêmio. Não representa garantia de desempenho futuro.</div></div>
@@ -1086,8 +1146,8 @@ const num2=s=>{const v=parseFloat(String(s).replace(',','.'));return isFinite(v)
 function setPay(k,v){const x=num2(v);if(x===null){toast('Valor inválido');render();return}PAY[k]=x;LSS('pay',JSON.stringify(PAY));render()}
 function setStk(v){const x=num2(v);if(!x){toast('Valor inválido');render();return}STK=x;LSS('stk',String(x));render()}
 function setRP(n){RP=n;LSS('rp',String(n));render()}
-// Martingale (só análise): fixo | puro (recupera tudo + lucro de uma aposta base) | teto (recomeça após MGN erros seguidos)
-let MG='fixo',MGN=5;try{const q=LSG('mg');MG=['fixo','puro','teto'].includes(q)?q:'fixo';MGN=Math.max(1,Math.min(20,+LSG('mgn')||5))}catch(e){}
+// Martingale (só análise): fixo | teto (recupera as perdas + lucro de uma aposta base e recomeça após MGN erros seguidos)
+let MG='fixo',MGN=5;try{const q=LSG('mg');MG=['fixo','teto'].includes(q)?q:'fixo';MGN=Math.max(1,Math.min(20,+LSG('mgn')||5))}catch(e){}
 const setMG=m=>{MG=m;LSS('mg',m);render()};
 function setMGN(v){const x=Math.round(num2(v));if(!x||x<1||x>20){toast('Níveis do teto: de 1 a 20');render();return}MGN=x;LSS('mgn',String(x));render()}
 const piorD=a=>{let c=0,m=0;for(const v of a){c+=v;if(c<m)m=c}return m};   // pior momento: menor saldo acumulado
@@ -1107,7 +1167,7 @@ function vG(R){
   const last=R.log.length?R.log[R.log.length-1].x.d:today(),from=RP<0?(CUT6||'0000-00-00'):RP?sh(last,-(RP-1)):'0000-00-00';
   const L=R.log.filter(e=>e.x.d>=from),dias=new Set(L.map(e=>e.x.d)).size;
   let sp=0,bk=0;
-  const SM=L.map(e=>scoreMod(e.S,e.x)),MODOS=[['fixo','Fixo'],['puro','Martingale puro'],['teto','Com teto']];
+  const SM=L.map(e=>scoreMod(e.S,e.x)),MODOS=[['fixo','Aposta fixa'],['teto','Martingale com teto']];
   const rows=MOD.map((nm,j)=>{
     const key=PAYMAP[j],pay=key?PAY[key]:null;
     if(pay==null){let n=0,h=0;SM.forEach(r=>{if(r[j]){n++;if(r[j][0])h++}});return `<div class="gr"><div class="t"><b>${EM[j]} ${nm}</b><span class="mu">—</span></div><div class="m"><span>${h} ${h===1?'acerto':'acertos'} em ${n}</span><span>sem valor na tabela de pagamento</span></div></div>`}
@@ -1131,7 +1191,7 @@ function vG(R){
     ${L.length?`<div class="dashgrid" style="margin:12px 0 4px"><div class="kpi"><small>Jogado</small><b class="num">${brl(sp)}</b></div><div class="kpi"><small>Voltou</small><b class="num">${brl(bk)}</b></div></div>
     <div class="kpi" style="margin:0 0 6px"><small>Saldo se jogasse tudo</small><b class="num ${net<0?'neg':'hit'}">${net>=0?'+':''}${brl(net)}</b></div>${rows}`:'<div class="sub" style="margin-top:10px">Ainda sem sorteios conferidos neste período.</div>'}
     <div class="v ${net<0?'dn':'up'}" style="margin-top:12px">${MG!=='fixo'?'Martingale não muda a chance de acertar: só muda o tamanho das apostas. Compare o pior momento e a maior aposta, não só o saldo final.':net<0?'Este é o retorno do que o histórico mostra: o palpite se comporta como o acaso, e a tabela de pagamento paga menos do que a chance real de acertar. Por isso o saldo tende a ficar negativo.':'Saldo positivo neste período. Períodos curtos oscilam muito: um único acerto de milhar ou terno muda o resultado, então olhe também “Tudo”.'}</div></div>
-  ${cmp?`<div class="card"><h2>Comparação dos três modos</h2><div class="sub" style="margin:6px 0 8px">Mesmos sorteios e mesmo período, todas as modalidades somadas. O pior momento é o menor saldo acumulado ao longo do período.</div>${cmp}</div>`:''}
+  ${cmp?`<div class="card"><h2>Comparação dos modos</h2><div class="sub" style="margin:6px 0 8px">Mesmos sorteios e mesmo período, todas as modalidades somadas. O pior momento é o menor saldo acumulado ao longo do período.</div>${cmp}</div>`:''}
   <div class="card"><h2>Tabela de pagamento</h2><div class="sub" style="margin:6px 0 4px">Quanto cada R$ 1 paga. Ajuste se a casa mudar.</div>
     <div class="pay">${['b','b5','dz','c5','ce','m5','mi','tg','td'].map(pr).join('')}</div>
     <div class="sub" style="margin-top:10px">Grupo (1º ao 5º), Centena (1º ao 5º), Milhar (1º ao 5º), Terno de Grupo e Terno de Dezena valem do 1º ao 5º prêmio; as demais, só o 1º. Centenas 5xx do bicho custam 4 apostas por palpite (4 centenas) e os 5 bichos no 1º prêmio custam 5 apostas.</div></div>`;
