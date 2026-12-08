@@ -291,7 +291,7 @@ const LSG=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let D=[];try{D=JSON.parse(localStorage.getItem('bv1')||'[]')}catch(e){}
 let ABS='',ABP='ini';try{ABS=localStorage.getItem('abs')||'';ABP=localStorage.getItem('abp')==='all'?'all':'ini'}catch(e){}
-if(!ABS){ABS=today();LSS('abs',ABS)}   // dia em que o teste A × B começou a contar
+if(!ABS||LSG('abv')!=='2'){ABS=today();LSS('abs',ABS);LSS('abv','2')}   // dia em que o teste A × B começou a contar
 const setABP=k=>{ABP=k;LSS('abp',k);render()},restartAB=()=>{if(confirm('Recomeçar a contagem do teste A × B a partir de hoje?')){ABS=today();LSS('abs',ABS);render()}};
 let RUN_CACHE=null;
 let MD='m';try{MD=localStorage.getItem('md')||'m'}catch(e){}
@@ -344,11 +344,35 @@ function addC(C,x){
 }
 const am=a=>a.indexOf(Math.max(...a));
 // X = bicho do 1º prêmio (ranking focado no 1º). g = terno de grupo e b5 = bicho do 1º ao 5º (ranking aprendido para o 1º ao 5º).
+// ---- Método novo (variado): reprodutível por horário (mesma semente = mesmo palpite ao reabrir o app) ----
+const hseed=q=>{let h=1779033703^q.length;for(let i=0;i<q.length;i++){h=Math.imul(h^q.charCodeAt(i),3432918353);h=h<<13|h>>>19}h=Math.imul(h^(h>>>16),2246822507);h=Math.imul(h^(h>>>13),3266489909);return(h^(h>>>16))>>>0};
+const rngS=q=>{let a=hseed(q);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^(a>>>15),1|a);t=t+Math.imul(t^(t>>>7),61|t)^t;return((t^(t>>>14))>>>0)/4294967296}};
+const VAR={versao:2,lam:.5,jit:.5,hoje:.35,rec:.7,recN:6};   // lam: encolhe o ranking rumo ao uniforme; jit: desempate sorteado; hoje/rec: peso de quem já saiu hoje / nos últimos recN sorteios
+function variar(a,vr,off){
+  const g=rngS(vr.seed+':'+off),ok=a.filter(v=>v>=0),av=ok.reduce((x,y)=>x+y,0)/(ok.length||1),base=Math.max(av,.05);
+  const hj=new Set(vr.hoje||[]),rc=new Set(vr.rec||[]);
+  for(let i=0;i<a.length;i++){
+    const j=1+VAR.jit*(2*g()-1);
+    if(a[i]<0)continue;
+    let v=(base+VAR.lam*(a[i]-av))*j;
+    if(hj.has(i+1))v*=VAR.hoje;else if(rc.has(i+1))v*=VAR.rec;
+    a[i]=v;
+  }
+}
+// Linha de base aleatória (só para o log do backup, não aparece nos palpites)
+function aleat(sd){
+  const g=rngS(sd+':r'),b=Array.from({length:25},(_,i)=>i);
+  for(let i=24;i>0;i--){const j=Math.floor(g()*(i+1));[b[i],b[j]]=[b[j],b[i]]}
+  const top5=b.slice(0,5),gr=b.slice(0,3).map(i=>i+1);
+  return{top5,X:top5[0]+1,g:gr,b5:b[3]+1,dX:Math.floor(g()*100),dg:[0,0,0].map(()=>Math.floor(g()*100)),cent:Math.floor(g()*1000),mil:Math.floor(g()*10000)};
+}
+const packS=S=>({top5:S.top5,X:S.X,g:S.g,b5:S.b5,dX:S.dX,dg:S.dg,cent:S.cent,mil:S.mil,c500:S.c500});
 const PENB=.6;   // palpite B: peso que sobra para um bicho que já saiu em 1º hoje (1 = igual ao A)
-function suggest(F,W,W5,C,ex,pen){
+function suggest(F,W,W5,C,ex,pen,vr){
   const sc=comb(F,W),sc5=comb(F,W5);
   if(EVITA&&ex){sc[ex-1]=-1;sc5[ex-1]=-1}   // ex = bicho do 1º prêmio do sorteio anterior
   if(pen)new Set(pen).forEach(b=>{if(sc[b-1]>0)sc[b-1]*=PENB});   // pen = bichos que já saíram em 1º hoje (só no palpite B)
+  if(vr){variar(sc,vr,0);variar(sc5,vr,1)}   // método novo: variação controlada
   const X=topN(sc,1)[0]+1,g=topN(sc5,3).map(i=>i+1);
   const S={sc,sc5,top5:topN(sc,K),X,g,b5:g.find(b=>b!==X),dX:null,dg:null,c500:null};
   if(C.nm){
@@ -417,7 +441,7 @@ function run(){
     const x=D[i];
     if(x.d!==tdD){tdD=x.d;tdL=[]}   // bichos que já saíram em 1º neste dia, antes deste sorteio
     if(i>=MIN){
-      const F=feats(D.slice(0,i),x.s,x.d),S=suggest(F,W,W5,C,D[i-1].p[0]),SB=suggest(F,W,W5,C,D[i-1].p[0],tdL);
+      const F=feats(D.slice(0,i),x.s,x.d),S=suggest(F,W,W5,C,D[i-1].p[0],null,{seed:x.d+':'+x.s,hoje:tdL,rec:D.slice(Math.max(0,i-VAR.recN),i).map(y=>y.p[0])}),SB=suggest(F,W,W5,C,D[i-1].p[0]);
       const hit=a=>topN(a,K).includes(x.p[0]-1)?1:0;
       const hit5=a=>topN(a,K).filter(b=>x.p.includes(b+1)).length,ex5=K*new Set(x.p).size/25;
       FN.forEach((_,k)=>{st[k].a=st[k].a*DEC+hit(F[k]);st[k].w=st[k].w*DEC+BASE;st5[k].a=st5[k].a*DEC+hit5(F[k]);st5[k].w=st5[k].w*DEC+ex5});
@@ -443,7 +467,7 @@ function run(){
     addC(C,x);tdL.push(x.p[0]);
   }
   const t=slot;
-  const value={st,cb,tot,M,log,W,W5,t,dt,S:suggest(feats(D,t.s,t.d),W,W5,C,D.length?D[D.length-1].p[0]:0),SB:suggest(feats(D,t.s,t.d),W,W5,C,D.length?D[D.length-1].p[0]:0,D.filter(y=>y.d===t.d&&y.s<t.s).map(y=>y.p[0]))};
+  const value={st,cb,tot,M,log,W,W5,t,dt,S:suggest(feats(D,t.s,t.d),W,W5,C,D.length?D[D.length-1].p[0]:0,null,{seed:t.d+':'+t.s,hoje:D.filter(y=>y.d===t.d&&y.s<t.s).map(y=>y.p[0]),rec:D.slice(-VAR.recN).map(y=>y.p[0])}),SB:suggest(feats(D,t.s,t.d),W,W5,C,D.length?D[D.length-1].p[0]:0)};
   RUN_CACHE={key:cacheKey,value};return value;
 }
 
@@ -710,9 +734,8 @@ const AVISOS=[
 let lastT=-1,lastA=-1;
 const sorteia=(a,l)=>{let i;do{i=Math.floor(Math.random()*a.length)}while(a.length>1&&i===l);return i};   // nunca repete o do compartilhamento anterior
 const nb=b=>`${N[b-1]} (${pad(b)})`;
-function ord5(R){   // 1º = bicho do palpite A, 2º = bicho do B, depois os outros do funil
-  const a=R.S.X-1,b=R.SB.X-1,ord=[],add=i=>{if(!ord.includes(i)&&ord.length<5)ord.push(i)};
-  add(a);add(b);R.S.top5.forEach(add);R.SB.top5.forEach(add);return ord;
+function ord5(R){   // 1º = bicho principal do palpite A (método novo), depois os outros do funil dele
+  const ord=[R.S.X-1];R.S.top5.forEach(i=>{if(!ord.includes(i)&&ord.length<5)ord.push(i)});return ord;
 }
 function sugText(R){
   const d='—',a=R.S.X-1;
@@ -836,8 +859,8 @@ function falta(t){
 // Os 5 bichos para jogar no próximo horário (grupo no 1º prêmio), valor por palpite = STK (padrão R$ 1,00).
 function cincoCard(R){
   if(!D.length)return '';
-  const F=feats(D,R.t.s,R.t.d),tm=slotTime(R.t.d,R.t.s),a=R.S.X-1,b=R.SB.X-1,ord=ord5(R);
-  const rows=ord.map((i,n)=>{const tg=[i===a?'A':'',i===b?'B':''].filter(Boolean).join(' e ');
+  const F=feats(D,R.t.s,R.t.d),tm=slotTime(R.t.d,R.t.s),a=R.S.X-1,ord=ord5(R);
+  const rows=ord.map((i,n)=>{const tg=i===a?'principal':'';
     return `<div class="r"><span class="n">${n+1}</span><div class="bn"><b>${AE[i]} ${N[i]}</b> <small class="num">${pad(i+1)}</small>${tg?` <span class="pillnote" style="padding:1px 8px;font-size:11px">palpite ${tg}</span>`:''}<br><small>${esc(motivos(F,R,i+1))}</small></div></div>`}).join('');
   return `<section class="card"><div class="sectionhead"><h2>5 palpites para ${tm}</h2><span class="pillnote">${falta(R.t)}</span></div>
   <div class="sub" style="margin:4px 0 8px">Grupo no 1º prêmio.</div>${rows}</section>`;
@@ -846,7 +869,7 @@ function cincoCard(R){
 let FRZ={};try{FRZ=JSON.parse(localStorage.getItem('frz')||'{}')}catch(e){}
 function freeze(R){
   const t=R.t;if(!D.length||has(t.d,t.s)||T==='d'||T==='l')return;
-  const k=t.d+':'+t.s,v={t:[...R.S.top5],x:R.S.X,c:c5xx4(R.S.X)};
+  const k=t.d+':'+t.s,v={t:[...R.S.top5],x:R.S.X,c:c5xx4(R.S.X),n:packS(R.S),o:packS(R.SB),r:aleat(k)};   // n = novo (mostrado), o = antigo, r = aleatório (log para o backup)
   if(JSON.stringify(FRZ[k])===JSON.stringify(v))return;
   FRZ[k]=v;
   const ks=Object.keys(FRZ).sort();while(ks.length>600)delete FRZ[ks.shift()];
@@ -860,7 +883,7 @@ function sugCard(R){
   const tile=(top,num,bot,cls)=>`<div class="tk-tile sm ${cls||''}"><small>${top}</small><b>${num}</b><small>${bot}</small></div>`;
   const igual=R.S.X===R.SB.X&&R.S.dX===R.SB.dX&&R.S.cent===R.SB.cent&&R.S.mil===R.SB.mil;
   const col=(k,S)=>{const ok=S.dX!=null,row=(l,v)=>`<div class="dc-row"><span>${l}</span><b>${v}</b></div>`,bb=(t,n)=>`<div class="dc-b">${t} <small>${n}</small></div>`;
-    return `<div class="dc"><div class="dc-h">${k==='AB'?'Palpite (A e B iguais)':'Palpite '+k}</div>
+    return `<div class="dc"><div class="dc-h">${k==='AB'?'Palpite (A e B iguais)':k==='A'?'Palpite A · novo':'Palpite B · antigo'}</div>
     <div class="dc-main"><span class="e">${AE[S.X-1]}</span><div><div class="nm">${N[S.X-1]}</div><small>grupo ${pad(S.X)}</small></div></div>
     <div class="dc-lab">🥇 1º prêmio</div>${row('Dezena',ok?pad(S.dX):d)}${row('Centena',ok?pd(S.cent,3):d)}${row('Milhar',ok?pd(S.mil,4):d)}
   </div>`};
@@ -876,7 +899,7 @@ function sugCard(R){
     <div class="tk-tiles two">${t('🔥','Centena quente',pd(hc.hot.cent,3),'saiu '+hc.hot.vz+'× (acaso '+f(hc.esp.toFixed(1))+')')}${t('🔥','Milhar quente',pd(hc.hot.mil,4),'')}${t('🧊','Centena fria',pd(hc.cold.cent,3),'saiu '+hc.cold.vz+'× (acaso '+f(hc.esp.toFixed(1))+')')}${t('🧊','Milhar fria',pd(hc.cold.mil,4),'')}</div>
     <div class="tk-fine" style="margin-top:8px">Mostra o que já saiu mais e menos. Não torna nenhum número mais provável.</div>`})()}
   <div class="tk-fine">Só uma sugestão para o próximo horário, sem garantia de acerto.</div>
-  <div class="tk-fine">Palpite B: bicho que já saiu em 1º hoje perde peso, mas pode voltar. Já saíram hoje: ${jaTxt}.</div></section>`;
+  <div class="tk-fine">Palpite A (novo): ranking suavizado, desempate sorteado por horário e peso menor para bicho que já saiu hoje. Palpite B é o método antigo, só para comparar. Já saíram hoje: ${jaTxt}.</div></section>`;
 }
 function hitBadges(x,R){
   const lg=R&&R.log.find(e=>e.x.d===x.d&&e.x.s===x.s);
@@ -1015,7 +1038,7 @@ function abCard(R){
   const pct=(h,n)=>n?pc(h/n*100)+'%':'—';
   const msg=!st.n?'Ainda sem sorteios conferidos neste período.':Math.abs(zp)<2?`Bicho do 1º: A ${r[0].a} x B ${r[0].b}. Ainda sem diferença que a sorte não explique; com poucos sorteios, qualquer diferença pequena é normal.`:`Bicho do 1º: A ${r[0].a} x B ${r[0].b}. ${zp>0?'O B':'O A'} está à frente além do que a sorte costuma explicar; confirme com mais sorteios.`;
   return `<div class="card"><div class="sectionhead"><h2>Palpite A × B</h2><span class="pillnote">${st.n} ${st.n===1?'sorteio':'sorteios'}</span></div>
-  <div class="sub">A é o palpite atual. No B, o bicho que já saiu em 1º no dia perde peso, mas pode voltar. Os dois usam só dados anteriores a cada sorteio.</div>
+  <div class="sub">A é o método novo (variado): ranking suavizado, desempate sorteado e peso menor para bicho que já saiu hoje. B é o método antigo, para comparar. Os dois usam só dados anteriores a cada sorteio.</div>
   <div class="seg" style="margin:10px 0 6px"><button class="${all?'':'on'}" onclick="setABP('ini')">Desde ${dd}</button><button class="${all?'on':''}" onclick="setABP('all')">Histórico todo</button></div>
   ${st.n?`<div class="kpi" style="margin:8px 0"><small>Acerto do bicho no 1º · acaso 4,0%</small><b class="num">A ${pct(r[0].a,r[0].n)} · B ${pct(r[0].b,r[0].n)}</b></div>`:''}
   <div class="v" style="margin-top:10px">${msg}</div>
@@ -1200,7 +1223,7 @@ function vD(){
   <div class="card"><h2>Sobre as análises</h2><div class="sub" style="margin-top:6px">O sistema compara palpites anteriores com resultados cadastrados e usa somente dados anteriores a cada sorteio no teste histórico. Estatísticas passadas não garantem nem asseguram vantagem em sorteios futuros.</div></div>`;
 }
 function bkpJson(){
-  const payload={app:'Palpite do Le',format:2,exportedAt:new Date().toISOString(),draws:D};
+  const payload={app:'Palpite do Le',format:2,exportedAt:new Date().toISOString(),draws:D,metodo:{...VAR,nota:'n=novo (mostrado), o=antigo, r=aleatório; t=5 bichos (índice 0-24), x=bicho principal (1-25)'},log_palpites:FRZ};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='palpite-do-le-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   LSS('bk',today());toast('Backup JSON gerado');render();
@@ -1215,6 +1238,7 @@ function imJson(f){
       if(!cur.m&&o.m){cur.m=o.m;cur.p=o.m.map(bo);if(o.hr)cur.hr=o.hr;f++;continue}   // completa com as milhares
       if(!cur.hr&&o.hr){cur.hr=o.hr;f++;continue}                                    // completa o horário
       ig++;}
+    if(data&&data.log_palpites&&typeof data.log_palpites==='object'){for(const k of Object.keys(data.log_palpites)){if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!FRZ[k])FRZ[k]=data.log_palpites[k]}LSS('frz',JSON.stringify(FRZ))}
     if(!n&&!f&&!ig)throw Error('Nenhum sorteio válido encontrado');save();auto();toast(`${n} novos · ${f} completados · ${ig} já existiam (nada foi substituído)`);render();
   }catch(e){alert('Não foi possível importar: '+e.message)}};r.readAsText(f);
 }
