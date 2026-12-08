@@ -240,7 +240,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="logo" id="lg">🐾</div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.8.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.9.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <nav>
 <button data-t="h" onclick="go('h')"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>Início</button>
@@ -1080,34 +1080,58 @@ function vA(R){
   <div class="card"><h2>O que o funil do bicho aprendeu</h2><div class="sub" style="margin:6px 0">1,00x é o acaso. O peso de um critério sobe só se ele ganha do acaso.</div>${w}</div>
   <div class="card"><h2 style="margin-bottom:6px">Últimos sorteios: funil x 1º prêmio</h2>${lg||'<span class="mu">Ainda sem dados.</span>'}</div></details>`;
 }
-const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const brl=v=>{const a=Math.abs(v),sg=v<0?'-':'',u=[[1e15,'quatrilhões'],[1e12,'trilhões'],[1e9,'bilhões'],[1e6,'milhões']].find(x=>a>=x[0]);   // valores gigantes (martingale puro) ficam legíveis
+  return u?sg+'R$ '+(a/u[0]).toLocaleString('pt-BR',{maximumFractionDigits:1})+' '+u[1]:v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})};
 const num2=s=>{const v=parseFloat(String(s).replace(',','.'));return isFinite(v)&&v>=0?v:null};
 function setPay(k,v){const x=num2(v);if(x===null){toast('Valor inválido');render();return}PAY[k]=x;LSS('pay',JSON.stringify(PAY));render()}
 function setStk(v){const x=num2(v);if(!x){toast('Valor inválido');render();return}STK=x;LSS('stk',String(x));render()}
 function setRP(n){RP=n;LSS('rp',String(n));render()}
+// Martingale (só análise): fixo | puro (recupera tudo + lucro de uma aposta base) | teto (recomeça após MGN erros seguidos)
+let MG='fixo',MGN=5;try{const q=LSG('mg');MG=['fixo','puro','teto'].includes(q)?q:'fixo';MGN=Math.max(1,Math.min(20,+LSG('mgn')||5))}catch(e){}
+const setMG=m=>{MG=m;LSS('mg',m);render()};
+function setMGN(v){const x=Math.round(num2(v));if(!x||x<1||x>20){toast('Níveis do teto: de 1 a 20');render();return}MGN=x;LSS('mgn',String(x));render()}
+const piorD=a=>{let c=0,m=0;for(const v of a){c+=v;if(c<m)m=c}return m};   // pior momento: menor saldo acumulado
+function simMG(SM,j,mode,pay,cm){
+  const o={n:0,h:0,gasto:0,volta:0,maxC:0,maxS:0,est:0,d:Array(SM.length).fill(0)};
+  let lc=0,lv=0,sk=0;
+  for(let i=0;i<SM.length;i++){
+    const r=SM[i][j];if(!r)continue;
+    const u=mode==='fixo'||pay<=cm?STK:STK+lc/(pay-cm),c=u*cm;   // acertando, o retorno líquido = perdas do ciclo + lucro de uma aposta base
+    o.n++;o.gasto+=c;if(c>o.maxC)o.maxC=c;
+    if(r[0]){const w=u*pay;o.h++;o.volta+=w;o.d[i]=w-c;lc=0;lv=0;sk=0}
+    else{o.d[i]=-c;lc+=c;lv++;sk++;if(sk>o.maxS)o.maxS=sk;if(mode==='teto'&&lv>=MGN){o.est++;lc=0;lv=0}}
+  }
+  return o;
+}
 function vG(R){
   const last=R.log.length?R.log[R.log.length-1].x.d:today(),from=RP<0?(CUT6||'0000-00-00'):RP?sh(last,-(RP-1)):'0000-00-00';
   const L=R.log.filter(e=>e.x.d>=from),dias=new Set(L.map(e=>e.x.d)).size;
   let sp=0,bk=0;
+  const SM=L.map(e=>scoreMod(e.S,e.x)),MODOS=[['fixo','Fixo'],['puro','Martingale puro'],['teto','Com teto']];
   const rows=MOD.map((nm,j)=>{
-    const key=PAYMAP[j],pay=key?PAY[key]:null;let n=0,h=0;
-    L.forEach(e=>{const r=scoreMod(e.S,e.x)[j];if(r){n++;if(r[0])h++}});
-    const m=R.M[j],teo=pay!=null&&m.n?m.e/m.n*pay:null;   // retorno esperado por R$ 1 se fosse só sorte
-    if(pay==null)return `<div class="gr"><div class="t"><b>${EM[j]} ${nm}</b><span class="mu">—</span></div><div class="m"><span>${h} ${h===1?'acerto':'acertos'} em ${n}</span><span>sem valor na tabela de pagamento</span></div></div>`;
-    const gasto=n*STK*COSTM[j],volta=h*pay*STK,saldo=volta-gasto;sp+=gasto;bk+=volta;
+    const key=PAYMAP[j],pay=key?PAY[key]:null;
+    if(pay==null){let n=0,h=0;SM.forEach(r=>{if(r[j]){n++;if(r[j][0])h++}});return `<div class="gr"><div class="t"><b>${EM[j]} ${nm}</b><span class="mu">—</span></div><div class="m"><span>${h} ${h===1?'acerto':'acertos'} em ${n}</span><span>sem valor na tabela de pagamento</span></div></div>`}
+    const o=simMG(SM,j,MG,pay,COSTM[j]),n=o.n,h=o.h,gasto=o.gasto,volta=o.volta,saldo=volta-gasto;sp+=gasto;bk+=volta;
+    const m=R.M[j],teo=m.n?m.e/m.n*pay:null;   // retorno esperado por R$ 1 se fosse só sorte
     return `<div class="gr"><div class="t"><b>${EM[j]} ${nm}</b><span class="num ${saldo<0?'neg':'hit'}">${saldo>=0?'+':''}${brl(saldo)}</span></div>
     <div class="m num"><span>jogou ${brl(gasto)} · voltou ${brl(volta)}</span><span>${h} ${h===1?'acerto':'acertos'} em ${n}</span></div>
-    <div class="m num"><span>paga ${brl(pay)} por R$ 1</span><span>no acaso voltaria ${brl(teo*STK*1)} por ${brl(STK*COSTM[j])}</span></div></div>`;
+    ${MG==='fixo'?`<div class="m num"><span>paga ${brl(pay)} por R$ 1</span><span>no acaso voltaria ${brl(teo*STK*1)} por ${brl(STK*COSTM[j])}</span></div>`:`<div class="m num"><span>maior aposta ${brl(o.maxC)} · maior sequência de erros ${o.maxS}</span><span>${MG==='teto'?`teto estourou ${o.est}×`:`paga ${brl(pay)} por R$ 1`}</span></div>`}</div>`;
   }).join('');
+  const simAll=mode=>{const t={gasto:0,volta:0,maxC:0,est:0,d:Array(L.length).fill(0)};MOD.forEach((nm,j)=>{const key=PAYMAP[j],pay=key?PAY[key]:null;if(pay==null)return;const o=simMG(SM,j,mode,pay,COSTM[j]);t.gasto+=o.gasto;t.volta+=o.volta;t.est+=o.est;if(o.maxC>t.maxC)t.maxC=o.maxC;o.d.forEach((v,i)=>{t.d[i]+=v})});t.pior=piorD(t.d);return t};
+  const cmp=L.length?MODOS.map(([k,t])=>{const q=simAll(k),sd=q.volta-q.gasto;return `<div class="gr"><div class="t"><b>${t}${k==='teto'?' ('+MGN+' níveis)':''}</b><span class="num ${sd<0?'neg':'hit'}">${sd>=0?'+':''}${brl(sd)}</span></div><div class="m num"><span>jogou ${brl(q.gasto)} · voltou ${brl(q.volta)}</span><span>pior momento ${brl(q.pior)}</span></div><div class="m num"><span>maior aposta única ${brl(q.maxC)}</span>${k==='teto'?`<span>teto estourou ${q.est}×</span>`:''}</div></div>`}).join(''):'';
   const net=bk-sp,pr=(k)=>`<label class="lb">${PAYN[k]}<input type="text" inputmode="decimal" value="${String(PAY[k]).replace('.',',')}" onchange="setPay('${k}',this.value)"></label>`;
   const per=[[7,'7 dias'],[15,'15 dias'],[30,'30 dias'],[60,'60 dias'],[-1,'Virada'],[0,'Tudo']].map(([n,t])=>`<button class="${RP===n?'on':''}" onclick="setRP(${n})">${t}</button>`).join('');
   return `<div class="card"><div class="sectionhead"><h2>Quanto teria rendido</h2><span class="pillnote">${dias} ${dias===1?'dia':'dias'} · ${L.length} sorteios</span></div>
     <div class="sub">Simula o palpite de cada sorteio (já conferido com o resultado real) apostado em cada modalidade, com a tabela de pagamento abaixo.</div>
     <div class="seg five" style="margin:10px 0 6px">${per}</div>
     <label class="lb" style="margin-top:6px">Valor por palpite (R$)<input type="text" inputmode="decimal" value="${String(STK).replace('.',',')}" onchange="setStk(this.value)"></label>
+    <div class="seg" style="margin:10px 0 6px">${MODOS.map(([k,t])=>`<button class="${MG===k?'on':''}" onclick="setMG('${k}')">${t}</button>`).join('')}</div>
+    ${MG==='teto'?`<label class="lb">Níveis do teto (erros seguidos antes de aceitar a perda)<input type="text" inputmode="numeric" value="${MGN}" onchange="setMGN(this.value)"></label>`:''}
+    ${MG==='fixo'?'':`<div class="sub" style="margin-top:6px">Só para análise: acertou, a aposta volta ao valor inicial; a cada erro ela sobe para recuperar o que foi perdido desde o último acerto, mais o lucro de uma aposta base.${MG==='teto'?' Ao errar o último nível, a perda é aceita e o ciclo recomeça no valor inicial.':''}</div>`}
     ${L.length?`<div class="dashgrid" style="margin:12px 0 4px"><div class="kpi"><small>Jogado</small><b class="num">${brl(sp)}</b></div><div class="kpi"><small>Voltou</small><b class="num">${brl(bk)}</b></div></div>
     <div class="kpi" style="margin:0 0 6px"><small>Saldo se jogasse tudo</small><b class="num ${net<0?'neg':'hit'}">${net>=0?'+':''}${brl(net)}</b></div>${rows}`:'<div class="sub" style="margin-top:10px">Ainda sem sorteios conferidos neste período.</div>'}
-    <div class="v ${net<0?'dn':'up'}" style="margin-top:12px">${net<0?'Este é o retorno do que o histórico mostra: o palpite se comporta como o acaso, e a tabela de pagamento paga menos do que a chance real de acertar. Por isso o saldo tende a ficar negativo.':'Saldo positivo neste período. Períodos curtos oscilam muito: um único acerto de milhar ou terno muda o resultado, então olhe também “Tudo”.'}</div></div>
+    <div class="v ${net<0?'dn':'up'}" style="margin-top:12px">${MG!=='fixo'?'Martingale não muda a chance de acertar: só muda o tamanho das apostas. Compare o pior momento e a maior aposta, não só o saldo final.':net<0?'Este é o retorno do que o histórico mostra: o palpite se comporta como o acaso, e a tabela de pagamento paga menos do que a chance real de acertar. Por isso o saldo tende a ficar negativo.':'Saldo positivo neste período. Períodos curtos oscilam muito: um único acerto de milhar ou terno muda o resultado, então olhe também “Tudo”.'}</div></div>
+  ${cmp?`<div class="card"><h2>Comparação dos três modos</h2><div class="sub" style="margin:6px 0 8px">Mesmos sorteios e mesmo período, todas as modalidades somadas. O pior momento é o menor saldo acumulado ao longo do período.</div>${cmp}</div>`:''}
   <div class="card"><h2>Tabela de pagamento</h2><div class="sub" style="margin:6px 0 4px">Quanto cada R$ 1 paga. Ajuste se a casa mudar.</div>
     <div class="pay">${['b','b5','dz','c5','ce','m5','mi','tg','td'].map(pr).join('')}</div>
     <div class="sub" style="margin-top:10px">Grupo (1º ao 5º), Centena (1º ao 5º), Milhar (1º ao 5º), Terno de Grupo e Terno de Dezena valem do 1º ao 5º prêmio; as demais, só o 1º. Centenas 5xx do bicho custam 4 apostas por palpite (4 centenas) e os 5 bichos no 1º prêmio custam 5 apostas.</div></div>`;
