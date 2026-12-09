@@ -1407,9 +1407,38 @@ function vN(R){
   const hf=honestRun('all').forte?' ⚠':'';
   return `<div class="seg five"><button class="${SUB==='c'?'on':''}" onclick="setSub('c')">Conferência</button><button class="${SUB==='g'?'on':''}" onclick="setSub('g')">Retorno</button><button class="${SUB==='p'?'on':''}" onclick="setSub('p')">Padrões</button><button class="${SUB==='h'?'on':''}" onclick="setSub('h')">Honestidade${hf}</button></div>`+(SUB==='c'?vA(R):SUB==='g'?vG(R):SUB==='h'?vHon(R):vX(R));
 }
+// ---- Buscas da página pública (só você vê, aqui na aba Dados) ----
+let ADM='',ADB=false;
+function admCard(){
+  return `<div class="card"><h2>📒 Buscas da página pública</h2><div class="sub" style="margin:6px 0 4px">Mostra o que as pessoas pesquisaram no busca.html (números e sonhos).</div>
+  <div class="row" style="align-items:flex-end"><label class="lb">Senha<input id="atk" type="password" autocomplete="off" value="${esc(LSG('atk')||'')}"></label><button class="p" style="flex:none;min-width:120px" onclick="admLoad()" ${ADB?'disabled':''}>${ADB?'Lendo…':'Ver registro'}</button></div>
+  <div id="adm">${ADM}</div></div>`;
+}
+async function admLoad(){
+  const tk=($('#atk')||{}).value||'';if(!tk||ADB)return;
+  let base='';try{base=new URL(PX).origin}catch(e){}
+  if(!base){ADM='<div class="fine">Intermediário não configurado.</div>';render();return}
+  LSS('atk',tk);ADB=true;render();
+  try{
+    const r=await fetch(base+'/?log=1&token='+encodeURIComponent(tk),{cache:'no-store'});
+    if(r.status===401){LSS('atk','');ADM='<div class="fine">Senha incorreta.</div>'}
+    else if(!r.ok)throw 0;
+    else{
+      const L=(await r.json()).filter(Boolean).reverse(),cnt={},sem={};
+      L.forEach(x=>{const k=x.w||x.q;cnt[k]=(cnt[k]||0)+1;if(x.w&&!x.f)sem[x.w]=(sem[x.w]||0)+1});
+      const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([q,c])=>q+' ('+c+'×)').join(' · ')||'nenhum';
+      const hh=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+      ADM=`<div class="fine okk">${L.length} buscas · ${new Set(L.map(x=>x.v)).size} visitantes</div>
+      <div class="sub" style="margin:8px 0 2px">Mais buscados: ${esc(top(cnt))}</div>
+      <div class="sub" style="margin:2px 0 8px">💭 Sonhos sem resposta: ${esc(top(sem))}</div>
+      ${L.slice(0,50).map(x=>`<div class="hc-r"><span>${hh(x.t)}</span><b class="num">${x.w?'💭 '+esc(x.w):esc(x.q)}</b><span>${x.w?x.f+' bichos':x.f+'×'}${x.r?' · '+esc(x.r):''}</span></div>`).join('')||'<div class="fine">Nenhuma busca ainda.</div>'}`;
+    }
+  }catch(e){ADM='<div class="fine">Não consegui ler o registro. Confira se o Worker tem a rota ?log.</div>'}
+  ADB=false;render();
+}
 function vD(){
   const ls=D.slice(-15).reverse().map(x=>`<div class="r"><div class="bn num">${x.d.split('-').reverse().join('/')} · ${slotTime(x.d,x.s)}<br><small>${x.m?x.m.map(v=>pd(v,4)).join(' '):x.p.map(pad).join(' ')}</small></div><button onclick="del('${x.d}',${x.s})">Apagar</button></div>`).join('');
-  return `<div class="card"><h2>Look Loterias</h2><div class="sub" style="margin:6px 0 4px">Traz os resultados LK do site e acrescenta só os horários que faltam. O que já está lançado nunca é alterado.</div>
+  return admCard()+`<div class="card"><h2>Look Loterias</h2><div class="sub" style="margin:6px 0 4px">Traz os resultados LK do site e acrescenta só os horários que faltam. O que já está lançado nunca é alterado.</div>
   <div class="row" style="align-items:flex-end"><label class="lb">Dia<input type="date" value="${LKD||today()}" onchange="LKD=this.value"></label><button class="p" style="flex:none;min-width:120px" onclick="lkSync([LKD||today()])" ${LKB?'disabled':''}>Buscar dia</button></div>
   <div class="row"><label class="lb">De<input type="date" value="${LKA}" onchange="LKA=this.value"></label><label class="lb">Até<input type="date" value="${LKE||today()}" onchange="LKE=this.value"></label></div>
   <div class="row"><button class="g" id="lkgo" onclick="lkPeriodo()" ${LKB?'disabled':''}>Buscar período</button></div>
