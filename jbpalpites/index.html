@@ -247,6 +247,14 @@ nav button.on{color:var(--gd)}
 .hc-r b{color:var(--tx)}
 .hc-more{width:100%;min-height:38px;margin-top:8px;font-size:13px}
 .bq{width:100%;min-height:48px;margin:2px 0 4px;padding:8px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.18);background:var(--paper2);color:var(--ink);font-size:22px;font-weight:700;letter-spacing:.14em;text-align:center}
+.bq-hero{display:flex;align-items:center;gap:12px;padding:4px 0 10px}
+.bq-ic{font-size:30px;line-height:1}
+.bq-hero small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.bq-hero b.num{font-size:30px;letter-spacing:.08em;line-height:1.05}
+.bq-n{margin-left:auto;text-align:right}
+.bq-n b{display:block;font-size:26px;line-height:1.05}
+.bq-last{font-size:13px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.06);margin-bottom:8px}
+.hc-sec{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:10px 0 2px}
 .bq::placeholder{font-size:14px;font-weight:400;letter-spacing:0;color:var(--ink2)}
 .tk-notes{margin-top:12px;display:grid;gap:5px}
 .tk-notes p{margin:0;font-size:12px;line-height:1.45;color:var(--ink2);text-align:left}
@@ -276,6 +284,7 @@ nav button.on{color:var(--gd)}
 <button data-t="l" onclick="go('l')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Lançar</button>
 <button data-t="p" onclick="go('p')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Palpites</button>
 <button data-t="a" onclick="go('a')"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-8"/></svg>Análise</button>
+<button data-t="b" onclick="go('b')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Busca</button>
 <button data-t="d" onclick="go('d')"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM8 7V4h8v3"/></svg>Dados</button>
 </nav>
 <script>
@@ -909,17 +918,57 @@ let HCS=null,HCALL=false;
 const setHC=k=>{HCS=HCS===k?null:k;HCALL=false;render()};
 const fmtd=d=>d.slice(5).split('-').reverse().join('/'),quando=x=>fmtd(x.d)+' · '+slotTime(x.d,x.s);
 function occ(md,n){const o=[];let tot=0,last=-1;D.forEach((x,i)=>{if(!x.m)return;tot+=x.m.length;x.m.forEach((v,p)=>{if(v%md===n){o.push({x,p,v});last=i}})});return{o,tot,last}}
-function histHtml(t,n,busca){
-  const f=v=>String(v).replace('.',',');
+const BUSCA_PIADAS=[
+ "😂 O bicho não lê histórico, então não adianta mostrar pra ele!",
+ "🐾 Saiu muito não quer dizer que sai de novo: o bicho não tem memória!",
+ "🏝️ Se esse histórico adivinhasse o próximo, eu já estava numa ilha!",
+ "🔮 Passado é curiosidade, futuro é com o bicho. Palpite não é promessa!",
+ "🎩 Zero truque, 100% curiosidade. Quem decide é o bicho! 🐾"
+];
+let lastB=-1;
+const BQ_IC={Milhar:'🎯',Centena:'💯',Dezena:'🔟'};
+function histData(t,n){
   const specs=t==='m'?[[10000,n,'Milhar',4],[1000,n%1000,'Centena',3],[100,n%100,'Dezena',2]]:t==='c'?[[1000,n,'Centena',3],[100,n%100,'Dezena',2]]:[[100,n,'Dezena',2]];
-  const res=specs.map(([md,v,nm,dg])=>({md,v,nm,dg,...occ(md,v)})),m=res[0];
-  const sum=res.map(r=>{const ago=D.length-1-r.last,lt=r.o.length?'última: '+quando(r.o[r.o.length-1].x)+(ago===0?' (no último sorteio)':' (há '+ago+' sorteios)'):'ainda não saiu';
-    return `<div class="hc-l"><span>${r.nm} ${pd(r.v,r.dg)}</span><b>${r.o.length}×</b><small>acaso ${f((r.tot/r.md).toFixed(1))}× · ${lt}</small></div>`}).join('');
+  return specs.map(([md,v,nm,dg])=>({md,v,nm,dg,ic:BQ_IC[nm],...occ(md,v)}));
+}
+const fmdy=d=>d.split('-').reverse().join('/');
+function baseTxt(){   // tamanho da base: quantidade de sorteios e período
+  if(!D.length)return 'sem sorteios';
+  const a=new Date(D[0].d+'T12:00:00'),b=new Date(D[D.length-1].d+'T12:00:00'),dias=Math.round((b-a)/864e5)+1,tm=Math.round(dias/30.44),an=Math.floor(tm/12),me=tm%12;
+  const per=[an?an+(an===1?' ano':' anos'):'',me?me+(me===1?' mês':' meses'):''].filter(Boolean).join(' e ')||dias+(dias===1?' dia':' dias');
+  return D.length+' sorteios · '+per+' ('+fmdy(D[0].d)+' a '+fmdy(D[D.length-1].d)+')';
+}
+const fm1=v=>(Math.round(v*10)/10).toFixed(1).replace('.',',');
+const agoTxt=a=>a===0?'no último sorteio':a===1?'há 1 sorteio':'há '+a+' sorteios';
+function histHtml(t,n,busca){
+  if(!D.length)return '<div class="tk-notes"><p>Ainda não há sorteios no histórico.</p></div>';
+  const res=histData(t,n),m=res[0];
+  const ult=r=>r.o.length?quando(r.o[r.o.length-1].x)+' · '+agoTxt(D.length-1-r.last):'ainda não saiu';
+  const rel=res.slice(1).map(r=>`<div class="hc-l"><span>${r.ic} ${r.nm} ${pd(r.v,r.dg)}</span><b>${r.o.length}×</b><small>acaso ${fm1(r.tot/r.md)}× · última: ${ult(r)}</small></div>`).join('');
   const lst=m.o.slice().reverse(),vis=HCALL?lst:lst.slice(0,8);
-  const rows=vis.length?vis.map(a=>`<div class="hc-r"><span>${quando(a.x)}</span><span>${a.p+1}º prêmio</span><b class="num">${pd(a.v,4)}</b></div>`).join(''):'<div class="hc-r"><span>Nenhuma vez no histórico.</span></div>';
+  const rows=vis.length?vis.map(a=>`<div class="hc-r"><span>${quando(a.x)}</span><span>${a.p+1}º prêmio</span><b class="num">${pd(a.v,4)}</b></div>`).join(''):'<div class="hc-r"><span>Nunca saiu no histórico.</span></div>';
   const btn=lst.length>8?`<button class="hc-more" onclick="HCALL=!HCALL;${busca?'buscaUpd()':'render()'}">${HCALL?'Mostrar menos':'Ver todas ('+lst.length+')'}</button>`:'';
-  const cab=busca?`<div class="hc-t"><b>Histórico · ${m.nm} ${pd(m.v,m.dg)}</b></div>`:`<div class="hc-t"><b>Histórico · ${m.nm} ${pd(m.v,m.dg)}</b><button class="hc-x" onclick="setHC(null)" aria-label="Fechar">✕</button></div>`;
-  return `<div class="hc-p">${cab}${sum}<div class="hc-lst">${rows}</div>${btn}</div>`;
+  const x=busca?'':`<button class="hc-x" style="margin-left:6px" onclick="setHC(null)" aria-label="Fechar">✕</button>`;
+  return `<div class="hc-p"><div class="bq-hero"><span class="bq-ic">${m.ic}</span><div><small>${m.nm}</small><b class="num">${pd(m.v,m.dg)}</b></div><div class="bq-n"><b>${m.o.length}×</b><small>acaso ${fm1(m.tot/m.md)}×</small></div>${x}</div>
+  <div class="bq-last">🕐 Última vez: <b>${ult(m)}</b></div>
+  ${rel?`<div class="hc-sec">Também</div>${rel}`:''}
+  ${lst.length?`<div class="hc-sec">Quando saiu</div>`:''}<div class="hc-lst">${rows}</div>${btn}
+  <div class="tk-notes" style="margin-top:10px"><p>📊 Base de dados: ${baseTxt()}</p></div>
+  <button class="tk-wa" style="margin-top:12px" onclick="shB('${t}',${n})">Compartilhar no WhatsApp</button></div>`;
+}
+// Mensagem bonita para o WhatsApp com o resultado da busca
+function shB(t,n){
+  const res=histData(t,n),m=res[0],K=['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣'];
+  const ult=r=>r.o.length?quando(r.o[r.o.length-1].x)+' ('+agoTxt(D.length-1-r.last)+')':'ainda não saiu';
+  const lst=m.o.slice().reverse().slice(0,5);
+  let L=[`🔎 *Palpite do Le · Busca de número*`,'',
+    `${m.ic} *${m.nm} ${pd(m.v,m.dg)}*`,
+    m.o.length?`✅ Saiu *${m.o.length}×* no histórico _(o acaso daria ~${fm1(m.tot/m.md)}×)_`:`❌ *Nunca saiu* no histórico _(o acaso daria ~${fm1(m.tot/m.md)}×)_`,
+    `🕐 Última vez: *${ult(m)}*`];
+  res.slice(1).forEach(r=>{L.push('',`${r.ic} ${r.nm} *${pd(r.v,r.dg)}*: saiu *${r.o.length}×* _(acaso ~${fm1(r.tot/r.md)}×)_`,`    última: ${ult(r)}`)});
+  if(lst.length){L.push('',`📅 *Quando saiu${m.o.length>5?' (últimas 5)':''}:*`);lst.forEach((a,i)=>L.push(`${K[i]} ${quando(a.x)} · ${a.p+1}º prêmio · milhar *${pd(a.v,4)}*`))}
+  L.push('',`📊 *Base de dados:* ${baseTxt()}`,`_${BUSCA_PIADAS[lastB=sorteia(BUSCA_PIADAS,lastB)]}_`,`📲 Compartilhado em ${agora()}`);
+  wa(L.join('\n'));
 }
 function histPanel(){return HCS?histHtml(HCS[0],+HCS.slice(2),false):''}
 // Busca por dezena (2 dígitos), centena (3) ou milhar (4)
@@ -931,9 +980,10 @@ function buscaRes(){
 }
 const buscaUpd=()=>{const e=document.getElementById('bq-res');if(e)e.innerHTML=buscaRes()};
 function buscaSet(v){const q=String(v).replace(/\D/g,'').slice(0,4);if(q!==v){const i=document.getElementById('bq');if(i)i.value=q}SQ=q;HCALL=false;buscaUpd()}
-function buscaCard(){
-  return `<section class="ticket"><div class="tk-h">🔎 Buscar número</div>
-  <div class="tk-notes" style="margin:0 0 8px"><p>Digite uma dezena (2 dígitos), centena (3) ou milhar (4) para ver quantas vezes saiu e quando.</p></div>
+function vB(){
+  return `<section class="ticket"><div class="tk-top"><span class="tk-tag">Busca</span><span class="tk-when">${D.length} sorteios · ${baseTxt().split(' · ')[1].split(' (')[0]}</span></div>
+  <div class="tk-h">🔎 Buscar número <small>dezena, centena ou milhar</small></div>
+  <div class="tk-notes" style="margin:0 0 8px"><p>Digite 2 dígitos (dezena), 3 (centena) ou 4 (milhar) e veja quantas vezes saiu e quando.</p></div>
   <input id="bq" class="bq" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="Ex.: 47, 047 ou 1047" value="${SQ}" oninput="buscaSet(this.value)">
   <div id="bq-res">${buscaRes()}</div></section>`;
 }
@@ -1065,7 +1115,7 @@ function vH(R){
   const F=feats(D,R.t.s,R.t.d),S=R.S,why=FN.map((name,i)=>({name,weight:R.W[i],value:F[i][S.X-1],score:R.W[i]*F[i][S.X-1]})).sort((a,b)=>b.score-a.score);
   const reasons=why.map(x=>`<div class="reason"><div><b>${x.name}</b><div class="bar"><i style="width:${Math.max(2,x.weight*100)}%"></i></div></div><small class="num mu">peso ${(x.weight*100).toFixed(0)}%</small></div>`).join('');
   const top=cells.slice(0,3).map(x=>`${pad(x.b)} ${x.name}`).join(' · ');
-  return `${premioCard(R)}${avisoCard(R)}${todayCard()}${sugCard(R)}${buscaCard()}${cincoCard(R)}${lastCard(R)}
+  return `${premioCard(R)}${avisoCard(R)}${todayCard()}${sugCard(R)}${cincoCard(R)}${lastCard(R)}
   <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º · acaso 20,0%</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>
   <details class="more" ${OP.h?'open':''} ontoggle="OP.h=this.open"><summary>Ver análises detalhadas</summary>
   <div class="card"><div class="sectionhead"><h2>Desempenho recente</h2><span class="pillnote">Últimos ${logs.length} testes</span></div>${logs.length?`<div class="spark">${bars}</div><div class="legend"><span>Mais antigo</span><span>Amarelo = acerto</span><span>Mais recente</span></div>`:'<div class="sub">Ainda não há previsões conferidas para montar o gráfico.</div>'}<div class="sub" style="margin-top:10px">O gráfico mostra acertos e não acertos do funil no 1º prêmio. Não representa garantia de desempenho futuro.</div></div>
@@ -1463,7 +1513,7 @@ function render(){
   s.textContent=late?'⚠ Falta o backup de hoje (aba Dados)':FRASES[fr];
   s.className='sub'+(late?' warn':'');
   LR=run();freeze(LR);
-  $('#v').innerHTML=T==='h'?vH(LR):T==='l'?vL(LR):T==='p'?vP(LR):T==='a'?vN(LR):vD();
+  $('#v').innerHTML=T==='h'?vH(LR):T==='l'?vL(LR):T==='p'?vP(LR):T==='a'?vN(LR):T==='b'?vB():vD();
 }
 render();
 cloudLoad(true);
