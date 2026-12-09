@@ -311,6 +311,35 @@ header{cursor:default}
 .frase{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:14px;color:var(--gd);padding:8px 10px;margin:6px 0 0;transition:opacity .45s}
 .frase.off{opacity:0}
 .priv{font-size:11.5px;color:var(--mu);text-align:center;margin:10px 4px 0}
+.cu .seg{margin:8px 0 2px}
+.cu .seg button{min-height:40px;font-size:13px}
+.cu-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;font-weight:800;font-size:15px;margin:0 0 2px}
+.cu-h small{font-weight:600;font-size:12px;color:var(--ink2)}
+.cq-blk{background:var(--paper2);border-radius:16px;padding:12px;margin:12px 0 0}
+.cq-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cq-hd b{font-size:15.5px}
+.cq-hd small{font-size:11.5px;color:var(--ink2);text-align:right}
+.cq-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cq-cols>div{min-width:0}
+.cq-lab{font-size:12px;font-weight:800;margin:0 0 5px;color:var(--ink2)}
+.cq{display:block;width:100%;min-height:0;text-align:left;padding:8px 10px;margin:0 0 6px;border-radius:12px;border:1px solid rgba(255,255,255,.07);color:var(--tx);font:inherit;background:rgba(255,255,255,.05)}
+.cq:last-child{margin-bottom:0}
+.cq.hot{background:linear-gradient(135deg,rgba(255,202,40,.2),rgba(255,202,40,.05));border-color:rgba(255,202,40,.32)}
+.cq.cold{background:linear-gradient(135deg,rgba(127,184,232,.2),rgba(127,184,232,.05));border-color:rgba(127,184,232,.34)}
+button.cq{cursor:pointer}
+button.cq:active{transform:scale(.98)}
+.cq-t{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.cq-n{font-size:22px;font-weight:800;letter-spacing:.04em;line-height:1.15}
+.cq.hot .cq-n{color:var(--gd)}
+.cq.cold .cq-n{color:#8cc4f0}
+.cq-c{font-size:14px;font-weight:800;white-space:nowrap}
+.cq-l{display:block;font-size:11.5px;line-height:1.3;color:var(--ink2);margin-top:2px}
+.cq-foot{font-size:11.5px;color:var(--ink2);margin:8px 0 0;line-height:1.4}
+.cu-ex{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--paper2);margin:8px 0 2px}
+.cu-ex b{font-size:26px;letter-spacing:.04em;color:var(--gd)}
+.cu-ex span{font-size:12.5px;line-height:1.4;color:var(--ink2)}
+.cu-ex span b{font-size:inherit;letter-spacing:0;color:var(--tx)}
+@media(max-width:340px){.cq-cols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -318,15 +347,15 @@ header{cursor:default}
 <div class="ft-line hd-line"></div>
 <div class="frase" id="fr" aria-live="off"></div>
 <main>
-<div class="tabs"><button class="tb on" id="tb-n" onclick="showTab('n')">🔎 Números</button><button class="tb" id="tb-s" onclick="showTab('s')">💭 Sonhos</button></div>
 <section class="ticket" id="sec-n">
   <div class="tk-top"><span class="tk-tag">Busca</span><span class="tk-when" id="info">carregando…</span></div>
   <div class="tk-h">🔎 Buscar número <small>dezena, centena ou milhar</small></div>
   <div class="tk-notes" style="margin:0 0 8px"><p>Digite 2 dígitos (dezena), 3 (centena) ou 4 (milhar) e veja quantas vezes saiu e quando. Busca apenas nos resultados da Look Loterias (Goiás).</p></div>
-  <input id="bq" class="bq" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="Ex.: 47, 047 ou 1047" autofocus>
+  <input id="bq" class="bq" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="Ex.: 47, 047 ou 1047">
   <div id="bq-res"></div>
 </section>
-<section class="ticket" id="sec-s" hidden>
+<section class="ticket cu" id="sec-c"><div id="cu-body"></div></section>
+<section class="ticket" id="sec-s">
   <div class="tk-top"><span class="tk-tag">Sonhos</span><span class="tk-when">25 bichos</span></div>
   <div class="tk-h">💭 Sonhou com o quê? <small>digite uma palavra</small></div>
   <div class="tk-notes" style="margin:0 0 8px"><p>Digite o que sonhou (dinheiro, vida, aniversário, água, cobra…) e veja o bicho da tradição popular, as dezenas e quantas vezes ele saiu na Look Goiás.</p></div>
@@ -343,7 +372,8 @@ header{cursor:default}
   <span class="ft-ver" id="ver"></span>
 </footer>
 <script>
-const VERSAO='2.0.0';   // troque a cada atualização da página
+const VERSAO='2.2.0';   // troque a cada atualização da página
+const VDATA='09/12/2026';
 const WK='https://patient-sun-0112.le-miastkuosky.workers.dev';
 const SYNC=WK+'/?sync=1',LOGU=WK+'/?log=1';
 const ST=["07:20","09:20","11:20","14:20","16:20","18:20","21:20","23:20"];
@@ -414,6 +444,7 @@ function upd(){
   if(typeof updS==='function'&&!$('#sec-s').hidden)updS();
   $('#bq-res').innerHTML=resHtml();
   $('#info').textContent=D.length?D.length+' sorteios':'carregando…';
+  curioUpd();
 }
 /* ---- registro das buscas (fica no Worker/KV) ---- */
 let VID=null;try{VID=localStorage.getItem('vid');if(!VID){VID=Math.random().toString(36).slice(2,8);localStorage.setItem('vid',VID)}}catch(e){VID=VID||'anon'}
@@ -625,13 +656,73 @@ function logSonho(){
   lastLoggedS=w;
   try{fetch(LOGU,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({w,f:achaSonho(w).length,v:VID}),keepalive:true}).catch(()=>{})}catch(e){}
 }
+/* ---- curiosidades: tudo calculado sozinho a partir do histórico (muda quando o banco atualiza) ---- */
+let CU_P='all',CM_P='1';   // período (todo ou 90 dias) e começos (1º prêmio ou 1º ao 5º)
+const CU_TP=[['Milhar','🎯',10000,4,'milhares'],['Centena','💯',1000,3,'centenas'],['Dezena','🔟',100,2,'dezenas']];
+const qd=x=>fmdy(x.d).slice(0,6)+x.d.slice(2,4)+' · '+slotTime(x.d,x.s);   // 05/12/26 · 14:20
+function cuCut(){
+  if(CU_P!=='90'||!D.length)return '';
+  const u=new Date(D[D.length-1].d+'T12:00:00');u.setDate(u.getDate()-90);return u.toISOString().slice(0,10);
+}
+function cuStats(md){
+  const cut=cuCut(),cnt=new Int32Array(md),li=new Int32Array(md).fill(-1);let tot=0;
+  D.forEach((x,i)=>{if(!x.m||x.d<cut)return;x.m.forEach(v=>{const k=v%md;cnt[k]++;li[k]=i;tot++})});
+  return{cnt,li,tot};
+}
+function cqItem(kind,k,dg,S){
+  return `<button type="button" class="cq ${kind}" onclick="irNum('${pd(k,dg)}')" aria-label="${kind==='hot'?'Quente':'Fria'} ${pd(k,dg)}: ver tudo"><span class="cq-t"><b class="cq-n num">${pd(k,dg)}</b><span class="cq-c num">${S.cnt[k]}×</span></span><small class="cq-l">🕐 ${S.li[k]<0?'ainda não saiu':qd(D[S.li[k]])}</small></button>`;
+}
+function cuBlock([nm,ic,md,dg,pl]){
+  const S=cuStats(md),a=[];
+  for(let k=0;k<md;k++)if(S.cnt[k]>0)a.push(k);
+  if(a.length<6)return '';
+  const hot=a.slice().sort((x,y)=>S.cnt[y]-S.cnt[x]||S.li[y]-S.li[x]).slice(0,3);
+  const cold=a.slice().sort((x,y)=>S.cnt[x]-S.cnt[y]||S.li[x]-S.li[y]).slice(0,3);
+  const nunca=md-a.length,foot=[];
+  if(nm==='Milhar')foot.push('🧊 Entre as milhares que já saíram, as frias são as que saíram só '+S.cnt[cold[0]]+'× e há mais tempo.');
+  if(CU_P==='all'&&nunca>0)foot.push('🕳️ '+nunca.toLocaleString('pt-BR')+' das '+md.toLocaleString('pt-BR')+' '+pl+' ainda não saíram.');
+  return `<div class="cq-blk"><div class="cq-hd"><b>${ic} ${nm}</b><small>normal: ~${fm1(S.tot/md)}× cada</small></div>
+  <div class="cq-cols"><div><div class="cq-lab">🔥 Quentes</div>${hot.map(k=>cqItem('hot',k,dg,S)).join('')}</div><div><div class="cq-lab">🧊 Frias</div>${cold.map(k=>cqItem('cold',k,dg,S)).join('')}</div></div>
+  ${foot.length?`<p class="cq-foot">${foot.join('<br>')}</p>`:''}</div>`;
+}
+function cmStats(){
+  const cut=cuCut(),cnt=new Int32Array(100),li=new Int32Array(100).fill(-1),lv=new Int32Array(100);let tot=0;
+  D.forEach((x,i)=>{if(!x.m||!x.m.length||x.d<cut)return;
+    (CM_P==='1'?[0]:x.m.map((_,p)=>p)).forEach(p=>{const v=x.m[p];if(v==null)return;const k=Math.floor(v/100);cnt[k]++;li[k]=i;lv[k]=v;tot++})});
+  return{cnt,li,lv,tot};
+}
+function cmBlock(){
+  const S=cmStats(),all=[...Array(100).keys()];
+  if(S.tot<100)return '<div class="tk-notes"><p>Poucos sorteios neste recorte. Escolha “Histórico todo” ou “1º ao 5º”.</p></div>';
+  const hot=all.slice().sort((x,y)=>S.cnt[y]-S.cnt[x]||S.li[y]-S.li[x]).slice(0,5);
+  const cold=all.slice().sort((x,y)=>S.cnt[x]-S.cnt[y]||S.li[x]-S.li[y]).slice(0,5);
+  const it=(kind,k)=>`<div class="cq ${kind}"><span class="cq-t"><b class="cq-n num">${pd(k,2)}xx</b><span class="cq-c num">${S.cnt[k]}×</span></span><small class="cq-l">${S.li[k]<0?'🕐 ainda não saiu':'🕐 '+qd(D[S.li[k]])+'<br>milhar '+pd(S.lv[k],4)}</small></div>`;
+  return `<div class="cq-blk"><div class="cq-hd"><b>🔢 Começos</b><small>normal: ~${fm1(S.tot/100)}× cada</small></div>
+  <div class="cq-cols"><div><div class="cq-lab">🔥 Mais saem</div>${hot.map(k=>it('hot',k)).join('')}</div><div><div class="cq-lab">🧊 Menos saem</div>${cold.map(k=>it('cold',k)).join('')}</div></div>
+  <p class="cq-foot">📊 ${S.tot.toLocaleString('pt-BR')} milhares analisadas.</p></div>`;
+}
+function curioHtml(){
+  const top=`<div class="tk-top"><span class="tk-tag">Curiosidades</span><span class="tk-when">atualiza sozinho</span></div>`;
+  if(!D.some(x=>x.m))return top+'<div class="tk-notes"><p>Carregando o histórico… as curiosidades aparecem sozinhas assim que chegar.</p></div>';
+  const sg=(g,v,l)=>{const on=(g==='p'?CU_P:CM_P)===v;return `<button type="button" class="${on?'on':''}" aria-pressed="${on}" onclick="cuSet('${g}','${v}')">${l}</button>`};
+  return top+`<div class="cu-h">🔥 Quentes e 🧊 frias <small>o que mais e o que menos saiu</small></div>
+  <div class="tk-notes" style="margin:4px 0 0"><p>🔥 quente = saiu mais vezes · 🧊 fria = saiu menos vezes · 🕐 = última vez que saiu. Toque num número para ver tudo sobre ele.</p></div>
+  <div class="seg">${sg('p','all','Histórico todo')}${sg('p','90','Últimos 90 dias')}</div>
+  ${CU_TP.map(cuBlock).join('')}
+  <div class="tk-cut"></div>
+  <div class="cu-h">🔢 Começos de milhar <small>os 2 primeiros dígitos</small></div>
+  <div class="cu-ex"><b class="num">25xx</b><span>é toda milhar que <b>começa com 25</b>: de 2500 a 2599. O “xx” são os 2 últimos dígitos, quaisquer.</span></div>
+  <div class="seg">${sg('m','1','Só o 1º prêmio')}${sg('m','5','1º ao 5º')}</div>
+  ${cmBlock()}
+  <div class="tk-notes" style="margin-top:14px"><p>📊 Base: ${baseTxt()}</p><p>Só olha o passado: não aumenta a chance de nenhum número sair. Divirta-se com responsabilidade! 🐾</p></div>`;
+}
+function curioUpd(){const b=$('#cu-body');if(b)b.innerHTML=curioHtml()}
+function cuSet(g,v){if(g==='p')CU_P=v;else CM_P=v;curioUpd()}
 function showTab(t){
-  $('#sec-n').hidden=t!=='n';$('#sec-s').hidden=t!=='s';
-  $('#tb-n').classList.toggle('on',t==='n');$('#tb-s').classList.toggle('on',t==='s');
-  if(t==='s')updS();
+  const e=$({n:'#sec-n',c:'#sec-c',s:'#sec-s'}[t]||'#sec-n');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function irNum(v){
-  showTab('n');const el=$('#bq');el.value=v;SQ=v;HCALL=false;upd();
+  const el=$('#bq');el.value=v;SQ=v;HCALL=false;upd();
   clearTimeout(logTm);logTm=setTimeout(logSearch,1200);window.scrollTo(0,0);
 }
 $('#sq').addEventListener('input',e=>{SQS=e.target.value;updS();schedLogS()});
