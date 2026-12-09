@@ -334,12 +334,17 @@ button.cq:active{transform:scale(.98)}
 .cq.cold .cq-n{color:#8cc4f0}
 .cq-c{font-size:14px;font-weight:800;white-space:nowrap}
 .cq-l{display:block;font-size:11.5px;line-height:1.3;color:var(--ink2);margin-top:2px}
+.cq-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.cq-grid .cq{margin:0}
+.cq-sp{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px}
+.cq-sp b{font-size:14.5px}
+.cq-sp small{font-size:11.5px;color:var(--ink2)}
 .cq-foot{font-size:11.5px;color:var(--ink2);margin:8px 0 0;line-height:1.4}
 .cu-ex{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--paper2);margin:8px 0 2px}
 .cu-ex b{font-size:26px;letter-spacing:.04em;color:var(--gd)}
 .cu-ex span{font-size:12.5px;line-height:1.4;color:var(--ink2)}
 .cu-ex span b{font-size:inherit;letter-spacing:0;color:var(--tx)}
-@media(max-width:340px){.cq-cols{grid-template-columns:1fr}}
+@media(max-width:340px){.cq-cols,.cq-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -372,7 +377,7 @@ button.cq:active{transform:scale(.98)}
   <span class="ft-ver" id="ver"></span>
 </footer>
 <script>
-const VERSAO='2.2.0';   // troque a cada atualização da página
+const VERSAO='2.2.2';   // troque a cada atualização da página
 const VDATA='09/12/2026';
 const WK='https://patient-sun-0112.le-miastkuosky.workers.dev';
 const SYNC=WK+'/?sync=1',LOGU=WK+'/?log=1';
@@ -672,18 +677,20 @@ function cuStats(md){
 function cqItem(kind,k,dg,S){
   return `<button type="button" class="cq ${kind}" onclick="irNum('${pd(k,dg)}')" aria-label="${kind==='hot'?'Quente':'Fria'} ${pd(k,dg)}: ver tudo"><span class="cq-t"><b class="cq-n num">${pd(k,dg)}</b><span class="cq-c num">${S.cnt[k]}×</span></span><small class="cq-l">🕐 ${S.li[k]<0?'ainda não saiu':qd(D[S.li[k]])}</small></button>`;
 }
-function cuBlock([nm,ic,md,dg,pl]){
-  const S=cuStats(md),a=[];
-  for(let k=0;k<md;k++)if(S.cnt[k]>0)a.push(k);
-  if(a.length<6)return '';
-  const hot=a.slice().sort((x,y)=>S.cnt[y]-S.cnt[x]||S.li[y]-S.li[x]).slice(0,3);
-  const cold=a.slice().sort((x,y)=>S.cnt[x]-S.cnt[y]||S.li[x]-S.li[y]).slice(0,3);
-  const nunca=md-a.length,foot=[];
-  if(nm==='Milhar')foot.push('🧊 Entre as milhares que já saíram, as frias são as que saíram só '+S.cnt[cold[0]]+'× e há mais tempo.');
-  if(CU_P==='all'&&nunca>0)foot.push('🕳️ '+nunca.toLocaleString('pt-BR')+' das '+md.toLocaleString('pt-BR')+' '+pl+' ainda não saíram.');
-  return `<div class="cq-blk"><div class="cq-hd"><b>${ic} ${nm}</b><small>normal: ~${fm1(S.tot/md)}× cada</small></div>
-  <div class="cq-cols"><div><div class="cq-lab">🔥 Quentes</div>${hot.map(k=>cqItem('hot',k,dg,S)).join('')}</div><div><div class="cq-lab">🧊 Frias</div>${cold.map(k=>cqItem('cold',k,dg,S)).join('')}</div></div>
-  ${foot.length?`<p class="cq-foot">${foot.join('<br>')}</p>`:''}</div>`;
+function cuCard(){
+  const rows=[],nun=[];
+  for(const [nm,ic,md,dg,pl] of CU_TP){
+    const S=cuStats(md),a=[];
+    for(let k=0;k<md;k++)if(S.cnt[k]>0)a.push(k);
+    if(a.length<6)continue;
+    const h=a.reduce((m,k)=>S.cnt[k]>S.cnt[m]||(S.cnt[k]===S.cnt[m]&&S.li[k]>S.li[m])?k:m);   // mais vezes (empate: a mais recente)
+    const c=a.reduce((m,k)=>S.cnt[k]<S.cnt[m]||(S.cnt[k]===S.cnt[m]&&S.li[k]<S.li[m])?k:m);   // menos vezes (empate: a mais antiga)
+    rows.push(`<div class="cq-sp"><b>${ic} ${nm}</b><small>normal: ~${fm1(S.tot/md)}× cada</small></div>${cqItem('hot',h,dg,S)}${cqItem('cold',c,dg,S)}`);
+    if(CU_P==='all'&&md-a.length>0)nun.push((md-a.length).toLocaleString('pt-BR')+' '+pl+' (de '+md.toLocaleString('pt-BR')+')');
+  }
+  if(!rows.length)return '<div class="tk-notes"><p>Poucos sorteios neste período.</p></div>';
+  return `<div class="cq-blk"><div class="cq-grid"><div class="cq-lab">🔥 Quente</div><div class="cq-lab">🧊 Fria</div>${rows.join('')}</div>
+  <p class="cq-foot">A dezena são os 2 últimos dígitos da milhar e a centena os 3 últimos, por isso cada uma tem a sua própria contagem. Na milhar, a fria é a que saiu só 1× e há mais tempo.${nun.length?'<br>🕳️ Ainda não saíram: '+nun.join(' e ')+'.':''}</p></div>`;
 }
 function cmStats(){
   const cut=cuCut(),cnt=new Int32Array(100),li=new Int32Array(100).fill(-1),lv=new Int32Array(100);let tot=0;
@@ -708,10 +715,9 @@ function curioHtml(){
   return top+`<div class="cu-h">🔥 Quentes e 🧊 frias <small>o que mais e o que menos saiu</small></div>
   <div class="tk-notes" style="margin:4px 0 0"><p>🔥 quente = saiu mais vezes · 🧊 fria = saiu menos vezes · 🕐 = última vez que saiu. Toque num número para ver tudo sobre ele.</p></div>
   <div class="seg">${sg('p','all','Histórico todo')}${sg('p','90','Últimos 90 dias')}</div>
-  ${CU_TP.map(cuBlock).join('')}
+  ${cuCard()}
   <div class="tk-cut"></div>
-  <div class="cu-h">🔢 Começos de milhar <small>os 2 primeiros dígitos</small></div>
-  <div class="cu-ex"><b class="num">25xx</b><span>é toda milhar que <b>começa com 25</b>: de 2500 a 2599. O “xx” são os 2 últimos dígitos, quaisquer.</span></div>
+  <div class="cu-h">🔢 Começos de milhar <small>os 2 primeiros dígitos (25xx)</small></div>
   <div class="seg">${sg('m','1','Só o 1º prêmio')}${sg('m','5','1º ao 5º')}</div>
   ${cmBlock()}
   <div class="tk-notes" style="margin-top:14px"><p>📊 Base: ${baseTxt()}</p><p>Só olha o passado: não aumenta a chance de nenhum número sair. Divirta-se com responsabilidade! 🐾</p></div>`;
