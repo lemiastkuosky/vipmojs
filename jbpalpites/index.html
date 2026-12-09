@@ -250,6 +250,26 @@ nav button.on{color:var(--gd)}
 .hc-r{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:6px 0;border-top:1px solid var(--ln);font-size:12.5px;color:var(--ink2)}
 .hc-r b{color:var(--tx)}
 .hc-more{width:100%;min-height:38px;margin-top:8px;font-size:13px}
+.cm-seg{display:flex;background:var(--s2);border-radius:12px;padding:3px;gap:3px;margin:8px 0}
+.cm-seg button{flex:1;min-height:38px;border:0;background:none;color:var(--mu);font-weight:600;font-size:13px;border-radius:9px;padding:0 6px}
+.cm-seg button.on{background:var(--gd);color:#201803}
+.cm-r{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--ln);font-size:13px}
+.cm-r b{font-size:17px;letter-spacing:.04em}
+.cm-r .bar{height:8px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}
+.cm-r .bar i{display:block;height:100%;background:var(--gd);border-radius:6px}
+.cm-r.lo .bar i{background:#7fb8e8}
+.cm-r span{color:var(--ink2);white-space:nowrap;text-align:right}
+.ad-min{min-height:36px;padding:0 12px;font-size:13px;color:var(--mu);flex:none}
+.ad-chips{display:flex;gap:6px;margin:10px 0 4px}
+.ad-chips button{flex:1;min-height:38px;font-size:13px;padding:0 6px;border-radius:20px}
+.ad-chips button.on{background:var(--gd);color:#201803;border-color:var(--gd);font-weight:700}
+.ad-r{display:grid;grid-template-columns:auto 1fr auto 38px;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--ln);font-size:12.5px;color:var(--mu)}
+.ad-r b{color:var(--tx);overflow-wrap:anywhere}
+.ad-r small{font-size:11.5px;white-space:nowrap}
+.ad-x{min-height:36px;width:36px;padding:0;border-radius:50%;font-size:13px;line-height:1;color:var(--mu)}
+.ad-acts{display:flex;gap:8px;margin-top:10px}
+.ad-acts button{flex:1;min-height:42px;font-size:13px}
+.ad-acts .dg{color:var(--bad);border-color:rgba(242,128,106,.45)}
 .bq{width:100%;min-height:48px;margin:2px 0 4px;padding:8px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.18);background:var(--paper2);color:var(--ink);font-size:22px;font-weight:700;letter-spacing:.14em;text-align:center}
 .bq-hero{display:flex;align-items:center;gap:12px;padding:4px 0 10px}
 .bq-ic{font-size:30px;line-height:1}
@@ -974,6 +994,48 @@ function shB(t,n){
   L.push('',`📊 *Base de dados:* ${baseTxt()}`,'',`_${BUSCA_PIADAS[lastB=sorteia(BUSCA_PIADAS,lastB)]}_`,'',`📲 Compartilhado em ${agora()}`);
   wa(L.join('\n'));
 }
+// ---- Começos de milhar: os 2 primeiros dígitos da milhar (ex.: 25xx) ----
+let CMP=LSG('cmp')==='5'?'5':'1',CMT=LSG('cmt')==='90'?'90':'all';
+const setCM=(k,v)=>{if(k==='p'){CMP=v;LSS('cmp',v)}else{CMT=v;LSS('cmt',v)}render()};
+function comecos(){
+  const ds=D.filter(x=>x.m&&x.m.length);
+  if(!ds.length)return null;
+  let cut='';
+  if(CMT==='90'){const u=new Date(ds[ds.length-1].d+'T12:00:00');u.setDate(u.getDate()-90);cut=u.toISOString().slice(0,10)}
+  const ms=ds.filter(x=>x.d>=cut).flatMap(x=>CMP==='1'?[x.m[0]]:x.m);
+  if(ms.length<100)return{n:ms.length,few:true};
+  const c=Array(100).fill(0);ms.forEach(v=>c[Math.floor(v/100)]++);
+  const a=c.map((v,k)=>[k,v]);
+  return{n:ms.length,esp:ms.length/100,
+    top:a.slice().sort((x,y)=>y[1]-x[1]||x[0]-y[0]).slice(0,5),
+    low:a.slice().sort((x,y)=>x[1]-y[1]||x[0]-y[0]).slice(0,3)};
+}
+const cmFx=v=>String(v.toFixed(1)).replace('.',',');
+function comecosHtml(){
+  const r=comecos();if(!r)return '';
+  const sg=(k,v,l)=>`<button class="${(k==='p'?CMP:CMT)===v?'on':''}" onclick="setCM('${k}','${v}')">${l}</button>`;
+  const head=`<div class="tk-cut"></div><div class="tk-h">🔢 Começos de milhar <small>2 primeiros dígitos (25xx)</small></div>
+    <div class="cm-seg">${sg('p','1','1º prêmio')}${sg('p','5','1º ao 5º')}</div>
+    <div class="cm-seg">${sg('t','all','Histórico todo')}${sg('t','90','Últimos 90 dias')}</div>`;
+  if(r.few)return head+`<div class="tk-notes"><p>Poucos sorteios neste recorte (${r.n} milhares). Use “Histórico todo” ou “1º ao 5º”.</p></div>`;
+  const mx=r.top[0][1]||1;
+  const row=(a,lo)=>{const d=Math.round(a[1]-r.esp);return `<div class="cm-r ${lo?'lo':''}"><b class="num">${pad(a[0])}xx</b><div class="bar"><i style="width:${Math.max(3,a[1]/mx*100).toFixed(0)}%"></i></div><span class="num">${a[1]}× <small>(${d>0?'+':''}${d})</small></span></div>`};
+  return head+`<div class="hc-sec">🔥 Mais saíram</div>${r.top.map(a=>row(a,false)).join('')}
+    <div class="hc-sec">🧊 Menos saíram</div>${r.low.map(a=>row(a,true)).join('')}
+    <div class="tk-notes"><p>📊 ${r.n} milhares analisadas · pelo acaso cada começo sairia cerca de ${cmFx(r.esp)}×. Entre parênteses, a diferença para o acaso.</p><p>Só olha o passado: não aumenta a chance de nenhum número. Com 100 começos possíveis, alguns ficam acima da média só por sorte.</p></div>
+    <button class="tk-wa" style="margin-top:12px" onclick="shC()">Compartilhar no WhatsApp</button>`;
+}
+function shC(){
+  const r=comecos();if(!r||r.few)return;
+  const K=['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣'];
+  const pz=CMP==='1'?'1º prêmio':'1º ao 5º prêmio',per=CMT==='90'?'últimos 90 dias':'histórico todo';
+  const L=[`🔢 *Palpite do Le · Começos de milhar*`,'',`🎯 ${pz} · ${per}`,`📈 ${r.n} milhares analisadas`,'',`🔥 *Mais saíram:*`,''];
+  r.top.forEach((a,i)=>L.push(`${K[i]} *${pad(a[0])}xx* · ${a[1]}×`));
+  L.push('',`🧊 *Menos saíram:*`,'');
+  r.low.forEach(a=>L.push(`▫️ *${pad(a[0])}xx* · ${a[1]}×`));
+  L.push('',`⚖️ Pelo acaso, cada começo sairia cerca de ${cmFx(r.esp)}×`,'',`📊 *Base de dados:* ${baseTxt()}`,'',`_${BUSCA_PIADAS[lastB=sorteia(BUSCA_PIADAS,lastB)]}_`,'',`📲 Compartilhado em ${agora()}`);
+  wa(L.join('\n'));
+}
 function histPanel(){return HCS?histHtml(HCS[0],+HCS.slice(2),false):''}
 // Busca por dezena (2 dígitos), centena (3) ou milhar (4)
 let SQ='';
@@ -1081,6 +1143,7 @@ function sugCard(R){
     <div class="tk-tiles two">${t('🔥','Centena quente',pd(hc.hot.cent,3),'saiu '+hc.hot.vz+'× (acaso '+f(hc.esp.toFixed(1))+')','c:'+hc.hot.cent)}${t('🔥','Milhar quente',pd(hc.hot.mil,4),'saiu '+nv(10000,hc.hot.mil)+'×','m:'+hc.hot.mil)}${t('🧊','Centena fria',pd(hc.cold.cent,3),'saiu '+hc.cold.vz+'× (acaso '+f(hc.esp.toFixed(1))+')','c:'+hc.cold.cent)}${t('🧊','Milhar fria',pd(hc.cold.mil,4),'saiu '+nv(10000,hc.cold.mil)+'×','m:'+hc.cold.mil)}</div>
     ${histPanel()}
     <div class="tk-notes"><p>🔥 Quente é o que mais saiu e 🧊 fria é o que menos saiu.</p><p>Só olha o passado: não aumenta a chance de nenhum número.</p></div>`})()}
+  ${comecosHtml()}
   <div class="tk-notes" style="margin-top:14px"><p>💡 Sugestão para o próximo horário, sem garantia de acerto.</p><p>🆕 ${igual?'Método novo (variado); o antigo deu o mesmo palpite desta vez.':'A é o método novo (variado); B é o antigo, só para comparar.'}</p><p>📌 Já saíram hoje: ${jaTxt}.</p></div></section>`;
 }
 function hitBadges(x,R){
@@ -1408,32 +1471,66 @@ function vN(R){
   return `<div class="seg five"><button class="${SUB==='c'?'on':''}" onclick="setSub('c')">Conferência</button><button class="${SUB==='g'?'on':''}" onclick="setSub('g')">Retorno</button><button class="${SUB==='p'?'on':''}" onclick="setSub('p')">Padrões</button><button class="${SUB==='h'?'on':''}" onclick="setSub('h')">Honestidade${hf}</button></div>`+(SUB==='c'?vA(R):SUB==='g'?vG(R):SUB==='h'?vHon(R):vX(R));
 }
 // ---- Buscas da página pública (só você vê, aqui na aba Dados) ----
-let ADM='',ADB=false;
+// Apagar aqui esconde a busca só neste aparelho (o registro no servidor continua). Dá para restaurar.
+let ADL=null,ADERR='',ADB=false,ADF='all',ADALL=false;
+let ADH=[];try{ADH=JSON.parse(LSG('admh')||'[]')}catch(e){}
+let ADC=LSG('admc')==='1';   // card minimizado
+const admK=x=>x.t+'|'+x.v+'|'+(x.w||x.q);
+const admSave=()=>LSS('admh',JSON.stringify(ADH.slice(-3000)));
+const admVis=()=>{const h=new Set(ADH);return(ADL||[]).filter(x=>!h.has(admK(x)))};
+const admFil=v=>v.filter(x=>ADF==='n'?!x.w:ADF==='s'?!!x.w:true);
+const admToggle=()=>{ADC=!ADC;LSS('admc',ADC?'1':'0');render()};
+const admF=f=>{ADF=f;ADALL=false;render()};
+const admAll=()=>{ADALL=!ADALL;render()};
+function admDel(i){const x=ADL&&ADL[i];if(!x)return;ADH.push(admK(x));admSave();render()}
+function admClear(){
+  const v=admFil(admVis());if(!v.length)return;
+  if(!confirm('Apagar '+v.length+(v.length===1?' busca':' buscas')+' da lista?\n\nSó some daqui, neste aparelho. Dá para restaurar depois.'))return;
+  v.forEach(x=>ADH.push(admK(x)));admSave();ADALL=false;render();
+}
+function admRestore(){ADH=[];admSave();render()}
+function admBody(){
+  if(ADERR)return `<div class="fine">${ADERR}</div>`;
+  if(!ADL)return '<div class="fine">Digite a senha e toque em Ver registro.</div>';
+  const vis=admVis(),hid=ADL.length-vis.length,fl=admFil(vis);
+  const cnt={},sem={};
+  fl.forEach(x=>{const k=x.w||x.q;cnt[k]=(cnt[k]||0)+1});
+  vis.forEach(x=>{if(x.w&&!x.f)sem[x.w]=(sem[x.w]||0)+1});
+  const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([q,c])=>q+' ('+c+'×)').join(' · ')||'nenhum';
+  const hh=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const nN=vis.filter(x=>!x.w).length,nS=vis.length-nN;
+  const chip=(f,l)=>`<button class="${ADF===f?'on':''}" onclick="admF('${f}')">${l}</button>`;
+  const lim=ADALL?fl.length:15,rows=fl.slice(0,lim);
+  return `<div class="fine okk" style="margin-top:0">${vis.length} buscas · ${new Set(vis.map(x=>x.v)).size} visitantes${hid?' · '+hid+' apagadas daqui':''}</div>
+  <div class="ad-chips">${chip('all','Todas ('+vis.length+')')}${chip('n','Números ('+nN+')')}${chip('s','Sonhos ('+nS+')')}</div>
+  <div class="sub" style="margin:8px 0 2px">Mais buscados: ${esc(top(cnt))}</div>
+  ${ADF!=='n'?`<div class="sub" style="margin:2px 0 8px">💭 Sonhos sem resposta: ${esc(top(sem))}</div>`:''}
+  ${rows.map(x=>`<div class="ad-r"><small>${hh(x.t)}</small><b class="num">${x.w?'💭 '+esc(x.w):esc(x.q)}</b><small>${x.w?x.f+' bichos':x.f+'×'}${x.r?' · '+esc(x.r):''}</small><button class="ad-x" onclick="admDel(${ADL.indexOf(x)})" aria-label="Apagar esta busca">✕</button></div>`).join('')||'<div class="fine">Nenhuma busca aqui.</div>'}
+  ${fl.length>15?`<button class="hc-more" onclick="admAll()">${ADALL?'Mostrar menos':'Ver todas ('+fl.length+')'}</button>`:''}
+  <div class="ad-acts">${fl.length?`<button class="dg" onclick="admClear()">Limpar lista (${fl.length})</button>`:''}${hid?`<button onclick="admRestore()">Restaurar (${hid})</button>`:''}</div>`;
+}
 function admCard(){
-  return `<div class="card"><h2>📒 Buscas da página pública</h2><div class="sub" style="margin:6px 0 4px">Mostra o que as pessoas pesquisaram no busca.html (números e sonhos).</div>
-  <div class="row" style="align-items:flex-end"><label class="lb">Senha<input id="atk" type="password" autocomplete="off" value="${esc(LSG('atk')||'')}"></label><button class="p" style="flex:none;min-width:120px" onclick="admLoad()" ${ADB?'disabled':''}>${ADB?'Lendo…':'Ver registro'}</button></div>
-  <div id="adm">${ADM}</div></div>`;
+  const n=ADL?admVis().length:0;
+  const head=`<div class="sectionhead" style="margin-bottom:${ADC?0:6}px"><h2>📒 Buscas da página pública</h2><button class="ad-min" onclick="admToggle()" aria-expanded="${!ADC}" aria-label="${ADC?'Abrir':'Minimizar'} buscas da página pública">${ADC?'▸ Abrir':'▾ Minimizar'}</button></div>`;
+  if(ADC)return `<div class="card">${head}<div class="fine" style="margin-top:6px">${ADL?n+(n===1?' busca':' buscas')+' guardadas':'Toque em Abrir para ver.'}</div></div>`;
+  return `<div class="card">${head}<div class="sub" style="margin:0 0 4px">Mostra o que as pessoas pesquisaram no busca.html (números e sonhos).</div>
+  <div class="row" style="align-items:flex-end"><label class="lb">Senha<input id="atk" type="password" autocomplete="off" value="${esc(LSG('atk')||'')}"></label><button class="p" style="flex:none;min-width:120px" onclick="admLoad()" ${ADB?'disabled':''}>${ADB?'Lendo…':ADL?'Atualizar':'Ver registro'}</button></div>
+  <div id="adm">${admBody()}</div></div>`;
 }
 async function admLoad(){
   const tk=($('#atk')||{}).value||'';if(!tk||ADB)return;
   let base='';try{base=new URL(PX).origin}catch(e){}
-  if(!base){ADM='<div class="fine">Intermediário não configurado.</div>';render();return}
+  if(!base){ADERR='Intermediário não configurado.';render();return}
   LSS('atk',tk);ADB=true;render();
   try{
     const r=await fetch(base+'/?log=1&token='+encodeURIComponent(tk),{cache:'no-store'});
-    if(r.status===401){LSS('atk','');ADM='<div class="fine">Senha incorreta.</div>'}
+    if(r.status===401){LSS('atk','');ADERR='Senha incorreta.'}
     else if(!r.ok)throw 0;
     else{
-      const L=(await r.json()).filter(Boolean).reverse(),cnt={},sem={};
-      L.forEach(x=>{const k=x.w||x.q;cnt[k]=(cnt[k]||0)+1;if(x.w&&!x.f)sem[x.w]=(sem[x.w]||0)+1});
-      const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([q,c])=>q+' ('+c+'×)').join(' · ')||'nenhum';
-      const hh=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-      ADM=`<div class="fine okk">${L.length} buscas · ${new Set(L.map(x=>x.v)).size} visitantes</div>
-      <div class="sub" style="margin:8px 0 2px">Mais buscados: ${esc(top(cnt))}</div>
-      <div class="sub" style="margin:2px 0 8px">💭 Sonhos sem resposta: ${esc(top(sem))}</div>
-      ${L.slice(0,50).map(x=>`<div class="hc-r"><span>${hh(x.t)}</span><b class="num">${x.w?'💭 '+esc(x.w):esc(x.q)}</b><span>${x.w?x.f+' bichos':x.f+'×'}${x.r?' · '+esc(x.r):''}</span></div>`).join('')||'<div class="fine">Nenhuma busca ainda.</div>'}`;
+      ADL=(await r.json()).filter(Boolean).reverse();ADERR='';
+      const ks=new Set(ADL.map(admK));ADH=ADH.filter(k=>ks.has(k));admSave();   // esquece o que já saiu do registro
     }
-  }catch(e){ADM='<div class="fine">Não consegui ler o registro. Confira se o Worker tem a rota ?log.</div>'}
+  }catch(e){ADERR='Não consegui ler o registro. Confira se o Worker tem a rota ?log.'}
   ADB=false;render();
 }
 function vD(){

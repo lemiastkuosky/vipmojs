@@ -286,7 +286,10 @@ header{cursor:default}
 @media(prefers-reduced-motion:reduce){.led{animation:none}}
 .dbl{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12.5px;color:var(--tx)}
 .dbs{text-align:center;font-size:11.5px;color:var(--mu);margin-top:4px;line-height:1.4}
-#dbf{margin:6px 0 8px}
+#dbf{margin:2px 0 0;padding:11px 12px;border-radius:16px;background:var(--s1);border:1px solid var(--ln)}
+.ft-sep{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:var(--gd);font-size:15px}
+.ft-sep::before,.ft-sep::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--ln),transparent)}
+.ft-ver{letter-spacing:.02em}
 .tabs{display:flex;gap:8px;margin:10px 0 0}
 .tb{flex:1;min-height:46px;border:0;border-radius:14px;background:var(--s2);color:var(--tx);font-weight:800;font-size:15px}
 .tb.on{background:var(--gd);color:#201803}
@@ -297,6 +300,14 @@ header{cursor:default}
 .gd{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
 .gd button{min-height:54px;border:0;border-radius:12px;background:var(--paper2);color:var(--ink);font-size:11px;font-weight:700;padding:4px 2px;line-height:1.2}
 .gd button span{display:block;font-size:22px}
+.bq-st{border-radius:12px;padding:10px 12px;margin:2px 0 8px;display:grid;gap:3px}
+.bq-st b{font-size:21px;line-height:1.15}
+.bq-st span{font-size:13px;line-height:1.4}
+.bq-st.ok{background:rgba(111,212,154,.14);border:1px solid rgba(111,212,154,.4)}
+.bq-st.ok b{color:var(--ok)}
+.bq-st.no{background:rgba(242,128,106,.12);border:1px solid rgba(242,128,106,.4)}
+.bq-st.no b{color:var(--bad)}
+.hc-r em{font-style:normal;color:var(--gd);font-weight:800}
 .frase{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:14px;color:var(--gd);padding:8px 10px;margin:6px 0 0;transition:opacity .45s}
 .frase.off{opacity:0}
 .priv{font-size:11.5px;color:var(--mu);text-align:center;margin:10px 4px 0}
@@ -322,11 +333,17 @@ header{cursor:default}
   <input id="sq" class="sq" type="text" maxlength="30" autocomplete="off" placeholder="Ex.: dinheiro, aniversário, vida, cobra…">
   <div id="sq-res"><div class="gd" id="gd"></div></div>
 </section>
-<div class="priv">Só curiosidade, sem promessa de acerto. 🐾</div>
 <section class="ticket adm" id="adm" hidden></section>
 </main>
-<footer><div class="ft-line"></div><div id="dbf"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div></footer>
+<footer>
+  <div class="ft-line"></div>
+  <div id="dbf"></div>
+  <div class="ft-sep" aria-hidden="true">🐾</div>
+  <div class="ft-txt">Criado por <b>Le Miastkuosky</b></div>
+  <span class="ft-ver" id="ver"></span>
+</footer>
 <script>
+const VERSAO='2.0.0';   // troque a cada atualização da página
 const WK='https://patient-sun-0112.le-miastkuosky.workers.dev';
 const SYNC=WK+'/?sync=1',LOGU=WK+'/?log=1';
 const ST=["07:20","09:20","11:20","14:20","16:20","18:20","21:20","23:20"];
@@ -356,19 +373,27 @@ function baseTxt(){
   return D.length+' sorteios · '+per+' ('+fmdy(D[0].d)+' a '+fmdy(D[D.length-1].d)+')';
 }
 let HCALL=false,SQ='';
+const vz=n=>n===1?'1 vez':n+' vezes';
+const DIGS={Milhar:'4 dígitos',Centena:'3 dígitos',Dezena:'2 dígitos'};
+const perTxt=()=>D.length+' sorteios, de '+fmdy(D[0].d)+' a '+fmdy(D[D.length-1].d);
 function histHtml(t,n){
   if(!D.length)return '<div class="tk-notes"><p>Ainda não há sorteios no histórico.</p></div>';
   const res=histData(t,n),m=res[0];
-  const ult=r=>r.o.length?quando(r.o[r.o.length-1].x)+' · '+agoTxt(D.length-1-r.last):'ainda não saiu';
-  const rel=res.slice(1).map(r=>`<div class="hc-l"><span>${r.ic} ${r.nm} ${pd(r.v,r.dg)}</span><b>${r.o.length}×</b><small>acaso ${fm1(r.tot/r.md)}× · última: ${ult(r)}</small></div>`).join('');
+  const num=r=>pd(r.v,r.dg);
+  const ult=r=>quando(r.o[r.o.length-1].x)+' ('+agoTxt(D.length-1-r.last)+')';
+  const status=m.o.length
+    ?`<div class="bq-st ok"><b>✅ Saiu ${vz(m.o.length)}</b><span>🕐 Última vez: ${ult(m)}</span></div>`
+    :`<div class="bq-st no"><b>❌ Não saiu</b><span>Essa ${m.nm.toLowerCase()} nunca saiu nesse histórico (${perTxt()}).</span></div>`;
+  const rel=res.slice(1).map(r=>`<div class="hc-l"><span>${r.ic} ${r.nm} <b class="num">${num(r)}</b></span><b>${r.o.length?'saiu '+vz(r.o.length):'não saiu'}</b><small>${r.o.length?'última vez: '+ult(r):'nunca saiu no histórico'}</small></div>`).join('');
   const lst=m.o.slice().reverse(),vis=HCALL?lst:lst.slice(0,8);
-  const rows=vis.length?vis.map(a=>`<div class="hc-r"><span>${quando(a.x)}</span><span>${a.p+1}º prêmio</span><b class="num">${pd(a.v,4)}</b></div>`).join(''):'<div class="hc-r"><span>Nunca saiu no histórico.</span></div>';
+  const hl=(v,dg)=>{const x=pd(v,4);return x.slice(0,4-dg)+'<em>'+x.slice(4-dg)+'</em>'};
+  const rows=vis.map(a=>`<div class="hc-r"><span>${quando(a.x)}</span><span>${a.p+1}º prêmio</span><b class="num">${hl(a.v,m.dg)}</b></div>`).join('');
   const btn=lst.length>8?`<button class="hc-more" onclick="HCALL=!HCALL;upd()">${HCALL?'Mostrar menos':'Ver todas ('+lst.length+')'}</button>`:'';
-  return `<div class="hc-p"><div class="bq-hero"><span class="bq-ic">${m.ic}</span><div><small>${m.nm}</small><b class="num">${pd(m.v,m.dg)}</b></div><div class="bq-n"><b>${m.o.length}×</b><small>acaso ${fm1(m.tot/m.md)}×</small></div></div>
-  <div class="bq-last">🕐 Última vez: <b>${ult(m)}</b></div>
-  ${rel?`<div class="hc-sec">Também</div>${rel}`:''}
-  ${lst.length?`<div class="hc-sec">Quando saiu</div>`:''}<div class="hc-lst">${rows}</div>${btn}
-  <div class="tk-notes" style="margin-top:10px"><p>📊 Base de dados: ${baseTxt()}</p></div></div>`;
+  return `<div class="hc-p"><div class="bq-hero"><span class="bq-ic">${m.ic}</span><div><small>${m.nm.toUpperCase()} · ${DIGS[m.nm]}</small><b class="num">${num(m)}</b></div></div>
+  ${status}
+  ${rel?`<div class="hc-sec">Veja também</div>${rel}`:''}
+  ${lst.length?`<div class="hc-sec">Quando saiu${lst.length>8&&!HCALL?' (últimas 8)':''}</div><div class="hc-lst">${rows}</div>${btn}`:''}
+  <div class="tk-notes" style="margin-top:10px"><p>📊 Base: ${baseTxt()}</p><p>Conta do 1º ao 5º prêmio de cada sorteio.</p></div></div>`;
 }
 function resHtml(){
   if(!SQ.length)return '';
@@ -610,6 +635,7 @@ function irNum(v){
   clearTimeout(logTm);logTm=setTimeout(logSearch,1200);window.scrollTo(0,0);
 }
 $('#sq').addEventListener('input',e=>{SQS=e.target.value;updS();schedLogS()});
+$('#ver').textContent='v'+VERSAO+' · '+VDATA;
 setInterval(load,36e5);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-LASTCHK>36e5)load()});
 upd();load();admInit();
