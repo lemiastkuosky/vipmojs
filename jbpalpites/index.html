@@ -186,6 +186,11 @@ footer{margin-top:28px;text-align:center;color:var(--mu);font-size:12.5px;paddin
 .lg:last-child{border:0}
 
 /* linhas de resultado com degradê e selos de conferência */
+.rc-h{padding:2px 2px 10px}
+.rc-h b{display:block;font-size:17px;font-weight:800;letter-spacing:.01em;line-height:1.25}
+.rc-h small{display:block;font-size:12.5px;color:var(--mu);margin-top:3px}
+.rc-wa{display:block;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:14px;background:#25d366;color:#052e16;font-weight:800;font-size:15px}
+.rc-wa:disabled{opacity:.6}
 .pr{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:6px 0;border-radius:12px;border:1px solid rgba(255,255,255,.04)}
 .pr:last-child{margin-bottom:0}
 .pr.p1{background:linear-gradient(90deg,rgba(255,202,40,.18),rgba(255,202,40,.03));border-color:rgba(255,202,40,.28)}
@@ -1157,7 +1162,59 @@ function hitBadges(x,R){
 }
 function resultCard(x,R,title,pill){
   const rows=x.p.map((b,i)=>`<div class="pr ${i===0?'p1':i%2?'pe':'po'}"><span class="n">${i+1}º</span><b class="mil num">${x.m?pd(x.m[i],4):'····'}</b><span class="an">${AE[b-1]} ${N[b-1]}</span><small class="mu num">${pad(b)}</small></div>`).join('');
-  return `<div class="card"><div class="sectionhead"><h2>${title}</h2><span class="pillnote">${pill}</span></div>${hitBadges(x,R)}${rows}</div>`;
+  return `<div class="card"><div class="rc-h"><b>${esc(rcTitle(x))}</b><small>${esc(rcSub(x))}</small></div>${hitBadges(x,R)}${rows}<button class="rc-wa" onclick="shareResult('${x.d}',${x.s},this)">📲 Compartilhar no WhatsApp</button></div>`;
+}
+// ---- título do card e imagem para compartilhar (igual ao app da Look) ----
+const DIAS_SEM=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+const rcHora=(d,s)=>parseInt(slotTime(d,s),10)+'h';
+const rcTitle=x=>`LOOK - GOIÁS, ${rcHora(x.d,x.s)} - 1º ao 5º`;
+const rcSub=x=>`Resultado do dia ${x.d.split('-').reverse().join('/')} (${DIAS_SEM[new Date(x.d+'T12:00:00').getDay()]})`;
+function drawResult(x){
+  const W=1080,PAD=48,FF='Roboto, "Helvetica Neue", Arial, sans-serif',cv=document.createElement('canvas');
+  cv.width=W;cv.height=800;const c=cv.getContext('2d');
+  c.fillStyle='#424242';c.fillRect(0,0,W,800);
+  c.textBaseline='alphabetic';c.textAlign='left';
+  // título: reduz a fonte se não couber
+  let fs=54;c.font=`bold ${fs}px ${FF}`;
+  while(c.measureText(rcTitle(x)).width>W-2*PAD&&fs>30){fs-=2;c.font=`bold ${fs}px ${FF}`}
+  c.fillStyle='#e6e6e6';c.fillText(rcTitle(x),PAD,104);
+  c.font=`36px ${FF}`;c.fillStyle='#cfcfcf';c.fillText(rcSub(x),PAD,160);
+  c.font=`32px ${FF}`;c.fillStyle='#e0e0e0';c.fillText('Goiás',PAD,208);
+  const cols=[[150,'Prêmio'],[395,'Milhar'],[640,'Grupo'],[885,'Bicho']];
+  c.textAlign='center';c.font=`bold 40px ${FF}`;c.fillStyle='#eeeeee';
+  cols.forEach(([cx,t])=>c.fillText(t,cx,300));
+  c.font=`bold 46px ${FF}`;c.fillStyle='#ffffff';
+  x.p.forEach((b,i)=>{
+    const y=384+i*82;
+    c.fillText(`${i+1}º`,cols[0][0],y);
+    c.fillText(x.m&&x.m[i]!=null?pd(x.m[i],4):'····',cols[1][0],y);
+    c.fillText(pad(b),cols[2][0],y);
+    c.fillText(N[b-1],cols[3][0],y);
+  });
+  const H=384+(x.p.length-1)*82+64;
+  const out=document.createElement('canvas');out.width=W;out.height=H;
+  const o=out.getContext('2d');o.drawImage(cv,0,0);
+  return out;
+}
+async function shareResult(d,s,btn){
+  const x=D.find(y=>y.d===d&&y.s===s);if(!x)return;
+  if(btn){btn.disabled=true;btn.textContent='Gerando imagem…'}
+  const done=()=>{if(btn){btn.disabled=false;btn.textContent='📲 Compartilhar no WhatsApp'}};
+  try{
+    const cv=drawResult(x),blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const nome=`look-goias-${d}-${rcHora(d,s)}.png`,file=blob&&new File([blob],nome,{type:'image/png'});
+    const txt=`${rcTitle(x)}\n${rcSub(x)}`;
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:rcTitle(x),text:txt});done();return}
+      catch(e){if(e&&e.name==='AbortError'){done();return}}
+    }
+    // sem compartilhamento de arquivo (computador ou navegador antigo): salva a imagem e abre o WhatsApp com o texto
+    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),4000);
+    toast('Imagem salva. No WhatsApp, anexe a foto da galeria.');
+    wa(txt);
+  }catch(e){toast('Não consegui gerar a imagem.')}
+  done();
 }
 function lastCard(R){
   const list=D.filter(x=>x.d===hd).sort((a,b)=>b.s-a.s);
