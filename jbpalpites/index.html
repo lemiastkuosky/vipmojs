@@ -193,6 +193,7 @@ footer{margin-top:28px;text-align:center;color:var(--mu);font-size:12.5px;paddin
 .rc-wa:disabled{opacity:.6}
 #atl{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:5;white-space:nowrap;border:0;border-radius:26px;min-height:48px;padding:0 20px;background:#25d366;color:#052e16;font-weight:800;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 #atl[hidden]{display:none}
+#atl{display:none!important}
 #atl.novo{animation:pisca 1s ease-in-out infinite}
 @keyframes pisca{50%{box-shadow:0 0 0 9px rgba(37,211,102,.35);filter:brightness(1.25)}}
 .pr{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:6px 0;border-radius:12px;border:1px solid rgba(255,255,255,.04)}
@@ -1298,14 +1299,15 @@ async function shareResult(d,s,btn){
     // se este é o último resultado, as dicas do próximo horário vão logo abaixo da imagem (o mesmo texto do botão Compartilhar do palpite)
     let txt='';
     try{const t=LR&&LR.t;if(t&&!has(t.d,t.s)&&(t.d>x.d||(t.d===x.d&&t.s>x.s)))txt=sugText(LR)}catch(e){txt=''}
+    let motivo='sem suporte';
     if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
       try{await navigator.share(txt?{files:[file],text:txt}:{files:[file]});done();return}
-      catch(e){if(e&&e.name==='AbortError'){done();return}}
+      catch(e){if(e&&e.name==='AbortError'){done();return}motivo=e.name}
     }
     // sem compartilhamento de arquivo (computador ou navegador antigo): salva a imagem e abre o WhatsApp com as dicas
     const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(u),4000);
-    toast('Imagem salva. No WhatsApp, anexe a foto da galeria.');
+    toast(`(${motivo}) Imagem salva. Anexe no WhatsApp.`);
     if(txt)wa(txt);
   }catch(e){toast('Não consegui gerar a imagem.')}
   done();
