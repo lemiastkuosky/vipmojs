@@ -312,7 +312,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.9.6</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.9.7</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -804,7 +804,15 @@ function lkAuto(){
 
 /* ---------- compartilhar ---------- */
 // Abre o WhatsApp por um link real (funciona no app instalado e no navegador). Se o aparelho bloquear, copia o texto.
+function alertaAtraso(){
+  const td=today();
+  return D.filter(x=>x.d===td&&x.p&&x.p[0]).sort((a,b)=>a.s-b.s).map(x=>{
+    const o=atrasados({t:{d:x.d,s:x.s}}).lista.find(o=>o.b===x.p[0]);
+    return o?`🚨 *BICHO ATRASADO SAIU!*\n${AE[o.b-1]} *${N[o.b-1]}* na extração das ${slotTime(x.d,x.s)} (estava há ${o.n} ${o.n===1?'dia':'dias'} sem sair no 1º prêmio)`:null;
+  }).filter(Boolean);
+}
 function wa(t){
+  const al=alertaAtraso();if(al.length)t=al.join('\n')+'\n\n'+t;
   const u='https://api.whatsapp.com/send?text='+encodeURIComponent(t);
   try{
     const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';
@@ -899,32 +907,20 @@ function sugText(R){
   const lista=[a,...S.top5.filter(i=>i!==a)].slice(0,5);   // só o palpite A: o bicho dele + os outros do funil
   const at=atrasados(R),u=at.ult;
   return[
-    `${em} *PALPITE DO LE* ${em}`,
-    `_(${sub})_`,
-    ``,
-    `⏳ *OS MAIS ATRASADOS*  (1º prêmio)`,
-    ``,
-    ...at.lista.map(o=>`${AE[o.b-1]} *${N[o.b-1]}* — ${o.n} ${o.n===1?'dia':'dias'}`),
-    ...(u?[``,`_atualizado até o sorteio das ${slotTime(u.d,u.s)}${u.d!==R.t.d?' de '+fmtd(u.d):''}_`]:[]),
-    ``,
-    `📅 *DATA DO DIA (dia ${fmtd(R.t.d)}/${R.t.d.slice(0,4)})*`,
-    ``,
-    dtB(R.t.d).map(b=>`${AE[b-1]} ${N[b-1]}`).join(' · '),
-    ``,
-    `🎯 *SUGESTÃO PARA ${slotTime(R.t.d,R.t.s)}*`,
-    ``,
-    lista.map(i=>`${AE[i]} ${N[i]}`).join(' · '),
-    ``,
-    `🅰️ *PALPITE*`,
-    ``,
-    `🐾 *${N[S.X-1]}* :  ${ok?pad(S.dX):d} / ${ok?pd(S.cent,3):d}  / ${ok?pd(S.mil,4):d}`,
-    `🎲 Terno de Grupo: ${S.g.map(pad).join(' / ')}`,
-    `🎰 Terno de Dezena: ${ok?S.dg.map(pad).join(' / '):d}`,
-    ``,
-    `⚠️ *ATENÇÃO:* _${AVISOS[lastA]}_`,
-    ``,
+    `🐾 *PALPITE DO LE* · Look Goiás`,
+    `⏰ Para o sorteio das *${slotTime(R.t.d,R.t.s)}* (${fmtd(R.t.d)})`,``,
+    `🎯 *5 BICHOS PARA O 1º PRÊMIO*`,
+    ...lista.map((i,n)=>`${n+1}. ${AE[i]} ${N[i]} (grupo ${pad(i+1)})`),``,
+    `⭐ *PALPITE PRINCIPAL: ${N[S.X-1].toUpperCase()}*`,
+    `Dezena: *${ok?pad(S.dX):d}*`,`Centena: *${ok?pd(S.cent,3):d}*`,`Milhar: *${ok?pd(S.mil,4):d}*`,
+    `Terno de grupo: ${S.g.map(pad).join(' - ')}`,
+    `Terno de dezena: ${ok?S.dg.map(pad).join(' - '):d}`,``,
+    `📅 *Bichos da data de hoje*`,
+    dtB(R.t.d).map(b=>`${AE[b-1]} ${N[b-1]}`).join(' · '),``,
+    `⏳ *Há mais tempo sem sair no 1º prêmio*`,
+    ...at.lista.map(o=>`${AE[o.b-1]} ${N[o.b-1]}: ${o.n} ${o.n===1?'dia':'dias'}`),``,
     ...(ant?[ant,``]:[]),
-    `_🕒 Gerado em ${agora()}_`
+    `⚠️ _${AVISOS[lastA]}_`,`🕒 ${agora()}`
   ].join('\n');
 }
 // Detalhe de um sorteio conferido: bicho, dezena, centena e milhar só no 1º prêmio; bicho extra e ternos do 1º ao 5º.
@@ -956,7 +952,7 @@ function detLines(e){
   return L;
 }
 function statText(R){
-  const L=[`📊 *PALPITES DO LE* · acertos e erros`,`📍 Look Goiás  🗂️ ${R.tot.n} sorteios conferidos`,`🕒 Compartilhado em ${agora()}`,``,`📈 *GERAL*`];
+  const L=[`📊 *PLACAR DO PALPITE DO LE*`,`✅ = acertou · ❌ = não acertou`,`📍 Look Goiás  🗂️ ${R.tot.n} sorteios conferidos`,`🕒 Compartilhado em ${agora()}`,``,`📈 *GERAL*`];
   MOD.forEach((n,j)=>{const m=R.M[j];if(m.n)L.push(`${EM[j]} *${n}*: ✅ ${m.h} ${m.h===1?'acerto':'acertos'} · ❌ ${m.n-m.h} ${m.n-m.h===1?'erro':'erros'} (${pc(m.h/m.n*100)}%)`)});
   if(!R.tot.n)L.push(`⏳ Ainda sem sorteios conferidos.`);
   {const q=abStats(R,false);if(q.n)L.push(``,`🧪 *TESTE A × B* (desde ${ABS.split('-').reverse().slice(0,2).join('/')} · ${q.n} ${q.n===1?'sorteio':'sorteios'})`,`🐾 Bicho principal: A ${q.rows[0].a} · B ${q.rows[0].b}`)}
@@ -975,15 +971,10 @@ function shDt(){
   const db=dtB(R.t.d);
   lastA=sorteia(AVISOS,lastA);
   const L=[
-    `📅 *Palpite do Le · Data do dia*`,
-    ``,
-    `🗓️ Dia *${pad(+R.t.d.slice(8))}* (${fmdy(R.t.d)})`,
-    ``,
-    ...db.map((b,i)=>`${['1️⃣','2️⃣','3️⃣'][i]} ${AE[b-1]} *${N[b-1]}* (${pad(b)})`),
-    ``,
-    `⚠️ *ATENÇÃO:* _${AVISOS[lastA]}_`,
-    ``,
-    `📲 Compartilhado em ${agora()}`
+    `📅 *BICHOS DO DIA ${R.t.d.slice(8)}* · Palpite do Le`,``,
+    `São os bichos ligados à data de hoje:`,``,
+    ...db.map(b=>`${AE[b-1]} *${N[b-1]}* (grupo ${pad(b)})`),``,
+    `⚠️ _${AVISOS[lastA]}_`,`🕒 ${agora()}`
   ];
   wa(L.join('\n'));
 }
@@ -992,19 +983,15 @@ function shHc(){
   const nv=(md,v)=>occ(md,v).o.length;
   lastB=sorteia(BUSCA_PIADAS,lastB);
   const L=[
-    `🔥 *Palpite do Le · Quente e Fria* 🧊`,
-    ``,
-    `🔥 *Centena quente:* *${pd(hc.hot.cent,3)}* · saiu ${hc.hot.vz}×`,
-    `🔥 *Milhar quente:* *${pd(hc.hot.mil,4)}* · saiu ${nv(10000,hc.hot.mil)}×`,
-    ``,
-    `🧊 *Centena fria:* *${pd(hc.cold.cent,3)}* · saiu ${hc.cold.vz}×`,
-    `🧊 *Milhar fria:* *${pd(hc.cold.mil,4)}* · saiu ${nv(10000,hc.cold.mil)}×`,
-    ``,
-    `📊 *Base de dados:* ${baseTxt()}`,
-    ``,
-    `_${BUSCA_PIADAS[lastB]}_`,
-    ``,
-    `📲 Compartilhado em ${agora()}`
+    `🔥 *QUENTES E FRIOS* 🧊 · Palpite do Le`,``,
+    `🔥 *Os que mais saíram*`,
+    `Centena *${pd(hc.hot.cent,3)}*: ${hc.hot.vz} vezes`,
+    `Milhar *${pd(hc.hot.mil,4)}*: ${nv(10000,hc.hot.mil)} vezes`,``,
+    `🧊 *Os que menos saíram*`,
+    `Centena *${pd(hc.cold.cent,3)}*: ${hc.cold.vz} vezes`,
+    `Milhar *${pd(hc.cold.mil,4)}*: ${nv(10000,hc.cold.mil)} vezes`,``,
+    `📊 ${baseTxt()}`,
+    `ℹ️ Mostra o que já saiu. Não garante o próximo.`,`🕒 ${agora()}`
   ];
   wa(L.join('\n'));
 }
@@ -1014,15 +1001,10 @@ function sh5(){
   const K=['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣'];
   lastA=sorteia(AVISOS,lastA);
   const L=[
-    `🐾 *Palpite do Le · 5 Palpites para ${tm}*`,
-    ``,
-    `🎯 Grupo no 1º prêmio`,
-    ``,
-    ...ord.map((i,n)=>`${K[n]} ${AE[i]} *${N[i]}* (${pad(i+1)})`),
-    ``,
-    `⚠️ *ATENÇÃO:* _${AVISOS[lastA]}_`,
-    ``,
-    `📲 Compartilhado em ${agora()}`
+    `🎯 *5 BICHOS PARA AS ${tm}* · Palpite do Le`,``,
+    `Para o 1º prêmio:`,``,
+    ...ord.map((i,n)=>`${K[n]} ${AE[i]} *${N[i]}* (grupo ${pad(i+1)})`),``,
+    `⚠️ _${AVISOS[lastA]}_`,`🕒 ${agora()}`
   ];
   wa(L.join('\n'));
 }
@@ -1182,11 +1164,11 @@ function shC(){
   const r=comecos();if(!r||r.few)return;
   const K=['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣'];
   const pz=CMP==='1'?'1º prêmio':'1º ao 5º prêmio',per=CMT==='90'?'últimos 90 dias':'histórico todo';
-  const L=[`🔢 *Palpite do Le · Começos de milhar*`,'',`🎯 ${pz} · ${per}`,`📈 ${r.n} milhares analisadas`,'',`🔥 *Mais saíram:*`,''];
-  r.top.forEach((a,i)=>L.push(`${K[i]} *${pad(a[0])}xx* · ${a[1]}×`));
-  L.push('',`🧊 *Menos saíram:*`,'');
-  r.low.forEach(a=>L.push(`▫️ *${pad(a[0])}xx* · ${a[1]}×`));
-  L.push('',`⚖️ Pelo acaso, cada começo sairia cerca de ${cmFx(r.esp)}×`,'',`📊 *Base de dados:* ${baseTxt()}`,'',`_${BUSCA_PIADAS[lastB=sorteia(BUSCA_PIADAS,lastB)]}_`,'',`📲 Compartilhado em ${agora()}`);
+  const L=[`🔢 *COMEÇOS DE MILHAR* · Palpite do Le`,'',`São os 2 primeiros números da milhar (ex.: *25*xx).`,`Contando o ${pz}, ${per}.`,'',`🔥 *Mais saíram*`];
+  r.top.forEach((a,i)=>L.push(`${K[i]} *${pad(a[0])}xx*: ${a[1]} vezes`));
+  L.push('',`🧊 *Menos saíram*`);
+  r.low.forEach(a=>L.push(`▫️ *${pad(a[0])}xx*: ${a[1]} vezes`));
+  L.push('',`📊 ${baseTxt()}`,`ℹ️ Mostra o que já saiu. Não garante o próximo.`,`🕒 ${agora()}`);
   wa(L.join('\n'));
 }
 function histPanel(){return HCS?histHtml(HCS[0],+HCS.slice(2),false):''}
@@ -1415,26 +1397,43 @@ function drawResult(x,tags){
   });
   return cv;
 }
+// monta uma imagem só: texto em cima, resultado embaixo (no WhatsApp a legenda sempre fica abaixo da foto)
+function comTexto(cv,linhas){
+  if(!linhas.length)return cv;
+  const W=cv.width,F=s=>`${s?'bold ':''}36px Roboto, Arial, sans-serif`,m=document.createElement('canvas').getContext('2d'),out=[];
+  linhas.forEach(l=>{const b=l.includes('*');m.font=F(b);let cur='';
+    l.replace(/\*/g,'').split(' ').forEach(p=>{const t=cur?cur+' '+p:p;if(cur&&m.measureText(t).width>W-100){out.push([cur,b]);cur=p}else cur=t});
+    out.push([cur,b])});
+  const H=out.length*50+60,n=document.createElement('canvas');n.width=W;n.height=H+cv.height;
+  const c=n.getContext('2d');c.fillStyle='#1a1a1a';c.fillRect(0,0,W,n.height);
+  out.forEach(([t,b],i)=>{c.font=F(b);c.fillStyle=b?'#ffca28':'#ffffff';c.fillText(t,50,70+i*50)});
+  c.drawImage(cv,0,H);return n;
+}
 async function shareResult(d,s,btn){
   const x=D.find(y=>y.d===d&&y.s===s);if(!x)return;
   if(btn){btn.disabled=true;btn.textContent='Gerando imagem…'}
   const done=()=>{if(btn){btn.disabled=false;btn.textContent='📲 Compartilhar no WhatsApp'}};
   try{
-    const cv=drawResult(x,hitNames(x,LR)),blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const top=[];
+    if(d===today())alertaAtraso().forEach(t=>top.push(...t.split('\n'),''));
+    try{const t=LR&&LR.t;if(t&&!has(t.d,t.s)&&(t.d>x.d||(t.d===x.d&&t.s>x.s))){
+      const S=LR.S,ok=S.dX!=null;
+      top.push(`*PALPITE DO LE para as ${slotTime(t.d,t.s)}*`,'','*5 bichos para o 1º prêmio:*',
+        ...ord5(LR).map((i,n)=>`${n+1}. ${AE[i]} ${N[i]} (grupo ${pad(i+1)})`),'',
+        `*Principal: ${N[S.X-1]}*`,ok?`Dezena ${pad(S.dX)} · Centena ${pd(S.cent,3)} · Milhar ${pd(S.mil,4)}`:'',
+        'Palpite sem garantia. Jogue com responsabilidade.');
+    }}catch(e){}
+    const cv=comTexto(drawResult(x,hitNames(x,LR)),top),blob=await new Promise(r=>cv.toBlob(r,'image/png'));
     const nome=`look-goias-${d}-${rcHora(d,s)}.png`,file=blob&&new File([blob],nome,{type:'image/png'});
-    // se este é o último resultado, as dicas do próximo horário vão logo abaixo da imagem (o mesmo texto do botão Compartilhar do palpite)
-    let txt='';
-    try{const t=LR&&LR.t;if(t&&!has(t.d,t.s)&&(t.d>x.d||(t.d===x.d&&t.s>x.s)))txt=sugText(LR)}catch(e){txt=''}
     let motivo='sem suporte';
     if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share(txt?{files:[file],text:txt}:{files:[file]});done();return}
+      try{await navigator.share({files:[file]});done();return}
       catch(e){if(e&&e.name==='AbortError'){done();return}motivo=e.name}
     }
     // sem compartilhamento de arquivo (computador ou navegador antigo): salva a imagem e abre o WhatsApp com as dicas
     const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(u),4000);
     toast(`(${motivo}) Imagem salva. Anexe no WhatsApp.`);
-    if(txt)wa(txt);
   }catch(e){toast('Não consegui gerar a imagem.')}
   done();
 }
@@ -1447,8 +1446,8 @@ function lastCard(R){
   }
   return list.map(x=>resultCard(x,R,`Resultado · ${slotTime(x.d,x.s)}`,x.d.slice(5).split('-').reverse().join('/'))).join('');
 }
-function vH(R){
-  if(!D.length)return `${todayCard()}`;
+function vH(R,det){
+  if(!D.length)return det?'':todayCard();
   const total=D.length,tested=R.tot.n,pct=tested?R.tot.h/tested*100:0;
   const latest=D[D.length-1];
   const counts=Array(25).fill(0),recent=D.slice(-40);
@@ -1461,14 +1460,14 @@ function vH(R){
   const F=feats(D,R.t.s,R.t.d),S=R.S,why=FN.map((name,i)=>({name,weight:R.W[i],value:F[i][S.X-1],score:R.W[i]*F[i][S.X-1]})).sort((a,b)=>b.score-a.score);
   const reasons=why.map(x=>`<div class="reason"><div><b>${x.name}</b><div class="bar"><i style="width:${Math.max(2,x.weight*100)}%"></i></div></div><small class="num mu">peso ${(x.weight*100).toFixed(0)}%</small></div>`).join('');
   const top=cells.slice(0,3).map(x=>`${pad(x.b)} ${x.name}`).join(' · ');
-  return `${todayCard()}${lastCard(R)}
-  <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º · acaso 20,0%</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>
-  <details class="more" ${OP.h?'open':''} ontoggle="OP.h=this.open"><summary>Ver análises detalhadas</summary>
+  const home=`${todayCard()}${lastCard(R)}
+  <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º · acaso 20,0%</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>`;
+  if(!det)return home;
+  return `<details class="more" ${OP.h?'open':''} ontoggle="OP.h=this.open"><summary>Ver análises detalhadas</summary>
   <div class="card"><div class="sectionhead"><h2>Desempenho recente</h2><span class="pillnote">Últimos ${logs.length} testes</span></div>${logs.length?`<div class="spark">${bars}</div><div class="legend"><span>Mais antigo</span><span>Amarelo = acerto</span><span>Mais recente</span></div>`:'<div class="sub">Ainda não há previsões conferidas para montar o gráfico.</div>'}<div class="sub" style="margin-top:10px">O gráfico mostra acertos e não acertos do funil no 1º prêmio. Não representa garantia de desempenho futuro.</div></div>
   <div class="card"><div class="sectionhead"><h2>Mapa de calor dos bichos</h2><span class="pillnote">Últimos ${recent.length}</span></div><div class="sub" style="margin-bottom:10px">Frequência nos cinco prêmios. A intensidade indica quantas aparições foram registradas.</div><div class="heat">${heat}</div><div class="sub" style="margin-top:10px">Mais frequentes neste recorte: ${top||'—'}</div></div>
   <div class="card"><h2>Por que saiu este palpite?</h2><div class="sub" style="margin:6px 0 8px">Critérios que compõem a pontuação do ${N[S.X-1]}. Os pesos são aprendidos no histórico e não significam probabilidade de acerto.</div>${reasons}</div>
-  </details>
-  <div class="v">Lembrete: sorteios são aleatórios. Frequências e atrasos descrevem o histórico, mas não tornam um resultado futuro previsível.</div>`;
+  </details>`;
 }
 function vC(R){
   return `${sugCard(R)}${cincoCard(R)}`;
@@ -1499,7 +1498,7 @@ function vP(R){
   if(n<60){v=`Poucos dados: o funil só é testado depois de ${MIN} sorteios e só dá para confiar com 100 ou mais testados. Hoje: ${n}.`}
   else if(pp<.01){v=`O funil acertou o 1º prêmio ${h} de ${n} vezes (acaso: ${e.toFixed(0)}). A chance de isso ser só sorte é ${fp(pp)}. Passa do que a sorte explica, mas siga acompanhando.`;c='up'}
   else{v=`O funil acertou o 1º prêmio ${h} de ${n} vezes (acaso: ${e.toFixed(0)}). A chance de ser só sorte é ${fp(pp)}: ainda sem vantagem comprovada sobre o acaso.`;c='dn'}
-  return `${sugCard(R)}<div class="card"><h2 style="margin-bottom:6px">Ranking dos bichos</h2>${rows}</div><div class="v ${c}">${v}</div>`;
+  return `<div class="card"><h2 style="margin-bottom:6px">Ranking dos bichos</h2>${rows}</div><div class="v ${c}">${v}</div>${vH(R,1)}`;
 }
 function modSummaryText(nm,m,exp,pct,pp,up){
   if(!m.n)return 'Ainda não há sorteios suficientes para avaliar esta modalidade.';
