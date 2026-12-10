@@ -818,12 +818,28 @@ const wl=t=>slotTime(t.d,t.s)+(t.d!==today()?' · '+t.d.slice(5).split('-').reve
 const EM=["🐾","🐾","🔟","💯","🎯","🎲","🎰","💯","🎯","5️⃣","5️⃣","🐾"];
 const pc=v=>v.toFixed(1).replace('.',',');
 const agora=()=>{const n=new Date();return n.toLocaleDateString('pt-BR')+' às '+n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
-const TITULOS=[["🔮","com 100% de fé e 0% de garantia"],["🎩","direto da cartola, sem truque nenhum"],["🐾","o único que conversa com os bichos"]];
+const TITULOS=[["🔮","com 100% de fé e 0% de garantia"],["🎩","direto da cartola, sem truque nenhum"],["🐾","o único que conversa com os bichos"],["🐇","tirei da cartola, mas o coelho já era"],["🎩","cartola nova, coelho velho, palpite fresquinho"],["🍀","com trevo de quatro folhas e fé de cinco"],["🦜","um papagaio me contou, mas ele mente"],["🐘","o bicho me sussurrou, mas eu estava distraído"],["🔮","consultei os bichos, eles pediram segredo"],["☕","palpite feito com café e muita esperança"],["🎲","ciência, estatística e um tiquinho de loucura"],["🐯","dei uma volta no zoológico e voltei com isso"],["🧙","magia pura, sem efeitos colaterais"],["🐾","os bichos falaram, eu só anotei"],["🎩","abracadabra: saiu isso aqui!"],["🌙","sonhei com isso e acordei confiante"],["🦉","a coruja garantiu, mas ela dorme de dia"],["🎯","mirei no bicho e torci pro resto"],["🐒","o macaco apostou nesse, eu só segui"],["🔮","feito com carinho e zero responsabilidade"]];
 const AVISOS=[
  "isso é palpite, não é vidência! Se eu soubesse o resultado, estava rico, deitado numa praia, e não aqui mandando mensagem 🏖️😂",
  "o Le palpita, o bicho decide. Se acertar, a fama é minha; se errar, a culpa é do bicho 🐾😅",
  "palpite grátis, sem garantia e sem devolução! 😎 Se desse certo sempre, eu estava na minha ilha 🏝️",
- "minha bola de cristal está no conserto desde 2019 🔮🔧 Isso é só um palpite!"
+ "minha bola de cristal está no conserto desde 2019 🔮🔧 Isso é só um palpite!",
+ "se acertar, me avisa; se errar, finge que não viu 🙈",
+ "o Le não se responsabiliza por bichos teimosos 🐾",
+ "palpite não paga conta, mas ajuda a sonhar 💭",
+ "jogue com consciência: o bicho é imprevisível e o Le também 😅",
+ "se der certo, foi o Le; se não der, foi o trânsito 🚗",
+ "sou palpiteiro, não adivinho. A diferença é o preço: aqui é de graça 😂",
+ "não aposte o aluguel, o Le não vai pagar 🏠😬",
+ "o bicho tem vontade própria e não me obedece 🐘",
+ "nenhum bicho foi consultado de forma oficial 🐾📋",
+ "isso aqui é diversão com um toque de esperança 🎉",
+ "palpite com prazo de validade: só até o sorteio 🕒",
+ "se acertar, mande um pedacinho do prêmio pro Le 🍰😂",
+ "minha taxa de acerto é como o sinal do celular: depende do dia 📶",
+ "jogue só o que não vai te fazer falta, o Le não aceita reclamação 🙏",
+ "quem acertou sempre disse que foi sorte, e quem errou também 🍀",
+ "palpite oferecido por quem também não sabe o resultado 🎩🤷"
 ];
 // frases do "palpite anterior": mudam a cada compartilhamento (nunca repete a anterior do mesmo grupo)
 const FR_PRINC=["Último resultado: o palpite do Le foi certeiro! Cravou o bicho principal 🎯🔥","Bicho principal na cabeça! O Le até pediu um café pra comemorar ☕🎯","Acertou de primeira, no bicho principal! O Le tá voando 🚀","O bicho principal bateu no 1º prêmio. Anota aí: o Le não erra… toda hora 😎","Cravou! O bicho principal do Le era esse mesmo 🐾🎯","Palpite anterior: nota 10! Bicho principal e 1º prêmio no mesmo lugar 🏆","O Le acertou em cheio no principal e já está se achando 😅🔥"];
@@ -861,34 +877,47 @@ const nb=b=>`${N[b-1]} (${pad(b)})`;
 function ord5(R){   // 1º = bicho principal do palpite A (método novo), depois os outros do funil dele
   const ord=[R.S.X-1];R.S.top5.forEach(i=>{if(!ord.includes(i)&&ord.length<5)ord.push(i)});return ord;
 }
+// Atrasados do 1º prêmio: dias desde a última vez que o bicho saiu em 1º, só com sorteios já lançados antes do alvo.
+// Bicho que saiu hoje (em qualquer horário anterior) tem 0 dia e fica de fora.
+function atrasados(R){
+  const last={};let ult=null;
+  D.forEach(x=>{
+    if(!(x.d<R.t.d||(x.d===R.t.d&&x.s<R.t.s))||!x.p||!x.p[0])return;
+    if(!ult||x.d>ult.d||(x.d===ult.d&&x.s>ult.s))ult=x;
+    const l=last[x.p[0]];if(!l||x.d>l.d||(x.d===l.d&&x.s>l.s))last[x.p[0]]=x;
+  });
+  const dias=(a,b)=>Math.round((Date.parse(b+'T12:00:00')-Date.parse(a+'T12:00:00'))/864e5);
+  const lista=Object.keys(last).map(b=>({b:+b,x:last[b],n:dias(last[b].d,R.t.d)})).filter(o=>o.n>0)
+    .sort((a,b)=>b.n-a.n||(a.x.d<b.x.d?-1:a.x.d>b.x.d?1:a.x.s-b.x.s)).slice(0,5);
+  return{lista,ult};
+}
 function sugText(R){
   const d='—',a=R.S.X-1;
   lastT=sorteia(TITULOS,lastT);lastA=sorteia(AVISOS,lastA);
   const[em,sub]=TITULOS[lastT],ant=palpAnterior(R);
   const S=R.S,ok=S.dX!=null;
   const lista=[a,...S.top5.filter(i=>i!==a)].slice(0,5);   // só o palpite A: o bicho dele + os outros do funil
+  const at=atrasados(R),u=at.ult;
   return[
     `${em} *PALPITE DO LE* ${em}`,
     `_(${sub})_`,
     ``,
-    `🎯 *5 PALPITES PARA ${slotTime(R.t.d,R.t.s)}*`,
+    `⏳ *OS MAIS ATRASADOS* (1º prêmio)`,
+    ...at.lista.map(o=>`${AE[o.b-1]} *${N[o.b-1]}* — ${o.n} ${o.n===1?'dia':'dias'}`),
+    ...(u?[`_atualizado até o sorteio das ${slotTime(u.d,u.s)}${u.d!==R.t.d?' de '+fmtd(u.d):''}_`]:[]),
     ``,
-    ...lista.map((i,n)=>`${n+1}. ${AE[i]} ${N[i]} (${pad(i+1)})`),
+    `📅 *DATA DO DIA (dia ${pad(+R.t.d.slice(8))})*`,
+    dtB(R.t.d).map(b=>`${AE[b-1]} ${N[b-1]}`).join(' · '),
+    ``,
+    `🎯 *SUGESTÃO PARA ${slotTime(R.t.d,R.t.s)}*`,
+    lista.map(i=>`${AE[i]} ${N[i]}`).join(' · '),
     ``,
     `🅰️ *PALPITE*`,
-    ``,
-    `🐾 Bicho: ${N[S.X-1]}`,
-    `🔟 Dezena: ${ok?pad(S.dX):d}`,
-    `💯 Centena: ${ok?pd(S.cent,3):d}`,
-    `🎯 Milhar: ${ok?pd(S.mil,4):d}`,
+    `🐾 *${N[S.X-1]}* · 🔟 ${ok?pad(S.dX):d} · 💯 ${ok?pd(S.cent,3):d} · 🎯 ${ok?pd(S.mil,4):d}`,
     `🎲 Terno de Grupo: ${S.g.map(pad).join(' / ')}`,
     `🎰 Terno de Dezena: ${ok?S.dg.map(pad).join(' / '):d}`,
     ``,
-    `📅 *PELA DATA (dia ${pad(+R.t.d.slice(8))})*`,
-    ``,
-    ...dtB(R.t.d).map((b,i)=>`🐾 ${DTL[i]} ${pad(dtN(R.t.d)[i])}: ${N[b-1]}`),
-    ``,
-    `⚠️ *ATENÇÃO:* ${AVISOS[lastA]}`,
+    `⚠️ *ATENÇÃO:* _${AVISOS[lastA]}_`,
     ``,
     ...(ant?[ant,``]:[]),
     `_🕒 Gerado em ${agora()}_`
@@ -1205,6 +1234,15 @@ function premioCard(R){
   }
   return '';
 }
+// Aviso de desvio na tela principal: só aparece quando o teste de honestidade marca "desvio forte" nos sorteios novos (base limpa).
+function openHon(){SUB='h';HP='new';go('a')}
+function desvioCard(){
+  let H;try{H=honestRun('new')}catch(e){return ''}
+  if(!H||!H.forte)return '';
+  const nm=H.rs.filter(r=>r.st==='forte').map(r=>esc(r.nm));
+  return `<section class="card prize" style="border-color:var(--bad);cursor:pointer" onclick="openHon()"><div class="pz-h"><b>⚠️ Desvio detectado</b><span class="pz-w" style="color:var(--bad)">${H.forte} de ${H.m} testes</span></div>
+  <div class="pz-s">${nm.join(' · ')}</div><div class="pz-s" style="margin:0">Mais do que a sorte explica nos sorteios novos. Não prova manipulação: confira se os resultados foram lançados certos. Toque para ver.</div></section>`;
+}
 function sugCard(R){
   if(!D.length)return `<div class="card"><h2>Sem histórico ainda</h2><div class="sub" style="margin-top:6px">Toque em Atualizar resultados para trazer o dia de hoje. Para montar o histórico, use Buscar período na engrenagem ⚙️ (Dados).</div></div>`;
   const d='—',dn=dtN(R.t.d),db=dtB(R.t.d);
@@ -1221,7 +1259,7 @@ function sugCard(R){
   ${igual?`<div class="dual" style="grid-template-columns:1fr">${col('AB',R.S)}</div>`:`<div class="dual">${col('A',R.S)}${col('B',R.SB)}</div>`}
   <button class="tk-wa" style="margin-top:12px" onclick="shS()">Compartilhar no WhatsApp</button>
   <div class="tk-cut"></div>
-  <div class="tk-h">📅 Pela data <small>dia ${pad(+R.t.d.slice(8))}</small></div>
+  <div class="tk-h">📅 Data do dia <small>dia ${pad(+R.t.d.slice(8))}</small></div>
   <div class="tk-tiles">${db.map((b,i)=>tile(DTL[i],pad(dn[i]),an(b),'dt')).join('')}</div>
   ${(()=>{const hc=hotcold();if(!hc)return '';const f=v=>String(v).replace('.',',');
     const t=(ic,nm,num,sub,key)=>`<div class="tk-tile sm tp ${HCS===key?'on':''}" role="button" tabindex="0" onclick="setHC('${key}')"><small>${ic} ${nm}</small><b>${num}</b><small>${sub}</small></div>`;
@@ -1361,7 +1399,7 @@ function vH(R){
   const F=feats(D,R.t.s,R.t.d),S=R.S,why=FN.map((name,i)=>({name,weight:R.W[i],value:F[i][S.X-1],score:R.W[i]*F[i][S.X-1]})).sort((a,b)=>b.score-a.score);
   const reasons=why.map(x=>`<div class="reason"><div><b>${x.name}</b><div class="bar"><i style="width:${Math.max(2,x.weight*100)}%"></i></div></div><small class="num mu">peso ${(x.weight*100).toFixed(0)}%</small></div>`).join('');
   const top=cells.slice(0,3).map(x=>`${pad(x.b)} ${x.name}`).join(' · ');
-  return `${premioCard(R)}${avisoCard(R)}${todayCard()}${sugCard(R)}${cincoCard(R)}${lastCard(R)}
+  return `${desvioCard()}${premioCard(R)}${avisoCard(R)}${todayCard()}${sugCard(R)}${cincoCard(R)}${lastCard(R)}
   <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º · acaso 20,0%</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>
   <details class="more" ${OP.h?'open':''} ontoggle="OP.h=this.open"><summary>Ver análises detalhadas</summary>
   <div class="card"><div class="sectionhead"><h2>Desempenho recente</h2><span class="pillnote">Últimos ${logs.length} testes</span></div>${logs.length?`<div class="spark">${bars}</div><div class="legend"><span>Mais antigo</span><span>Amarelo = acerto</span><span>Mais recente</span></div>`:'<div class="sub">Ainda não há previsões conferidas para montar o gráfico.</div>'}<div class="sub" style="margin-top:10px">O gráfico mostra acertos e não acertos do funil no 1º prêmio. Não representa garantia de desempenho futuro.</div></div>
