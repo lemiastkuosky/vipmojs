@@ -817,6 +817,35 @@ const AVISOS=[
  "palpite grátis, sem garantia e sem devolução! 😎 Se desse certo sempre, eu estava na minha ilha 🏝️",
  "minha bola de cristal está no conserto desde 2019 🔮🔧 Isso é só um palpite!"
 ];
+// frases do "palpite anterior": mudam a cada compartilhamento (nunca repete a anterior do mesmo grupo)
+const FR_PRINC=["Último resultado: o palpite do Le foi certeiro! Cravou o bicho principal 🎯🔥","Bicho principal na cabeça! O Le até pediu um café pra comemorar ☕🎯","Acertou de primeira, no bicho principal! O Le tá voando 🚀","O bicho principal bateu no 1º prêmio. Anota aí: o Le não erra… toda hora 😎","Cravou! O bicho principal do Le era esse mesmo 🐾🎯","Palpite anterior: nota 10! Bicho principal e 1º prêmio no mesmo lugar 🏆","O Le acertou em cheio no principal e já está se achando 😅🔥"];
+const FR_ACERTO=["Último resultado: o palpite do Le foi certeiro! O 1º prêmio estava na lista 🎯","O bicho do 1º prêmio estava na lista do Le. Ele só não conta vantagem, eu conto 😎","Palpite anterior: acertou o 1º prêmio! O Le está até se achando 🐾","Dessa vez o Le acertou em cheio. Anota aí que não acontece toda hora 😅","O bichinho do 1º prêmio estava na nossa lista. Sinal dos bichos! 🔮","Acertou! A bola de cristal do Le estava no ponto 🔮✅","O Le tá on fire! O 1º prêmio estava entre os 5 🔥","Deu certo! Mas o Le jura que foi estatística e um pouquinho de sorte 🍀","Palpite anterior: aprovado pelos bichos 🐾✅"];
+const FR_ERRO=["Dessa vez o bicho do 1º prêmio fugiu da lista do Le. Faz parte, ele não desiste 💪","Palpite anterior: errou. O Le foi chorar um pouquinho e volta mais forte 😅","O bicho escapou desta vez! Vamos de novo, que o próximo vem melhor 🐾","Nem sempre dá! O Le está treinando a bola de cristal 🔮","Errou dessa vez, mas bicho é assim: um dia o bicho pega, no outro ele foge 😄","O 1º prêmio se escondeu da gente. Bora pro próximo! 🏃","Quem nunca errou um palpite? O Le segue firme! 💪","A bola de cristal do Le deu uma embaçada. Já limpou, bora! 🔮✨","O Le perdeu essa, mas não perdeu o humor 😂"];
+const FR_MISTO=["O bicho do 1º prêmio escapou, mas o Le bateu em outras modalidades. Olha só 👀","Errou o bicho, mas não saiu de mãos abanando: tem coisa batendo aí 🎯","O 1º prêmio fugiu da lista, mas teve acerto por outro lado. O Le segue na luta 💪","O bicho não veio, mas o resto do palpite apareceu. Confere abaixo 🔮"];
+const lastFr={};
+// resultado do palpite anterior: os 5 bichos que o app tinha sugerido para o último sorteio (só conta o 1º prêmio)
+function palpAnterior(R){
+  let x=null;D.forEach(y=>{if((y.d<R.t.d||(y.d===R.t.d&&y.s<R.t.s))&&(!x||y.d>x.d||(y.d===x.d&&y.s>x.s)))x=y});
+  const fr=x&&FRZ[x.d+':'+x.s];if(!fr||!fr.x||!Array.isArray(fr.t))return '';
+  const lista=[fr.x,...fr.t.map(i=>i+1).filter(b=>b!==fr.x)].slice(0,5),b1=x.p[0];
+  // outras modalidades que bateram (milhar, centena e dezena no 1º prêmio; terno de grupo e de dezena no 1º ao 5º)
+  const bat=[];
+  try{
+    if(fr.n){
+      const ev=evalMod(fr.n,x),S=fr.n;
+      if(ev[4]&&ev[4].ok)bat.push(`🎯 Milhar ${pd(S.mil,4)} no 1º prêmio`);
+      if(ev[3]&&ev[3].ok)bat.push(`💯 Centena ${pd(S.cent,3)} no 1º prêmio`);
+      if(ev[2]&&ev[2].ok)bat.push(`🔟 Dezena ${pad(S.dX)} no 1º prêmio`);
+      if(ev[5]&&ev[5].ok)bat.push(`🎲 Terno de Grupo ${S.g.map(pad).join('/')} (1º ao 5º)`);
+      if(ev[6]&&ev[6].ok)bat.push(`🎰 Terno de Dezena ${S.dg.map(pad).join('/')} (1º ao 5º)`);
+    }
+  }catch(e){}
+  let k=b1===fr.x?'p':lista.includes(b1)?'a':'e';
+  if(k==='e'&&bat.length)k='m';
+  const pool=k==='p'?FR_PRINC:k==='a'?FR_ACERTO:k==='m'?FR_MISTO:FR_ERRO;
+  lastFr[k]=sorteia(pool,lastFr[k]===undefined?-1:lastFr[k]);
+  return `📌 *Palpite anterior (${slotTime(x.d,x.s)}):* ${pool[lastFr[k]]}`+(bat.length?`\n🏅 *Também bateu:*\n${bat.join('\n')}`:'');
+}
 let lastT=-1,lastA=-1;
 const sorteia=(a,l)=>{let i;do{i=Math.floor(Math.random()*a.length)}while(a.length>1&&i===l);return i};   // nunca repete o do compartilhamento anterior
 const nb=b=>`${N[b-1]} (${pad(b)})`;
@@ -826,7 +855,7 @@ function ord5(R){   // 1º = bicho principal do palpite A (método novo), depois
 function sugText(R){
   const d='—',a=R.S.X-1;
   lastT=sorteia(TITULOS,lastT);lastA=sorteia(AVISOS,lastA);
-  const[em,sub]=TITULOS[lastT];
+  const[em,sub]=TITULOS[lastT],ant=palpAnterior(R);
   const S=R.S,ok=S.dX!=null;
   const lista=[a,...S.top5.filter(i=>i!==a)].slice(0,5);   // só o palpite A: o bicho dele + os outros do funil
   return[
@@ -852,6 +881,7 @@ function sugText(R){
     ``,
     `⚠️ *ATENÇÃO:* ${AVISOS[lastA]}`,
     ``,
+    ...(ant?[ant,``]:[]),
     `_🕒 Gerado em ${agora()}_`
   ].join('\n');
 }
