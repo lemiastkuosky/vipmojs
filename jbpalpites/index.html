@@ -312,7 +312,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.9.8</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.9.9</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -1332,7 +1332,7 @@ function hitNames(x,R){
 }
 function resultCard(x,R,title,pill){
   const rows=x.p.map((b,i)=>`<div class="pr ${i===0?'p1':i%2?'pe':'po'}"><span class="n">${i+1}º</span><b class="mil num">${x.m?pd(x.m[i],4):'····'}</b><span class="an">${AE[b-1]} ${N[b-1]}</span><small class="mu num">${pad(b)}</small></div>`).join('');
-  return `<div class="card"><div class="rc-h"><b>${esc(rcTitle(x))}</b><small>${esc(rcSub(x))}</small></div>${hitBadges(x,R)}${rows}<button class="rc-wa" onclick="shareResult('${x.d}',${x.s},this)">${rcLabel(x.d,x.s)}</button></div>`;
+  return `<div class="card"><div class="rc-h"><b>${esc(rcTitle(x))}</b><small>${esc(rcSub(x))}</small></div>${hitBadges(x,R)}${rows}<button class="rc-wa" onclick="shareResult('${x.d}',${x.s},this)">📲 Compartilhar no WhatsApp</button></div>`;
 }
 // ---- título do card e imagem para compartilhar (igual ao app da Look) ----
 const DIAS_SEM=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
@@ -1397,23 +1397,16 @@ function drawResult(x,tags){
   });
   return cv;
 }
-// o WhatsApp põe a legenda embaixo da foto; para o texto ficar em cima: 1º toque envia o texto, 2º toque envia a imagem
-let PEND='';
-const rcLabel=(d,s)=>PEND===d+'|'+s?'📷 Agora enviar a imagem':'📲 Compartilhar no WhatsApp';
 async function shareResult(d,s,btn){
   const x=D.find(y=>y.d===d&&y.s===s);if(!x)return;
   if(btn){btn.disabled=true;btn.textContent='Gerando imagem…'}
-  const done=()=>{if(btn){btn.disabled=false;btn.textContent=rcLabel(d,s)}};
+  const done=()=>{if(btn){btn.disabled=false;btn.textContent='📲 Compartilhar no WhatsApp'}};
   try{
     let txt='';
     try{const t=LR&&LR.t;if(t&&!has(t.d,t.s)&&(t.d>x.d||(t.d===x.d&&t.s>x.s)))txt=sugText(LR)}catch(e){txt=''}
-    if(txt&&PEND!==d+'|'+s){
-      PEND=d+'|'+s;wa(txt);done();
-      toast('Texto enviado. Volte e toque de novo para mandar a imagem.');return;
-    }
-    // resultado sem palpite junto: o aviso de atrasado vai na legenda
-    const legenda=!txt&&d===today()?alertaAtraso().join('\n\n'):'';
-    PEND='';
+    // um toque só: imagem do resultado com o texto na legenda (sem palpite, a legenda leva só o aviso de atrasado)
+    const al=d===today()?alertaAtraso().join('\n\n'):'';
+    const legenda=txt?(al?al+'\n\n':'')+txt:al;
     const cv=drawResult(x,hitNames(x,LR)),blob=await new Promise(r=>cv.toBlob(r,'image/png'));
     const nome=`look-goias-${d}-${rcHora(d,s)}.png`,file=blob&&new File([blob],nome,{type:'image/png'});
     let motivo='sem suporte';
@@ -1425,6 +1418,7 @@ async function shareResult(d,s,btn){
     const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(u),4000);
     toast(`(${motivo}) Imagem salva. Anexe no WhatsApp.`);
+    if(txt)wa(txt);
   }catch(e){toast('Não consegui gerar a imagem.')}
   done();
 }
@@ -1927,7 +1921,7 @@ function atalho(){
   b.hidden=$('#atlx').hidden=!x||ATLX;if(b.hidden)return;
   const k=x.d+'|'+x.s;let visto='';try{visto=localStorage.getItem('atlv')||''}catch(e){}
   b.dataset.d=x.d;b.dataset.s=x.s;
-  b.textContent=PEND===k?'📷 Enviar imagem':`📲 Enviar ${rcHora(x.d,x.s)}`;
+  b.textContent=`📲 Enviar ${rcHora(x.d,x.s)}`;
   b.setAttribute('aria-label',`Compartilhar resultado das ${rcHora(x.d,x.s)}`);
   b.classList.toggle('novo',visto!==k);
 }
