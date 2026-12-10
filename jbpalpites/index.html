@@ -312,7 +312,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.9.3</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.9.4</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -1003,7 +1003,7 @@ function freeze(R){
 // Histórico de um número (Centena/Milhar) tocado no card Quente e fria.
 let HCS=null,HCALL=false;
 const setHC=k=>{HCS=HCS===k?null:k;HCALL=false;render()};
-const fmtd=d=>d.slice(5).split('-').reverse().join('/'),quando=x=>fmtd(x.d)+' · '+slotTime(x.d,x.s);
+const fmtd=d=>d.slice(5).split('-').reverse().join('/'),quando=x=>fmtd(x.d)+'/'+x.d.slice(0,4)+' · '+slotTime(x.d,x.s);
 function occ(md,n){const o=[];let tot=0,last=-1;D.forEach((x,i)=>{if(!x.m)return;tot+=x.m.length;x.m.forEach((v,p)=>{if(v%md===n){o.push({x,p,v});last=i}})});return{o,tot,last}}
 const BUSCA_PIADAS=[
  "😂 O bicho não lê histórico, então não adianta mostrar pra ele!",
@@ -1110,12 +1110,35 @@ function buscaRes(){
 }
 const buscaUpd=()=>{const e=document.getElementById('bq-res');if(e)e.innerHTML=buscaRes()};
 function buscaSet(v){const q=String(v).replace(/\D/g,'').slice(0,4);if(q!==v){const i=document.getElementById('bq');if(i)i.value=q}SQ=q;HCALL=false;buscaUpd()}
+// ---- Top 50 e nunca saíram (conta do 1º ao 5º) ----
+let TOPO=false,TOPT='m',TOPM='top';
+const topSet=(t,m)=>{TOPT=t;TOPM=m;topUpd()},topAbre=()=>{TOPO=!TOPO;topUpd()};
+const topUpd=()=>{const e=document.getElementById('top-res');if(e)e.innerHTML=topHtml()};
+function topVer(v){const i=document.getElementById('bq');i.value=v;buscaSet(v);i.scrollIntoView({behavior:'smooth',block:'center'})}
+function topHtml(){
+  const btn=`<button class="wide" style="width:100%;margin-top:12px;font-weight:800" onclick="topAbre()">${TOPO?'Fechar Top 50':'🏆 Top 50 e nunca saíram'}</button>`;
+  if(!TOPO)return btn;
+  const md={m:10000,c:1000,d:100}[TOPT],dg={m:4,c:3,d:2}[TOPT];
+  const c=new Int32Array(md),li=new Int32Array(md).fill(-1);
+  D.forEach((x,i)=>{if(x.m)x.m.forEach(v=>{c[v%md]++;li[v%md]=i})});
+  const sg=(on,t,m,l)=>`<button class="${on?'on':''}" onclick="topSet('${t}','${m}')">${l}</button>`;
+  let body;
+  if(TOPM==='top'){
+    body=[...c.keys()].filter(k=>c[k]).sort((a,b)=>c[b]-c[a]||li[b]-li[a]).slice(0,50)
+      .map((k,i)=>`<div class="hc-r" onclick="topVer('${pd(k,dg)}')"><span>${i+1}º · <b class="num">${pd(k,dg)}</b></span><span>${quando(D[li[k]])}</span><b>${c[k]}×</b></div>`).join('');
+  }else{
+    const n=[...c.keys()].filter(k=>!c[k]);
+    body=n.length?`<div class="tk-notes"><p>${n.length} nunca saíram. Role para ver todas.</p></div><div class="num" style="max-height:320px;overflow:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center">${n.map(k=>`<span>${pd(k,dg)}</span>`).join('')}</div>`:'<div class="tk-notes"><p>Todas já saíram pelo menos uma vez.</p></div>';
+  }
+  return btn+`<div class="seg">${sg(TOPT==='m','m',TOPM,'Milhar')}${sg(TOPT==='c','c',TOPM,'Centena')}${sg(TOPT==='d','d',TOPM,'Dezena')}</div>
+  <div class="seg">${sg(TOPM==='top',TOPT,'top','Mais saíram')}${sg(TOPM==='nunca',TOPT,'nunca','Nunca saíram')}</div>${body}`;
+}
 function vB(){
   return `<section class="ticket"><div class="tk-top"><span class="tk-tag">Busca</span><span class="tk-when">${D.length} sorteios · ${baseTxt().split(' · ')[1].split(' (')[0]}</span></div>
   <div class="tk-h">🔎 Buscar número <small>dezena, centena ou milhar</small></div>
   <div class="tk-notes" style="margin:0 0 8px"><p>Digite 2 dígitos (dezena), 3 (centena) ou 4 (milhar) e veja quantas vezes saiu e quando.</p></div>
   <input id="bq" class="bq" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="Ex.: 47, 047 ou 1047" value="${SQ}" oninput="buscaSet(this.value)">
-  <div id="bq-res">${buscaRes()}</div></section>`;
+  <div id="bq-res">${buscaRes()}</div><div id="top-res">${topHtml()}</div></section>`;
 }
 // Sinal acima do acaso: modalidade que acertou bem mais do que a sorte explicaria (mesmo critério da aba Análise: ALFA corrigido pelas modalidades testadas).
 // Não é garantia de acerto futuro. Cada disparo é registrado (AVL) e entra no backup para ver depois se o aviso se confirmou.
