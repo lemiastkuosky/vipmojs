@@ -1170,31 +1170,46 @@ const rcHora=(d,s)=>parseInt(slotTime(d,s),10)+'h';
 const rcTitle=x=>`LOOK - GOIÁS, ${rcHora(x.d,x.s)} - 1º ao 5º`;
 const rcSub=x=>`Resultado do dia ${x.d.split('-').reverse().join('/')} (${DIAS_SEM[new Date(x.d+'T12:00:00').getDay()]})`;
 function drawResult(x){
-  const W=1080,PAD=48,FF='Roboto, "Helvetica Neue", Arial, sans-serif',cv=document.createElement('canvas');
-  cv.width=W;cv.height=800;const c=cv.getContext('2d');
-  c.fillStyle='#424242';c.fillRect(0,0,W,800);
-  c.textBaseline='alphabetic';c.textAlign='left';
-  // título: reduz a fonte se não couber
-  let fs=54;c.font=`bold ${fs}px ${FF}`;
-  while(c.measureText(rcTitle(x)).width>W-2*PAD&&fs>30){fs-=2;c.font=`bold ${fs}px ${FF}`}
-  c.fillStyle='#e6e6e6';c.fillText(rcTitle(x),PAD,104);
-  c.font=`36px ${FF}`;c.fillStyle='#cfcfcf';c.fillText(rcSub(x),PAD,160);
-  c.font=`32px ${FF}`;c.fillStyle='#e0e0e0';c.fillText('Goiás',PAD,208);
-  const cols=[[150,'Prêmio'],[395,'Milhar'],[640,'Grupo'],[885,'Bicho']];
-  c.textAlign='center';c.font=`bold 40px ${FF}`;c.fillStyle='#eeeeee';
-  cols.forEach(([cx,t])=>c.fillText(t,cx,300));
-  c.font=`bold 46px ${FF}`;c.fillStyle='#ffffff';
+  const W=1080,FF='Roboto, "Helvetica Neue", Arial, sans-serif',GD='#ffca28',M=24,P=40,RX=M+P,RW=W-2*RX,RH=110,GAP=14,Y0=222;
+  const n=x.p.length,H=Y0+n*RH+(n-1)*GAP+P+M;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  const rr=(x0,y0,w,h,r)=>{c.beginPath();c.moveTo(x0+r,y0);c.arcTo(x0+w,y0,x0+w,y0+h,r);c.arcTo(x0+w,y0+h,x0,y0+h,r);c.arcTo(x0,y0+h,x0,y0,r);c.arcTo(x0,y0,x0+w,y0,r);c.closePath()};
+  // fundo e cartão, no visual do site
+  c.fillStyle='#1a1a1a';c.fillRect(0,0,W,H);
+  rr(M,M,W-2*M,H-2*M,40);c.fillStyle='#242424';c.fill();c.lineWidth=2;c.strokeStyle='#3d3d3d';c.stroke();
+  // carimbo "PALPITES DO LE" ao fundo (suave, inclinado)
+  c.save();rr(M,M,W-2*M,H-2*M,40);c.clip();
+  c.translate(W/2,H/2+30);c.rotate(-0.3);c.textAlign='center';c.textBaseline='middle';
+  let sf=104;c.font=`900 ${sf}px ${FF}`;
+  while(c.measureText('PALPITES DO LE').width>800&&sf>40){sf-=4;c.font=`900 ${sf}px ${FF}`}
+  const tw=c.measureText('PALPITES DO LE').width,bw=tw+110,bh=sf+90;
+  c.strokeStyle='rgba(255,202,40,.13)';c.fillStyle='rgba(255,202,40,.13)';
+  c.lineWidth=10;rr(-bw/2,-bh/2,bw,bh,30);c.stroke();
+  c.lineWidth=3;rr(-bw/2+20,-bh/2+20,bw-40,bh-40,18);c.stroke();
+  c.fillText('PALPITES DO LE',0,4);
+  c.restore();
+  // título e subtítulo
+  c.textAlign='left';c.textBaseline='alphabetic';
+  let fs=52;c.font=`bold ${fs}px ${FF}`;
+  while(c.measureText(rcTitle(x)).width>RW&&fs>30){fs-=2;c.font=`bold ${fs}px ${FF}`}
+  c.fillStyle='#ffffff';c.fillText(rcTitle(x),RX,M+P+54);
+  c.font=`33px ${FF}`;c.fillStyle='#a9a9a9';c.fillText(rcSub(x),RX,M+P+108);
+  // linhas do 1º ao 5º
   x.p.forEach((b,i)=>{
-    const y=384+i*82;
-    c.fillText(`${i+1}º`,cols[0][0],y);
-    c.fillText(x.m&&x.m[i]!=null?pd(x.m[i],4):'····',cols[1][0],y);
-    c.fillText(pad(b),cols[2][0],y);
-    c.fillText(N[b-1],cols[3][0],y);
+    const y=Y0+i*(RH+GAP),first=i===0,cy=y+RH/2;
+    const g=c.createLinearGradient(RX,0,RX+RW,0);
+    if(first){g.addColorStop(0,'rgba(255,202,40,.20)');g.addColorStop(1,'rgba(255,202,40,.04)')}
+    else if(i%2===0){g.addColorStop(0,'rgba(255,255,255,.09)');g.addColorStop(1,'rgba(255,255,255,.02)')}
+    else{g.addColorStop(0,'rgba(255,255,255,.04)');g.addColorStop(1,'rgba(255,255,255,.008)')}
+    rr(RX,y,RW,RH,30);c.fillStyle=g;c.fill();
+    c.lineWidth=2;c.strokeStyle=first?'rgba(255,202,40,.35)':'rgba(255,255,255,.06)';c.stroke();
+    c.textBaseline='middle';c.textAlign='left';
+    c.font=`bold 34px ${FF}`;c.fillStyle=first?GD:'#a9a9a9';c.fillText(`${i+1}º`,RX+34,cy+2);
+    c.font=`bold 70px ${FF}`;c.fillStyle=first?GD:'#ffffff';c.fillText(x.m&&x.m[i]!=null?pd(x.m[i],4):'····',RX+118,cy+3);
+    c.font=`600 44px ${FF}`;c.fillStyle='#ffffff';c.fillText(`${AE[b-1]} ${N[b-1]}`,RX+400,cy+2);
+    c.textAlign='right';c.font=`36px ${FF}`;c.fillStyle='#a9a9a9';c.fillText(pad(b),RX+RW-34,cy+2);
   });
-  const H=384+(x.p.length-1)*82+64;
-  const out=document.createElement('canvas');out.width=W;out.height=H;
-  const o=out.getContext('2d');o.drawImage(cv,0,0);
-  return out;
+  return cv;
 }
 async function shareResult(d,s,btn){
   const x=D.find(y=>y.d===d&&y.s===s);if(!x)return;
