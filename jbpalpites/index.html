@@ -191,6 +191,10 @@ footer{margin-top:28px;text-align:center;color:var(--mu);font-size:12.5px;paddin
 .rc-h small{display:block;font-size:12.5px;color:var(--mu);margin-top:3px}
 .rc-wa{display:block;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:14px;background:#25d366;color:#052e16;font-weight:800;font-size:15px}
 .rc-wa:disabled{opacity:.6}
+#atl{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:5;white-space:nowrap;border:0;border-radius:26px;min-height:48px;padding:0 20px;background:#25d366;color:#052e16;font-weight:800;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#atl[hidden]{display:none}
+#atl.novo{animation:pisca 1s ease-in-out infinite}
+@keyframes pisca{50%{box-shadow:0 0 0 9px rgba(37,211,102,.35);filter:brightness(1.25)}}
 .pr{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:6px 0;border-radius:12px;border:1px solid rgba(255,255,255,.04)}
 .pr:last-child{margin-bottom:0}
 .pr.p1{background:linear-gradient(90deg,rgba(255,202,40,.18),rgba(255,202,40,.03));border-color:rgba(255,202,40,.28)}
@@ -308,6 +312,7 @@ nav button.on{color:var(--gd)}
 <main id="v"></main>
 <footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.9.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
+<button id="atl" hidden onclick="shAtl()"></button>
 <nav>
 <button data-t="h" onclick="go('h')"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>Início</button>
 <button data-t="l" onclick="go('l')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Lançar</button>
@@ -1792,7 +1797,26 @@ function render(){
   LR=run();freeze(LR);ppSync(LR);
   $('#v').innerHTML=T==='h'?vH(LR):T==='l'?vL(LR):T==='p'?vP(LR):T==='a'?vN(LR):T==='b'?vB():vD();
 }
+// atalho: compartilha o último resultado de hoje, com a mesma função do botão do card
+function atalho(){
+  const b=$('#atl');if(b.disabled)return;
+  const x=D.filter(y=>y.d===today()).sort((a,b)=>b.s-a.s)[0];
+  b.hidden=!x;if(!x)return;
+  const k=x.d+'|'+x.s;let visto='';try{visto=localStorage.getItem('atlv')||''}catch(e){}
+  b.dataset.d=x.d;b.dataset.s=x.s;
+  b.textContent=`📲 Compartilhar resultado das ${rcHora(x.d,x.s)}`;
+  b.classList.toggle('novo',visto!==k);
+}
+async function shAtl(){
+  const b=$('#atl'),d=b.dataset.d,s=+b.dataset.s;   // exatamente o horário escrito no botão
+  b.disabled=true;b.classList.remove('novo');b.textContent='Gerando imagem…';
+  try{localStorage.setItem('atlv',d+'|'+s)}catch(e){}
+  try{await shareResult(d,s)}finally{b.disabled=false;atalho()}
+}
+setInterval(atalho,2000);
+
 render();
+atalho();
 cloudLoad(true);
 lkAuto();
 setInterval(()=>{if(T==='l'&&!busy())render();else if(T==='h')rerender();lkAuto()},6e4);
