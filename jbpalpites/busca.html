@@ -345,6 +345,22 @@ button.cq:active{transform:scale(.98)}
 .cu-ex span{font-size:12.5px;line-height:1.4;color:var(--ink2)}
 .cu-ex span b{font-size:inherit;letter-spacing:0;color:var(--tx)}
 @media(max-width:340px){.cq-cols,.cq-grid{grid-template-columns:1fr}}
+@keyframes ppBlink{0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes ppGlow{0%,100%{box-shadow:0 0 0 1px rgba(255,202,40,.3)}50%{box-shadow:0 0 24px 2px rgba(255,202,40,.38),0 0 0 1px rgba(255,202,40,.85)}}
+@keyframes ppPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+.pp{animation:ppGlow 2.2s ease-in-out infinite}
+.pp-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.03em;color:#201803;background:var(--gd);border-radius:20px;padding:4px 11px}
+.pp-live i{width:9px;height:9px;border-radius:50%;background:#d32f2f;animation:ppBlink 1s ease-in-out infinite}
+.pp-live span{animation:ppBlink 1.6s ease-in-out infinite}
+.pp-t{font-size:15px;font-weight:800;margin:10px 0 2px}
+.pp-r{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:7px 0;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,.015))}
+.pp-r.main{background:linear-gradient(90deg,rgba(255,202,40,.22),rgba(255,202,40,.04));border-color:rgba(255,202,40,.45);animation:ppPulse 1.6s ease-in-out infinite}
+.pp-r .n{width:20px;color:var(--ink2);font-weight:700;font-size:13px}
+.pp-r.main .n{color:var(--gd)}
+.pp-r .an{flex:1;min-width:0;font-weight:700;font-size:17px}
+.pp-r .tg{font-size:10.5px;font-weight:800;background:var(--gd);color:#201803;border-radius:10px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+.pp-r small{color:var(--ink2);font-size:14px}
+@media(prefers-reduced-motion:reduce){.pp,.pp-live i,.pp-live span,.pp-r.main{animation:none}}
 </style>
 </head>
 <body>
@@ -352,6 +368,7 @@ button.cq:active{transform:scale(.98)}
 <div class="ft-line hd-line"></div>
 <div class="frase" id="fr" aria-live="off"></div>
 <main>
+<section class="ticket pp" id="sec-p" hidden></section>
 <section class="ticket" id="sec-n">
   <div class="tk-top"><span class="tk-tag">Busca</span><span class="tk-when" id="info">carregando…</span></div>
   <div class="tk-h">🔎 Buscar número <small>dezena, centena ou milhar</small></div>
@@ -377,7 +394,7 @@ button.cq:active{transform:scale(.98)}
   <span class="ft-ver" id="ver"></span>
 </footer>
 <script>
-const VERSAO='2.2.2';   // troque a cada atualização da página
+const VERSAO='2.3.0';   // troque a cada atualização da página
 const VDATA='09/12/2026';
 const WK='https://patient-sun-0112.le-miastkuosky.workers.dev';
 const SYNC=WK+'/?sync=1',LOGU=WK+'/?log=1';
@@ -444,12 +461,38 @@ function foot(){
   el.innerHTML=`<div class="dbl"><span class="led"></span><b>Banco de dados da Look Goiás atualizado de hora em hora</b></div>
   <div class="dbs">📊 ${D.length} sorteios · desde ${fmdy(D[0].d)}<br>último sorteio: ${fmtd(l.d)} às ${slotTime(l.d,l.s)}${hh?' · verificado às '+hh:''}</div>`;
 }
+/* ---- palpite do Le: o app publica o palpite da próxima rodada junto com os sorteios ---- */
+let PP=null;try{PP=JSON.parse(localStorage.getItem('bvpp')||'null')}catch(e){}
+function ppAtivo(){
+  if(!PP||!Array.isArray(PP.g)||PP.g.length<1||!PP.d||!PP.s)return null;
+  if(D.some(x=>x.d===PP.d&&x.s===PP.s))return null;                       // esse sorteio já saiu
+  const t=new Date(PP.d+'T'+slotTime(PP.d,PP.s)+':00');
+  if(isNaN(t)||Date.now()>=t.getTime())return null;                      // já passou do horário
+  if(Date.now()-(PP.at||0)>24*36e5)return null;                           // palpite velho demais
+  return t;
+}
+const ppFalta=t=>{const m=Math.max(1,Math.round((t-Date.now())/6e4));return 'faltam '+(m>=60?Math.floor(m/60)+'h ':'')+pd(m%60,2)+'min'};
+function ppUpd(){
+  const el=$('#sec-p');if(!el)return;
+  const t=ppAtivo();
+  if(!t){el.hidden=true;el.innerHTML='';return}
+  const rows=PP.g.slice(0,5).map((g,i)=>{const b=BICHOS[g-1];if(!b)return '';const main=i===0;
+    return `<div class="pp-r${main?' main':''}"><span class="n">${i+1}</span><span class="an">${b[0]} ${esc(b[1])}${main?'<span class="tg">principal</span>':''}</span><small class="num">${pd(g,2)}</small></div>`}).join('');
+  el.innerHTML=`<div class="tk-top"><span class="tk-tag">Palpite do Le</span><span class="tk-when">para ${slotTime(PP.d,PP.s)} · ${ppFalta(t)}</span></div>
+  <div><span class="pp-live"><i></i><span>PALPITE NOVO</span></span></div>
+  <div class="pp-t">🐾 5 bichos para o próximo sorteio</div>
+  <div class="tk-notes" style="margin:0 0 4px"><p>Grupo no 1º prêmio, em ordem de preferência.</p></div>
+  ${rows}
+  <div class="tk-notes" style="margin-top:10px"><p>🎲 Sugestão feita com a estatística dos sorteios passados, só para diversão. Não é garantia e não aumenta a chance de ganhar. Conteúdo para maiores de 18 anos.</p></div>`;
+  el.hidden=false;
+}
 function upd(){
   foot();
   if(typeof updS==='function'&&!$('#sec-s').hidden)updS();
   $('#bq-res').innerHTML=resHtml();
   $('#info').textContent=D.length?D.length+' sorteios':'carregando…';
   curioUpd();
+  ppUpd();
 }
 /* ---- registro das buscas (fica no Worker/KV) ---- */
 let VID=null;try{VID=localStorage.getItem('vid');if(!VID){VID=Math.random().toString(36).slice(2,8);localStorage.setItem('vid',VID)}}catch(e){VID=VID||'anon'}
@@ -474,6 +517,7 @@ async function load(){
     if(!r.ok)throw 0;
     const j=await r.json();
     if(Array.isArray(j)){
+      const e=j.find(x=>x&&x.pp&&x.pp.d);PP=e?e.pp:null;try{PP?localStorage.setItem('bvpp',JSON.stringify(PP)):localStorage.removeItem('bvpp')}catch(e2){}
       D=j.filter(x=>x&&x.d&&x.s&&Array.isArray(x.p)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.s-b.s);
       try{localStorage.setItem('bvpub',JSON.stringify(D))}catch(e){}
       LASTCHK=Date.now();
@@ -733,7 +777,7 @@ function irNum(v){
 }
 $('#sq').addEventListener('input',e=>{SQS=e.target.value;updS();schedLogS()});
 $('#ver').textContent='v'+VERSAO+' · '+VDATA;
-setInterval(load,36e5);
+setInterval(load,36e5);setInterval(ppUpd,6e4);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-LASTCHK>36e5)load()});
 upd();load();admInit();
 </script>
