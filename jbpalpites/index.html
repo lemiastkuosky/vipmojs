@@ -312,7 +312,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.10.1</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.10.2</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -805,11 +805,18 @@ function lkAuto(){
 /* ---------- compartilhar ---------- */
 // Abre o WhatsApp por um link real (funciona no app instalado e no navegador). Se o aparelho bloquear, copia o texto.
 function alertaAtraso(){
-  const td=today();
-  return D.filter(x=>x.d===td&&x.p&&x.p[0]).sort((a,b)=>a.s-b.s).map(x=>{
-    const o=atrasados({t:{d:x.d,s:x.s}}).lista.find(o=>o.b===x.p[0]);
-    return o?`🚨 *BICHO ATRASADO SAIU!*\n${AE[o.b-1]} *${N[o.b-1]}* na extração das ${slotTime(x.d,x.s)} (estava há ${o.n} ${o.n===1?'dia':'dias'} sem sair no 1º prêmio)`:null;
-  }).filter(Boolean);
+  const td=today(),dia=D.filter(x=>x.d===td&&x.p&&x.p[0]).sort((a,b)=>a.s-b.s),novo=[],antes=[];
+  dia.forEach((x,i)=>{
+    const o=atrasados({t:{d:x.d,s:x.s}}).lista.find(o=>o.b===x.p[0]);if(!o)return;
+    const nome=`${AE[o.b-1]} *${N[o.b-1]}*`,dias=`${o.n} ${o.n===1?'dia':'dias'}`,h=slotTime(x.d,x.s);
+    if(i===dia.length-1)novo.push(`🆕 *ACABOU DE SAIR* (${h})`,`${nome}, depois de ${dias}`);
+    else antes.push(`${nome} às ${h}, depois de ${dias}`);
+  });
+  if(!novo.length&&!antes.length)return [];
+  const L=['🚨 *BICHO ATRASADO SAIU HOJE!* 🚨'];
+  if(novo.length)L.push('',...novo);
+  if(antes.length)L.push('','✅ *JÁ TINHA SAÍDO*',...antes);
+  return [L.join('\n')];
 }
 function wa(t){
   const al=alertaAtraso();if(al.length)t=al.join('\n')+'\n\n'+t;
@@ -907,20 +914,19 @@ function sugText(R){
   const lista=[a,...S.top5.filter(i=>i!==a)].slice(0,5);   // só o palpite A: o bicho dele + os outros do funil
   const at=atrasados(R),u=at.ult;
   return[
-    `🐾 *PALPITE DO LE* · Look Goiás`,
+    `🐾 *PALPITE DO LE* · Look Goiás`,``,
     `⏰ Para o sorteio das *${slotTime(R.t.d,R.t.s)}* (${fmtd(R.t.d)})`,``,
+    R.t.d===today()?`📅 *BICHOS DA DATA DE HOJE*`:`📅 *BICHOS DO DIA ${fmtd(R.t.d)}*`,
+    dtB(R.t.d).map(b=>`${AE[b-1]} ${N[b-1]}`).join(' · '),``,
     `🚨 *ATENÇÃO: BICHOS ATRASADOS* 🚨`,
-    `_Há mais tempo sem sair no 1º prêmio_`,
     ...at.lista.map(o=>`${AE[o.b-1]} ${N[o.b-1]}: ${o.n} ${o.n===1?'dia':'dias'}`),``,
-    `🎯 *PALPITE DO LE PARA O 1º PRÊMIO*`,
-    ...lista.map((i,n)=>`${n+1}. ${AE[i]} ${N[i]} (grupo ${pad(i+1)})`),``,
-    `⭐ *PALPITE PRINCIPAL* ⭐`,
+    `🎯 *PALPITE DO LE PARA O 1º PRÊMIO*`,``,
+    ...lista.map((i,n)=>`${n+1}. ${AE[i]} ${N[i]}`),``,
+    `⭐ *PALPITE PRINCIPAL* ⭐`,``,
     `${AE[S.X-1]} *${N[S.X-1].toUpperCase()}* ${AE[S.X-1]}`,
     `🔟 Dezena: *${ok?pad(S.dX):d}*`,`💯 Centena: *${ok?pd(S.cent,3):d}*`,`🏆 Milhar: *${ok?pd(S.mil,4):d}*`,
     `🎲 Terno de grupo: ${S.g.map(pad).join(' / ')}`,
     `🎰 Terno de dezena: ${ok?S.dg.map(pad).join(' / '):d}`,``,
-    `📅 *Bichos da data de hoje*`,
-    dtB(R.t.d).map(b=>`${AE[b-1]} ${N[b-1]}`).join(' · '),``,
     ...(ant?[ant,``]:[]),
     `⚠️ _${AVISOS[lastA]}_`,'',`_🕒 Gerado em ${agora()}_`
   ].join('\n');

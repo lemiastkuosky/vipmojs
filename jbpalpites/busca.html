@@ -361,13 +361,60 @@ button.cq:active{transform:scale(.98)}
 .pp-r .tg{font-size:10.5px;font-weight:800;background:var(--gd);color:#201803;border-radius:10px;padding:2px 8px;margin-left:8px;vertical-align:middle}
 .pp-r small{color:var(--ink2);font-size:14px}
 @media(prefers-reduced-motion:reduce){.pp,.pp-live i,.pp-live span,.pp-r.main{animation:none}}
+#intro{position:fixed;inset:0;z-index:20;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#3a2d08,#1a1a1a 70%);cursor:pointer;transition:opacity .4s,transform .4s}
+#intro.fora{opacity:0;transform:scale(1.15);pointer-events:none}
+#intro>*{position:relative}
+#intro .in-chuva{position:absolute;inset:0;pointer-events:none}
+.in-chuva b{position:absolute;top:-60px;opacity:.4;animation:cai linear infinite}
+@keyframes cai{to{transform:translateY(110vh) rotate(360deg)}}
+.in-roda{width:140px;height:140px;border-radius:50%;display:grid;place-items:center;font-size:76px;border:4px solid var(--gd);background:#242424;animation:ppGlow 1s infinite}
+.in-nome{font-size:32px;font-weight:800}.in-nome span{color:var(--gd)}
+.in-frase{font-size:17px;font-weight:700;color:var(--gd);min-height:26px}
+.in-barra{width:200px;height:7px;border-radius:9px;background:var(--s3);overflow:hidden}
+.in-barra i{display:block;height:100%;background:var(--gd);animation:enche 3s linear forwards}
+@keyframes enche{from{width:0}to{width:100%}}
+#intro small{color:var(--mu)}
+@media(prefers-reduced-motion:reduce){.in-roda,.in-barra i{animation:none}}
 </style>
 </head>
 <body>
+<div id="intro" role="presentation">
+  <div class="in-chuva" aria-hidden="true"></div>
+  <div class="in-roda" aria-hidden="true">🐓</div>
+  <div class="in-nome">PALPITE DO <span>LE</span></div>
+  <div class="in-frase">🔮 Acordando o galo…</div>
+  <div class="in-barra"><i></i></div>
+  <small>toque para pular</small>
+</div>
+<script>
+(()=>{
+  const el=document.getElementById('intro');
+  if(location.hash==='#admin'){el.remove();return}
+  const B='🐦🦅🐴🦋🐶🐐🐑🐫🐍🐰🐎🐘🐓🐱🐊🦁🐵🐷🦚🦃🐂🐯🐻🦌🐮',E=[...B];
+  const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const roda=el.querySelector('.in-roda'),fr=el.querySelector('.in-frase'),chuva=el.querySelector('.in-chuva');
+  if(!calmo)for(let i=0;i<22;i++){const b=document.createElement('b');b.textContent=E[i%E.length];
+    b.style.cssText=`left:${Math.random()*92}%;animation-delay:${-Math.random()*2}s;animation-duration:${1.4+Math.random()*1.4}s;font-size:${20+Math.random()*22}px`;chuva.appendChild(b)}
+  // sorteia uma frase de cada lista, sem repetir a da última abertura
+  const sorteia=(k,txt)=>{let L=txt.split('|'),u='';try{u=localStorage.getItem(k)||''}catch(e){}
+    L=L.filter(x=>x!==u);const v=L[Math.floor(Math.random()*L.length)];try{localStorage.setItem(k,v)}catch(e){}return v};
+  const f1=sorteia('in1','🔮 Acordando o galo…|☕ Passando um cafezinho pro leão…|📒 Procurando o caderninho do primo…|🛌 Perguntando o que você sonhou…|🐓 O galo ainda tá se espreguiçando…|🧹 Varrendo o poleiro…|🔑 Abrindo a porteira…|🐶 Chamando o cachorro pelo nome…|🍌 Subornando o macaco com banana…|👓 Procurando os óculos da águia…|📻 Sintonizando o radinho…|🐢 Calma, o burro tá chegando…|🦚 O pavão ainda tá se arrumando…|🥕 Jogando cenoura pro coelho…');
+  const f2=sorteia('in2','🐘 Perguntando pro elefante…|🧮 Fazendo conta nos dedos…|🕵️ Investigando a milhar suspeita…|🐍 A cobra tá fofocando os resultados…|🔍 Olhando debaixo do tapete…|🎲 Embaralhando os 25 bichos…|🐊 Tirando o jacaré da lagoa…|📊 Espremendo as estatísticas…|🐄 A vaca foi pro brejo, já volta…|🦋 Caçando borboleta com palpite…|🐅 Contando as listras do tigre…|🐻 Acordando o urso da soneca…|🐫 O camelo foi buscar água…|🙏 Fazendo aquela fezinha…');
+  const f3=sorteia('in3','🚀 Bora achar o seu número!|🍀 Hoje tem curiosidade fresquinha!|🎯 Pronto, pode mirar!|😎 Chega mais, tá tudo aqui!|🐾 Os bichos estão a postos!|💭 Sonhou? Então vem conferir!|🔥 Saindo do forno!|👀 Olha o que o histórico conta!|🦁 O leão liberou a entrada!|🥳 Seja bem-vindo à bicharada!|📲 Curtiu? Depois manda pro amigo!|🐎 Solta o cavalo, abriu!');
+  fr.textContent=f1;
+  let n=0;const gira=calmo?0:setInterval(()=>{roda.textContent=E[n++%E.length]},90);
+  const t1=setTimeout(()=>fr.textContent=f2,1000);
+  const t2=setTimeout(()=>{clearInterval(gira);roda.textContent='🍀';fr.textContent=f3},2100);
+  let fim=false;
+  const sai=()=>{if(fim)return;fim=true;clearInterval(gira);clearTimeout(t1);clearTimeout(t2);el.classList.add('fora');setTimeout(()=>el.remove(),400)};
+  el.onclick=sai;setTimeout(sai,3000);
+})();
+</script>
 <header><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><div><h1>Palpite do <span>Le</span></h1><div class="sub">Busca de números · Look Goiás</div></div></header>
 <div class="ft-line hd-line"></div>
 <div class="frase" id="fr" aria-live="off"></div>
 <main>
+<div class="card" id="erro" hidden>📡 Não consegui carregar os resultados. Confira a internet.<button class="p wide" onclick="load()">Tentar de novo</button></div>
 <section class="ticket pp" id="sec-p" hidden></section>
 <section class="ticket" id="sec-n">
   <div class="tk-top"><span class="tk-tag">Busca</span><span class="tk-when" id="info">carregando…</span></div>
@@ -394,8 +441,8 @@ button.cq:active{transform:scale(.98)}
   <span class="ft-ver" id="ver"></span>
 </footer>
 <script>
-const VERSAO='2.3.0';   // troque a cada atualização da página
-const VDATA='09/12/2026';
+const VERSAO='2.4.1';   // troque a cada atualização da página
+const VDATA='10/12/2026';
 const WK='https://patient-sun-0112.le-miastkuosky.workers.dev';
 const SYNC=WK+'/?sync=1',LOGU=WK+'/?log=1';
 const ST=["07:20","09:20","11:20","14:20","16:20","18:20","21:20","23:20"];
@@ -452,7 +499,7 @@ function resHtml(){
   if(SQ.length<2)return '<div class="tk-notes"><p>Digite pelo menos 2 dígitos.</p></div>';
   return histHtml(SQ.length===2?'d':SQ.length===3?'c':'m',+SQ);
 }
-let LASTCHK=0;
+let LASTCHK=0,FALHOU=false;
 function foot(){
   const el=$('#dbf');if(!el)return;
   if(!D.length){el.innerHTML='';return}
@@ -490,7 +537,8 @@ function upd(){
   foot();
   if(typeof updS==='function'&&!$('#sec-s').hidden)updS();
   $('#bq-res').innerHTML=resHtml();
-  $('#info').textContent=D.length?D.length+' sorteios':'carregando…';
+  $('#info').textContent=D.length?D.length+' sorteios':FALHOU?'sem conexão':'carregando…';
+  $('#erro').hidden=!(FALHOU&&!D.length);
   curioUpd();
   ppUpd();
 }
@@ -520,9 +568,9 @@ async function load(){
       const e=j.find(x=>x&&x.pp&&x.pp.d);PP=e?e.pp:null;try{PP?localStorage.setItem('bvpp',JSON.stringify(PP)):localStorage.removeItem('bvpp')}catch(e2){}
       D=j.filter(x=>x&&x.d&&x.s&&Array.isArray(x.p)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.s-b.s);
       try{localStorage.setItem('bvpub',JSON.stringify(D))}catch(e){}
-      LASTCHK=Date.now();
-    }
-  }catch(e){}
+      LASTCHK=Date.now();FALHOU=false;
+    }else FALHOU=true;
+  }catch(e){FALHOU=true}
   upd();
 }
 /* ---- painel do dono: abra  .../busca.html#admin  ---- */
@@ -543,7 +591,7 @@ async function admLoad(tok){
     box.innerHTML=`<div class="tk-h">📒 Buscas dos visitantes</div>
     <div class="st"><div><b>${L.length}</b><small>buscas</small></div><div><b>${vis}</b><small>visitantes</small></div></div>
     <div class="tk-notes"><p>Mais buscados: ${esc(top)}</p><p>💭 Sonhos sem resposta (acrescentar): ${esc(semTxt)}</p></div>
-    <div class="hc-lst">${L.slice(0,100).map(x=>`<div class="hc-r"><span>${hh(x.t)}</span><b class="num">${x.w?'💭 '+esc(x.w):esc(x.q)}</b><span>${x.w?x.f+' bichos':x.f+'×'}</span><span>${esc(x.v)}${x.r?' · '+esc(x.r):''}</span></div>`).join('')||'<div class="hc-r"><span>Nenhuma busca registrada ainda.</span></div>'}</div>`;
+    <div class="hc-lst">${L.slice(0,100).map(x=>`<div class="hc-r"><span>${hh(x.t)}</span><b class="num">${x.w?'💭 '+esc(x.w):esc(x.q)}</b><span>${x.w?esc(x.f)+' bichos':esc(x.f)+'×'}</span><span>${esc(x.v)}${x.r?' · '+esc(x.r):''}</span></div>`).join('')||'<div class="hc-r"><span>Nenhuma busca registrada ainda.</span></div>'}</div>`;
   }catch(e){box.querySelector('#am').textContent='Não consegui ler o registro. Confira se o Worker já tem a rota ?log=1.'}
 }
 function admInit(){
@@ -777,8 +825,8 @@ function irNum(v){
 }
 $('#sq').addEventListener('input',e=>{SQS=e.target.value;updS();schedLogS()});
 $('#ver').textContent='v'+VERSAO+' · '+VDATA;
-setInterval(load,36e5);setInterval(ppUpd,6e4);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-LASTCHK>36e5)load()});
+setInterval(()=>{if(!document.hidden)load()},3e5);setInterval(ppUpd,6e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-LASTCHK>3e5)load()});
 upd();load();admInit();
 </script>
 </body>
