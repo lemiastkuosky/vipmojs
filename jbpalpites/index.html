@@ -308,13 +308,20 @@ nav button.on{color:var(--gd)}
 #t button{min-height:34px;padding:0 12px;background:#201803;color:var(--gd);border:0}
 #upd{position:fixed;left:12px;right:12px;bottom:78px;z-index:30;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#ffca28;color:#1a1a1a;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #upd span{flex:1}#upd button{border:0;border-radius:10px;padding:9px 14px;font-weight:800;background:#1a1a1a;color:#ffca28}
+.ml-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ml-b{border:1px solid var(--s3);background:var(--s2);color:var(--tx);border-radius:12px;padding:8px 11px;font-weight:700;font-size:14px}
+.ml-b.on{background:var(--gd);color:#1a1a1a;border-color:var(--gd)}
+.ml select{width:100%;padding:11px;border-radius:12px;background:var(--s2);color:var(--tx);border:1px solid var(--s3);font-size:15px}
+.ml-out{white-space:pre-wrap;word-break:break-word;background:var(--s2);border-radius:12px;padding:12px;font-size:13.5px;line-height:1.55;margin-top:10px}
+.ml-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.ml-g .ml-b{padding:8px 4px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml-a{display:flex;gap:8px;margin-top:8px}.ml-a button{flex:1}
 </style>
 </head>
 <body>
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.12.3</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.13.2</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -1507,6 +1514,53 @@ function vL(R){
   ${ex?`<div class="sub warn" style="margin-top:8px">Já lançado: ${old}. Digite de novo para substituir.</div>`:''}
   <div class="pos">${chips}</div>${inp}</div>`;
 }
+
+/* ---------- gerador de milhares por bicho ---------- */
+const ML={sel:[],q:100,solo:false,out:'',nums:''};
+const MLQ=[100,125,150,200,300,400];
+function mlCard(R){
+  const g=N.map((nm,i)=>`<button class="ml-b ${ML.sel.includes(i)?'on':''}" onclick="mlTog(${i})">${AE[i]} ${nm}</button>`).join('');
+  return `<div class="card ml"><h2 style="margin-bottom:4px">🔢 Gerar milhares</h2>
+  <div class="mu" style="font-size:13px">Marque os bichos e a quantidade <b>por bicho</b>. O app varre o histórico e pega primeiro as milhares que <b>menos saíram</b>; se empatar, sorteia.</div>
+  <div class="ml-row"><button class="ml-b" onclick="mlTodos(1)">Marcar todos</button><button class="ml-b" onclick="mlTodos(0)">Limpar</button></div>
+  <div class="ml-g">${g}</div>
+  <div class="ml-row">${MLQ.map(q=>`<button class="ml-b ${q===ML.q?'on':''}" onclick="mlSet('q',${q})">${q}</button>`).join('')}</div>
+  <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" ${ML.solo?'checked':''} onchange="mlSet('solo',this.checked)"> Contar só o horário das ${slotTime(R.t.d,R.t.s)}</label>
+  <button class="p wide" onclick="mlGerar()">Gerar ${ML.q} milhares${ML.sel.length?` de ${ML.sel.length} ${ML.sel.length===1?'bicho':'bichos'}`:''}</button>
+  <div id="mlout">${ML.out?mlOut():''}</div>
+  <div class="mu" style="font-size:12px;margin-top:8px">Só uma lista do que menos saiu. Não aumenta a chance de ganhar: cada milhar tem a mesma chance.</div></div>`;
+}
+function mlRe(){ML.out='';const y=scrollY;render();scrollTo(0,y)}
+function mlSet(k,v){ML[k]=v;mlRe()}
+function mlTog(i){const k=ML.sel.indexOf(i);k<0?ML.sel.push(i):ML.sel.splice(k,1);ML.sel.sort((a,b)=>a-b);mlRe()}
+function mlTodos(on){ML.sel=on?N.map((_,i)=>i):[];mlRe()}
+function mlGerar(){
+  if(!ML.sel.length){toast('Marque pelo menos um bicho');return}
+  const R=LR,slot=R.t.s,cnt=new Map();let base=0,desde='';
+  D.forEach(x=>{if(ML.solo&&x.s!==slot)return;base++;if(!desde)desde=x.d;(x.m||[]).forEach(m=>cnt.set(m,(cnt.get(m)||0)+1))});
+  const L=[`🔢 *MILHARES* · Palpite do Le`,''],linhas=[];let zero=0,maxc=0;
+  ML.sel.forEach(b=>{
+    const dz=[1,2,3,4].map(i=>(b*4+i)%100),todas=[];
+    dz.forEach(d=>{for(let p=0;p<100;p++){const m=p*100+d;todas.push({m,c:cnt.get(m)||0,r:Math.random()})}});
+    todas.sort((a,c)=>a.c-c.c||a.r-c.r);
+    const e=todas.slice(0,ML.q);zero+=e.filter(x=>x.c===0).length;maxc=Math.max(maxc,...e.map(x=>x.c));
+    L.push(`${AE[b]} *${N[b].toUpperCase()}* (grupo ${pad(b+1)}) · ${e.length} milhares`);
+    dz.forEach(d=>{const l=e.filter(x=>x.m%100===d).map(x=>pd(x.m,4)).sort();if(!l.length)return;
+      L.push(`Dezena ${pad(d)}`);for(let i=0;i<l.length;i+=5)L.push(l.slice(i,i+5).join(' '))});
+    L.push('');
+    const mix=e.map(x=>pd(x.m,4));for(let i=mix.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[mix[i],mix[j]]=[mix[j],mix[i]]}
+    linhas.push(mix.join(' '));
+  });
+  L.push(`ℹ️ Escolhidas entre as que *menos saíram* em ${base} sorteios${ML.solo?` das ${slotTime(R.t.d,R.t.s)}`:''} (desde ${desde.split('-').reverse().join('/')}).`,zero?`${zero} nunca saíram; nenhuma passa de ${maxc} ${maxc===1?'vez':'vezes'}.`:`Nenhuma passa de ${maxc} ${maxc===1?'vez':'vezes'}.`,`Não aumenta a chance de ganhar.`,'',`_🕒 Gerado em ${agora()}_`);
+  ML.out=L.join('\n');ML.nums=linhas.join('\n');const el=document.getElementById('mlout');if(el)el.innerHTML=mlOut();
+}
+function mlOut(){return `<div class="ml-out">${esc(ML.out).replace(/\*([^*]+)\*/g,'<b>$1</b>').replace(/_([^_]+)_/g,'<i>$1</i>')}</div><div class="ml-a"><button class="p" onclick="mlCopiar(1)">🔢 Copiar milhares</button></div><div class="ml-a"><button class="p" onclick="mlCopiar()">📋 Copiar mensagem</button><button class="p" onclick="mlWa()">📲 WhatsApp</button></div>`}
+function mlCopiar(so){const t=so?ML.nums:ML.out;try{navigator.clipboard.writeText(t).then(()=>toast(so?'Milhares copiadas':'Mensagem copiada'),()=>toast('Não consegui copiar'))}catch(e){toast('Não consegui copiar')}}
+function mlWa(){
+  let u='https://api.whatsapp.com/send?text='+encodeURIComponent(ML.out);
+  if(u.length>6000){mlCopiar();u='https://api.whatsapp.com/send';toast('Lista grande: copiei, é só colar no WhatsApp')}
+  const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove();
+}
 function vP(R){
   if(!D.length)return sugCard(R);
   const F=feats(D,R.t.s,R.t.d),sc=R.S.sc,t=topN(sc,10),mx=Math.max(...sc)||1;
@@ -1518,7 +1572,7 @@ function vP(R){
   if(n<60){v=`Poucos dados: o funil só é testado depois de ${MIN} sorteios e só dá para confiar com 100 ou mais testados. Hoje: ${n}.`}
   else if(pp<.01){v=`O funil acertou o 1º prêmio ${h} de ${n} vezes (acaso: ${e.toFixed(0)}). A chance de isso ser só sorte é ${fp(pp)}. Passa do que a sorte explica, mas siga acompanhando.`;c='up'}
   else{v=`O funil acertou o 1º prêmio ${h} de ${n} vezes (acaso: ${e.toFixed(0)}). A chance de ser só sorte é ${fp(pp)}: ainda sem vantagem comprovada sobre o acaso.`;c='dn'}
-  return `<div class="card"><h2 style="margin-bottom:6px">Ranking dos bichos</h2>${rows}</div><div class="v ${c}">${v}</div>${vH(R,1)}`;
+  return `${mlCard(R)}<div class="card"><h2 style="margin-bottom:6px">Ranking dos bichos</h2>${rows}</div><div class="v ${c}">${v}</div>${vH(R,1)}`;
 }
 function modSummaryText(nm,m,exp,pct,pp,up){
   if(!m.n)return 'Ainda não há sorteios suficientes para avaliar esta modalidade.';
