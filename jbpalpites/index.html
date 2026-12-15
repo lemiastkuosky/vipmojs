@@ -895,21 +895,21 @@ function lkAuto(){
 
 /* ---------- compartilhar ---------- */
 // Abre o WhatsApp por um link real (funciona no app instalado e no navegador). Se o aparelho bloquear, copia o texto.
+// lista (até 5 bichos) que o palpite congelado daquele sorteio indicava; null se não houver
+const frLista=x=>{const fr=FRZ[x.d+':'+x.s];if(!fr||!fr.x||!Array.isArray(fr.t))return null;return [fr.x,...fr.t.map(i=>i+1).filter(b=>b!==fr.x)].slice(0,5)};
+// atrasados que saíram hoje (quem já virou acerto aparece só no bloco de acertos)
 function alertaAtraso(){
   const td=today(),dia=D.filter(x=>x.d===td&&x.p&&x.p[0]).sort((a,b)=>a.s-b.s),novo=[],antes=[];
   dia.forEach((x,i)=>{
     const o=atrasados({t:{d:x.d,s:x.s}}).lista.find(o=>o.b===x.p[0]);if(!o)return;
-    const nome=`${AE[o.b-1]} *${N[o.b-1]}*`,dias=`${o.n} ${o.n===1?'dia':'dias'}`,h=slotTime(x.d,x.s);
-    if(i===dia.length-1)novo.push(`🆕 *ACABOU DE SAIR* (${h})`,`${nome}, depois de ${dias}`);
-    else antes.push(`${nome} às ${h}, depois de ${dias}`);
+    const l5=frLista(x);if(l5&&l5.includes(x.p[0]))return;
+    const lin=`${AE[o.b-1]} *${N[o.b-1]}* às ${slotTime(x.d,x.s)}, depois de ${o.n} ${o.n===1?'dia':'dias'}`;
+    if(i===dia.length-1)novo.push('🆕 *ACABOU DE SAIR*',lin);else antes.push(lin);
   });
   if(!novo.length&&!antes.length)return [];
-  const L=['🚨 *BICHO ATRASADO SAIU HOJE!* 🚨'];
-  if(novo.length)L.push('',...novo);
-  if(antes.length)L.push('','✅ *JÁ TINHA SAÍDO*',...antes);
-  return [L.join('\n')];
+  return [['🐢 *ATRASADOS QUE SAÍRAM HOJE*',...antes,...novo].join('\n')];
 }
-// bicho da data de hoje que saiu em 1º: avisa no topo (zera sozinho no dia seguinte)
+// bicho da data de hoje que saiu em 1º (zera sozinho no dia seguinte)
 function alertaData(){
   const td=today(),dia=D.filter(x=>x.d===td&&x.p&&x.p[0]).sort((a,b)=>a.s-b.s),novo=[],antes=[];
   dia.forEach((x,i)=>{
@@ -918,10 +918,7 @@ function alertaData(){
     if(i===dia.length-1)novo.push('🆕 *ACABOU DE SAIR*',lin);else antes.push(lin);
   });
   if(!novo.length&&!antes.length)return [];
-  const L=['📅 *BICHO DA DATA SAIU!* 📅'];
-  if(novo.length)L.push('',...novo);
-  if(antes.length)L.push('','✅ *JÁ TINHA SAÍDO*',...antes);
-  return [L.join('\n')];
+  return [['📅 *BICHO DA DATA SAIU!*',...antes,...novo].join('\n')];
 }
 // acertos de hoje: só o que bateu; zera sozinho no dia seguinte
 function alertaAcerto(){
@@ -929,7 +926,7 @@ function alertaAcerto(){
   dia.forEach((x,i)=>{
     const fr=FRZ[x.d+':'+x.s];if(!fr||!fr.x||!Array.isArray(fr.t))return;
     const lista=[fr.x,...fr.t.map(i=>i+1).filter(b=>b!==fr.x)].slice(0,5),b=x.p[0],h=slotTime(x.d,x.s),bat=[];
-    if(lista.includes(b))bat.push(`${AE[b-1]} *${N[b-1].toUpperCase()}* no 1º prêmio${b===fr.x?' (palpite principal 🔥)':''}`);
+    if(lista.includes(b)){const at=atrasados({t:{d:x.d,s:x.s}}).lista.find(o=>o.b===b);bat.push(`${AE[b-1]} *${N[b-1].toUpperCase()}* no 1º prêmio${b===fr.x?' (palpite principal 🔥)':''}${at?` 🐢 (atrasado, depois de ${at.n} ${at.n===1?'dia':'dias'})`:''}`)}
     try{if(fr.n){const ev=evalMod(fr.n,x),S=fr.n;
       if(ev[4]&&ev[4].ok)bat.push(`🏆 *Milhar ${pd(S.mil,4)}*`);
       if(ev[3]&&ev[3].ok)bat.push(`💯 *Centena ${pd(S.cent,3)}*`);
@@ -948,7 +945,9 @@ function alertaAcerto(){
   return [L.join('\n')];
 }
 const paraAmanha=()=>{try{return LR.t.s===1}catch(e){return false}};   // próximo palpite é o das 07:20
-const avisosTopo=()=>paraAmanha()?[]:[...alertaData(),...alertaAcerto(),...alertaAtraso(),...alertaUnidade()];
+const SEP='━━━━━━━━━━━━━━';
+const comAvisos=(al,t)=>al.length?al.join('\n\n')+'\n\n'+SEP+'\n\n'+t:t;
+const avisosTopo=()=>paraAmanha()?[]:[...alertaAcerto(),...alertaData(),...alertaAtraso(),...alertaUnidade()];
 function abrirWa(t){
   let u='https://api.whatsapp.com/send?text='+encodeURIComponent(t);
   if(u.length>6000){u='https://api.whatsapp.com/send';toast('Texto grande: copiei, é só colar no WhatsApp')}
@@ -980,7 +979,7 @@ function previa(t,enviar,img){
   document.body.appendChild(o);
 }
 function wa(t){
-  const al=avisosTopo();if(al.length)t=al.join('\n\n')+'\n\n'+t;
+  t=comAvisos(avisosTopo(),t);
   previa(t,()=>abrirWa(t));
 }
 const wl=t=>slotTime(t.d,t.s)+(t.d!==today()?' · '+t.d.slice(5).split('-').reverse().join('/'):'');
@@ -1641,8 +1640,8 @@ async function shareResult(d,s,btn){
     let txt='';
     try{const t=LR&&LR.t;if(t&&!has(t.d,t.s)&&(t.d>x.d||(t.d===x.d&&t.s>x.s)))txt=sugText(LR)}catch(e){txt=''}
     // um toque só: imagem do resultado com o texto na legenda (sem palpite, a legenda leva só o aviso de atrasado)
-    const al=d===today()?avisosTopo().join('\n\n'):'';
-    const legenda=txt?(al?al+'\n\n':'')+txt:al;
+    const alL=d===today()?avisosTopo():[];
+    const legenda=txt?comAvisos(alL,txt):alL.join('\n\n');
     const cv=drawResult(x,hitNames(x,LR)),blob=await new Promise(r=>cv.toBlob(r,'image/png'));
     const nome=`look-goias-${d}-${rcHora(d,s)}.png`,file=blob&&new File([blob],nome,{type:'image/png'});
     previa(legenda,async()=>{
