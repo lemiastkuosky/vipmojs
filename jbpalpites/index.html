@@ -909,6 +909,20 @@ function alertaAtraso(){
   if(antes.length)L.push('','✅ *JÁ TINHA SAÍDO*',...antes);
   return [L.join('\n')];
 }
+// bicho da data de hoje que saiu em 1º: avisa no topo (zera sozinho no dia seguinte)
+function alertaData(){
+  const td=today(),dia=D.filter(x=>x.d===td&&x.p&&x.p[0]).sort((a,b)=>a.s-b.s),novo=[],antes=[];
+  dia.forEach((x,i)=>{
+    const b=x.p[0];if(!dtB(x.d).includes(b))return;
+    const lin=`${AE[b-1]} *${N[b-1].toUpperCase()}* às ${slotTime(x.d,x.s)}`;
+    if(i===dia.length-1)novo.push('🆕 *ACABOU DE SAIR*',lin);else antes.push(lin);
+  });
+  if(!novo.length&&!antes.length)return [];
+  const L=['📅 *BICHO DA DATA SAIU!* 📅'];
+  if(novo.length)L.push('',...novo);
+  if(antes.length)L.push('','✅ *JÁ TINHA SAÍDO*',...antes);
+  return [L.join('\n')];
+}
 // acertos de hoje: só o que bateu; zera sozinho no dia seguinte
 function alertaAcerto(){
   const td=today(),dia=D.filter(x=>x.d===td&&x.p&&x.p[0]).sort((a,b)=>a.s-b.s),novo=[],antes=[];
@@ -934,7 +948,7 @@ function alertaAcerto(){
   return [L.join('\n')];
 }
 const paraAmanha=()=>{try{return LR.t.s===1}catch(e){return false}};   // próximo palpite é o das 07:20
-const avisosTopo=()=>paraAmanha()?[]:[...alertaAcerto(),...alertaAtraso(),...alertaUnidade()];
+const avisosTopo=()=>paraAmanha()?[]:[...alertaData(),...alertaAcerto(),...alertaAtraso(),...alertaUnidade()];
 function abrirWa(t){
   let u='https://api.whatsapp.com/send?text='+encodeURIComponent(t);
   if(u.length>6000){u='https://api.whatsapp.com/send';toast('Texto grande: copiei, é só colar no WhatsApp')}
