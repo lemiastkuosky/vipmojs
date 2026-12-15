@@ -1213,12 +1213,12 @@ function resTexto(){
   return [`🐾 *RESULTADOS · Look Goiás* 🐾`,``,`📅 *1º PRÊMIO · ${dia}*`,``,...r.out,``,`🍀 _${f}_`,``,`_🕒 Atualizado em ${agora()}_`].join('\n');
 }
 function shRes(){const t=resTexto();previa(t,()=>abrirWa(t))}
-function resCard(){
+function resTk(){
   if(!D.length)return '';
   const r=resDia();
-  return `<section class="card"><div class="sectionhead"><h2>Resultados do dia</h2><span class="pillnote">${r.n} de 8</span></div>
+  return `<div class="tk-cut"></div><div class="tk-h">🏁 Resultados do dia <small>${r.n} de 8</small></div>
   <div class="sub" style="margin:4px 0 8px">1º prêmio de hoje, com ✅ ou 🎯 quando o palpite do Le bateu e a próxima extração como aguardando.</div>
-  <button class="tk-wa" style="margin-top:12px" onclick="shRes()">Compartilhar no WhatsApp</button></section>`;
+  <button class="tk-wa" style="margin-top:12px" onclick="shRes()">Compartilhar no WhatsApp</button>`;
 }
 
 /* ---------- telas ---------- */
@@ -1512,6 +1512,7 @@ function sugCard(R){
   return `<section class="ticket"><div class="tk-top"><span class="tk-tag">Palpite do Le</span><span class="tk-when">para ${wl(R.t)} · ${falta(R.t)}</span></div>
   ${igual?`<div class="dual" style="grid-template-columns:1fr">${col('AB',R.S)}</div>`:`<div class="dual">${col('A',R.S)}${col('B',R.SB)}</div>`}
   <button class="tk-wa" style="margin-top:12px" onclick="shS()">Compartilhar no WhatsApp</button>
+  ${resTk()}
   <div class="tk-cut"></div>
   <div class="tk-h">📅 Data do dia <small>dia ${pad(+R.t.d.slice(8))}</small></div>
   <div class="tk-tiles ${db.length>3?'two':''}">${db.map((b,i)=>tile(DTL[i],pad(dn[i]),an(b),'dt')).join('')}</div>
@@ -1671,7 +1672,7 @@ function vH(R,det){
   </details>`;
 }
 function vC(R){
-  return `${sugCard(R)}${resCard()}${cincoCard(R)}`;
+  return `${sugCard(R)}${cincoCard(R)}`;
 }
 function vL(R){
   const d=fd,td=today(),ex=has(d,fs);
@@ -2302,6 +2303,7 @@ let TEMA='amarelo';try{const v=localStorage.getItem('tema');if(TEMAS[v])TEMA=v}c
 document.documentElement.dataset.tema=TEMA;
 function setTema(t){TEMA=t;document.documentElement.dataset.tema=t;try{localStorage.setItem('tema',t)}catch(e){}const y=scrollY;render();scrollTo(0,y)}
 const temaCard=()=>`<div class="card"><h2>Tema</h2><div class="sub" style="margin-top:4px">Cor dos botões no fundo cinza escuro.</div><div class="hf">${Object.entries(TEMAS).map(([k,n])=>`<button class="${TEMA===k?'on':''}" onclick="setTema('${k}')">${n}</button>`).join('')}</div></div>`;
+const atlCard=()=>`<div class="card"><h2>Botão flutuante</h2><div class="sub" style="margin-top:4px">Atalho “📲 Enviar” que fica na tela para compartilhar o último resultado de hoje.</div><div class="hf"><button class="${ATLON?'on':''}" onclick="setAtl(true)">Ligado</button><button class="${ATLON?'':'on'}" onclick="setAtl(false)">Desligado</button></div></div>`;
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===T));
   const gr=$('#gr');if(gr)gr.classList.toggle('on',T==='d');
@@ -2309,15 +2311,17 @@ function render(){
   s.textContent=late?'⚠ Falta o backup de hoje (toque na engrenagem ⚙️)':FRASES[fr];
   s.className='sub'+(late?' warn':'');
   LR=run();freeze(LR);ppSync(LR);
-  $('#v').innerHTML=T==='h'?vH(LR):T==='c'?vC(LR):T==='l'?vL(LR):T==='p'?vP(LR):T==='a'?vN(LR):T==='b'?vB():temaCard()+vD();
+  $('#v').innerHTML=T==='h'?vH(LR):T==='c'?vC(LR):T==='l'?vL(LR):T==='p'?vP(LR):T==='a'?vN(LR):T==='b'?vB():temaCard()+atlCard()+vD();
 }
 // atalho: compartilha o último resultado de hoje, com a mesma função do botão do card
+let ATLON=LSG('atlon')!=='0';   // ligado por padrão; liga/desliga em Dados (⚙️)
+function setAtl(v){ATLON=v;LSS('atlon',v?'1':'0');const y=scrollY;render();atalho();scrollTo(0,y)}
 let ATLX=false;   // fechado no ✕: volta ao recarregar a página
 function fecharAtalho(){ATLX=true;$('#atl').hidden=true;$('#atlx').hidden=true}
 function atalho(){
   const b=$('#atl');if(b.disabled)return;
   const x=D.filter(y=>y.d===today()).sort((a,b)=>b.s-a.s)[0];
-  b.hidden=$('#atlx').hidden=!x||ATLX;if(b.hidden)return;
+  b.hidden=$('#atlx').hidden=!x||ATLX||!ATLON;if(b.hidden)return;
   const k=x.d+'|'+x.s;let visto='';try{visto=localStorage.getItem('atlv')||''}catch(e){}
   b.dataset.d=x.d;b.dataset.s=x.s;
   b.textContent=`📲 Enviar ${rcHora(x.d,x.s)}`;
