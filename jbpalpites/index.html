@@ -438,6 +438,29 @@ const toC500=cent=>500+(cent%100);                                 // centena do
 const dtB=d=>{const n=+d.slice(8),r=(n%10)*10+Math.floor(n/10);const L=[bo(n),(n-1)%25+1,bo(r)];if(r>=1&&r<=25&&r!==n)L.push(r);return L};   // dezena, grupo, dezena invertida e (só se o invertido for 1 a 25 e diferente do dia) grupo invertido
 const dtN=d=>{const n=+d.slice(8);const r=(n%10)*10+Math.floor(n/10);const L=[n%100,(n-1)%25+1,r];if(r>=1&&r<=25&&r!==n)L.push(r);return L};   // números mostrados: dezena, grupo, invertida
 const DTL=['Dezena','Grupo','Invertida','Grupo inv.'];
+/* ---------- puxadas (tabela VIP I.A) ---------- */
+// O app testa sozinho cada bicho: só mostra a puxada de um bicho se, no histórico, o que saiu depois dele
+// esteve nesses 4 bichos bem mais do que a sorte explica (corrigido para os 25 testes). Se depois de hoje
+// ela deixar de funcionar (30+ casos novos sem passar do acaso), some sozinha.
+const PUX={1:[2,8,11,17],2:[5,14,20,23],3:[8,11,15,25],4:[5,7,12,22],5:[4,6,10,19],6:[5,7,18,24],7:[4,6,8,16],8:[1,3,12,21],9:[12,15,17,22],10:[5,11,13,18],11:[2,3,10,17],12:[2,4,8,9],13:[1,10,19,20],14:[2,5,16,23],15:[3,9,21,25],16:[7,14,22,24],17:[1,9,11,18],18:[6,10,17,21],19:[5,13,20,24],20:[2,13,19,23],21:[3,8,15,18],22:[4,9,16,25],23:[2,4,14,20],24:[6,16,19,25],25:[3,15,21,22]};
+const PUX_INI='2026-12-16';   // contagem "só do que veio depois": a prova de verdade
+let PUXC=null,PUXK='';
+function puxStats(){
+  const L=D[D.length-1],k=D.length+':'+(L?L.d+L.s:'');
+  if(PUXC&&PUXK===k)return PUXC;
+  const S={},p=.16;
+  for(let a=1;a<=25;a++)S[a]={n:0,h:0,nf:0,hf:0};
+  for(let i=1;i<D.length;i++){
+    const a=D[i-1].p&&D[i-1].p[0],t=S[a];if(!t||!D[i].p)continue;
+    const ok=PUX[a].includes(D[i].p[0]);t.n++;if(ok)t.h++;
+    if(D[i].d>=PUX_INI){t.nf++;if(ok)t.hf++}
+  }
+  for(let a=1;a<=25;a++){const t=S[a];
+    t.z=t.n?(t.h-p*t.n)/Math.sqrt(t.n*p*(1-p)):0;
+    t.ativo=t.n>=100&&t.z>=2.88&&!(t.nf>=30&&t.hf/t.nf<=p)}
+  PUXK=k;return PUXC=S;
+}
+const puxAtiva=a=>{try{const t=puxStats()[a];return t&&t.ativo?PUX[a]:null}catch(e){return null}};
 
 /* ---------- significância ---------- */
 // Probabilidade de acertar h ou mais vezes só por sorte (Poisson, serve também para eventos raros).
@@ -924,16 +947,20 @@ function alertaData(){
 function alertaAcerto(){
   const td=today(),dia=D.filter(x=>x.d===td&&x.p&&x.p[0]).sort((a,b)=>a.s-b.s),novo=[],antes=[];
   dia.forEach((x,i)=>{
-    const fr=FRZ[x.d+':'+x.s];if(!fr||!fr.x||!Array.isArray(fr.t))return;
-    const lista=[fr.x,...fr.t.map(i=>i+1).filter(b=>b!==fr.x)].slice(0,5),b=x.p[0],h=slotTime(x.d,x.s),bat=[];
-    if(lista.includes(b)){const at=atrasados({t:{d:x.d,s:x.s}}).lista.find(o=>o.b===b);bat.push(`${AE[b-1]} *${N[b-1].toUpperCase()}* no 1º prêmio${b===fr.x?' (palpite principal 🔥)':''}${at?` 🐢 (atrasado, depois de ${at.n} ${at.n===1?'dia':'dias'})`:''}`)}
-    try{if(fr.n){const ev=evalMod(fr.n,x),S=fr.n;
+    const fr=FRZ[x.d+':'+x.s],okF=!!(fr&&fr.x&&Array.isArray(fr.t));
+    const lista=okF?[fr.x,...fr.t.map(i=>i+1).filter(b=>b!==fr.x)].slice(0,5):[],b=x.p[0],h=slotTime(x.d,x.s),bat=[];let bh=false;
+    if(lista.includes(b)){bh=true;const at=atrasados({t:{d:x.d,s:x.s}}).lista.find(o=>o.b===b);bat.push(`${AE[b-1]} *${N[b-1].toUpperCase()}* no 1º prêmio${b===fr.x?' (palpite principal 🔥)':''}${at?` 🐢 (atrasado, depois de ${at.n} ${at.n===1?'dia':'dias'})`:''}`)}
+    try{if(okF&&fr.n){const ev=evalMod(fr.n,x),S=fr.n;
       if(ev[4]&&ev[4].ok)bat.push(`🏆 *Milhar ${pd(S.mil,4)}*`);
       if(ev[3]&&ev[3].ok)bat.push(`💯 *Centena ${pd(S.cent,3)}*`);
       if(ev[2]&&ev[2].ok)bat.push(`🔟 *Dezena ${pad(S.dX)}*`);
       if(ev[5]&&ev[5].ok)bat.push(`🎲 Terno de grupo ${S.g.map(pad).join(' / ')} (1º ao 5º)`);
       if(ev[6]&&ev[6].ok)bat.push(`🎰 Terno de dezena ${S.dg.map(pad).join(' / ')} (1º ao 5º)`);
     }}catch(e){}
+    {const ix=D.indexOf(x),pv0=ix>0?D[ix-1]:null,a0=pv0&&pv0.p&&pv0.p[0],pxa=a0?puxAtiva(a0):null;
+      if(pxa&&pxa.includes(b)){
+        if(bh)bat[0]+=` 🔗 (puxada do ${N[a0-1]})`;
+        else bat.unshift(`${AE[b-1]} *${N[b-1].toUpperCase()}* no 1º prêmio 🔗 (puxada do ${N[a0-1]})`)}}
     if(!bat.length)return;
     if(i===dia.length-1)novo.push(`🆕 *ACABOU DE ACERTAR* (${h})`,...bat);
     else{const b2=bat.map(t=>t.replace(' no 1º prêmio',''));antes.push(`⏰ ${h} · ${b2[0]}`,...b2.slice(1))}
@@ -1089,11 +1116,13 @@ function sugText(R){
   const S=R.S,ok=S.dX!=null;
   const lista=[a,...S.top5.filter(i=>i!==a)].slice(0,5);   // só o palpite A: o bicho dele + os outros do funil
   const at=atrasados(R),u=at.ult;
+  const lpx=D.length&&D[D.length-1].p?D[D.length-1].p[0]:0,pxl=lpx?puxAtiva(lpx):null,px=pxl?{a:lpx,l:pxl}:null;
   return[
     `🐾 *PALPITE DO LE* · Look Goiás`,``,
     `⏰ Para o sorteio das *${slotTime(R.t.d,R.t.s)}* (${fmtd(R.t.d)})`,``,
     R.t.d===today()?`📅 *BICHOS DA DATA DE HOJE*`:`📅 *BICHOS DO DIA ${fmtd(R.t.d)}*`,
     [...new Set(dtB(R.t.d))].map(b=>`${AE[b-1]} ${N[b-1]}`).join(' · '),``,
+    ...(px?[`🔗 *Puxada do ${N[px.a-1]} p/ a próxima:* ${px.l.map(b=>N[b-1]).join(' · ')}`,``]:[]),
         ...unidBloco(R.t),
     `🐢 *BICHOS ATRASADOS* 🐢`,
     ...at.lista.map(o=>`${AE[o.b-1]} ${N[o.b-1]} · *${o.n} ${o.n===1?'dia':'dias'}*${dtB(R.t.d).includes(o.b)?' 🎯':''}`),``,
@@ -1682,7 +1711,7 @@ function vH(R,det){
   const F=feats(D,R.t.s,R.t.d),S=R.S,why=FN.map((name,i)=>({name,weight:R.W[i],value:F[i][S.X-1],score:R.W[i]*F[i][S.X-1]})).sort((a,b)=>b.score-a.score);
   const reasons=why.map(x=>`<div class="reason"><div><b>${x.name}</b><div class="bar"><i style="width:${Math.max(2,x.weight*100)}%"></i></div></div><small class="num mu">peso ${(x.weight*100).toFixed(0)}%</small></div>`).join('');
   const top=cells.slice(0,3).map(x=>`${pad(x.b)} ${x.name}`).join(' · ');
-  const home=`${todayCard()}${lastCard(R)}
+  const home=`${desvioCard()}${todayCard()}${lastCard(R)}
   <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º · acaso 20,0%</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>`;
   if(!det)return home;
   return `<details class="more" ${OP.h?'open':''} ontoggle="OP.h=this.open"><summary>Ver análises detalhadas</summary>
