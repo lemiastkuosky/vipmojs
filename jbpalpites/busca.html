@@ -428,6 +428,7 @@ main .ticket .tk-tag{font-size:19px;text-transform:uppercase;color:var(--gd)}
   <div id="bq-res"></div>
 </section>
 <section class="ticket pp" id="sec-p" hidden></section>
+<section class="ticket" id="sec-a" hidden></section>
 <section class="ticket" id="sec-s">
   <div class="tk-top"><span class="tk-tag">Sonhos</span><span class="tk-when">25 bichos</span></div>
   <div class="tk-h">💭 Sonhou com o quê? <small>digite uma palavra</small></div>
@@ -446,8 +447,8 @@ main .ticket .tk-tag{font-size:19px;text-transform:uppercase;color:var(--gd)}
   <span class="ft-ver" id="ver"></span>
 </footer>
 <script>
-const VERSAO='2.5.1';   // troque a cada atualização da página
-const VDATA='11/12/2026';
+const VERSAO='2.6.0';   // troque a cada atualização da página
+const VDATA='15/12/2026';
 const WK='https://patient-sun-0112.le-miastkuosky.workers.dev';
 const SYNC=WK+'/?sync=1',LOGU=WK+'/?log=1';
 const ST=["07:20","09:20","11:20","14:20","16:20","18:20","21:20","23:20"];
@@ -538,6 +539,30 @@ function ppUpd(){
   <div class="tk-notes" style="margin-top:10px"><p>🎲 Sugestão feita com a estatística dos sorteios passados, só para diversão. Não é garantia e não aumenta a chance de ganhar. Conteúdo para maiores de 18 anos.</p></div>`;
   el.hidden=false;
 }
+/* ---- atrasados do 1º prêmio: mesma conta do app, calculada com os sorteios já carregados ---- */
+function atrUpd(){
+  const el=$('#sec-a'),com=D.filter(x=>x.m&&x.m.length);
+  if(com.length<30){el.hidden=true;el.innerHTML='';return}
+  // próximo sorteio: hoje; se o último lançado for o 8º de hoje, o dia seguinte
+  const iso=t=>t.getFullYear()+'-'+pd(t.getMonth()+1,2)+'-'+pd(t.getDate(),2),ult=D[D.length-1],agora=new Date();
+  let dia=iso(agora);
+  if(ult.d>dia)dia=ult.d;
+  if(ult.d===dia&&ult.s===8){const t=new Date(dia+'T12:00:00');t.setDate(t.getDate()+1);dia=iso(t)}
+  const uz=Array(100).fill(-1),uu=Array(10).fill(-1);
+  com.forEach((x,i)=>{const z=x.m[0]%100;uz[z]=i;uu[z%10]=i});
+  const k=uu.reduce((a,v,i)=>v<uu[a]?i:a,0),n=com.length-1-uu[k];
+  const dz=Array.from({length:10},(_,i)=>i*10+k).sort((a,b)=>uz[a]-uz[b]||a-b).slice(0,3);
+  const last={};D.forEach(x=>{if(x.p[0])last[x.p[0]]=x});
+  const nd=+dia.slice(8),inv=(nd%10)*10+Math.floor(nd/10),doDia=[grpOf(nd),(nd-1)%25+1,grpOf(inv),(inv-1)%25+1];
+  const lista=Object.keys(last).map(b=>({b:+b,x:last[b],n:Math.round((Date.parse(dia+'T12:00:00')-Date.parse(last[b].d+'T12:00:00'))/864e5)}))
+    .filter(o=>o.n>0).sort((a,b)=>b.n-a.n||(a.x.d<b.x.d?-1:a.x.d>b.x.d?1:a.x.s-b.x.s)).slice(0,5);
+  el.innerHTML=`<div class="tk-top"><span class="tk-tag">Atrasados</span><span class="tk-when">1º prêmio</span></div>
+  <div class="tk-h">🔥 Unidade atrasada: ${k}️⃣ <small>${n} ${n===1?'sorteio':'sorteios'} sem sair</small></div>
+  <div class="dzs">${dz.map(v=>`<button class="dz" onclick="irNum('${pd(v,2)}')">${BICHOS[grpOf(v)-1][0]} ${pd(v,2)}</button>`).join('')}</div>
+  ${lista.length?`<div class="tk-h" style="margin:14px 0 2px">🐢 Bichos atrasados</div>${lista.map(o=>`<div class="hc-l"><span>${BICHOS[o.b-1][0]} ${BICHOS[o.b-1][1]}${doDia.includes(o.b)?' 🎯':''}</span><b>${o.n} ${o.n===1?'dia':'dias'}</b></div>`).join('')}`:''}
+  <div class="tk-notes" style="margin-top:10px"><p>${lista.some(o=>doDia.includes(o.b))?'🎯 também é bicho do dia. ':''}Atraso não aumenta a chance de sair: o sorteio não tem memória.</p></div>`;
+  el.hidden=false;
+}
 function upd(){
   foot();
   if(typeof updS==='function'&&!$('#sec-s').hidden)updS();
@@ -546,6 +571,7 @@ function upd(){
   $('#erro').hidden=!(FALHOU&&!D.length);
   curioUpd();
   ppUpd();
+  atrUpd();
 }
 /* ---- registro das buscas (fica no Worker/KV) ---- */
 let VID=null;try{VID=localStorage.getItem('vid');if(!VID){VID=Math.random().toString(36).slice(2,8);localStorage.setItem('vid',VID)}}catch(e){VID=VID||'anon'}

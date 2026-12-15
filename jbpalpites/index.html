@@ -42,6 +42,12 @@ h2{font-size:16px;font-weight:700;margin:0;letter-spacing:-.01em}
 
 /* blocos, botões, campos */
 .card{background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:14px;margin:12px 0}
+#prv{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center}
+.prv-box{width:100%;max-width:560px;max-height:90vh;max-height:90dvh;display:flex;flex-direction:column;gap:10px;background:var(--s1);border:1px solid var(--ln);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.prv-sc{overflow:auto;background:var(--s2);border-radius:12px;padding:12px}
+.prv-sc img{display:block;max-width:100%;margin:0 auto 10px}
+.prv-sc pre{margin:0;white-space:pre-wrap;word-wrap:break-word;font:inherit}
+.prv-a{display:flex;gap:8px}.prv-a button{flex:1}
 .row{display:flex;gap:8px;margin:8px 0}
 .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .pillnote{display:inline-block;padding:4px 10px;border-radius:20px;background:var(--s2);color:var(--mu);font-size:12px;white-space:nowrap}
@@ -354,7 +360,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.25.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.26.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -897,16 +903,39 @@ function alertaAcerto(){
 }
 const paraAmanha=()=>{try{return LR.t.s===1}catch(e){return false}};   // próximo palpite é o das 07:20
 const avisosTopo=()=>paraAmanha()?[]:[...alertaAcerto(),...alertaAtraso(),...alertaUnidade()];
-function wa(t){
-  const al=avisosTopo();if(al.length)t=al.join('\n\n')+'\n\n'+t;
-  const u='https://api.whatsapp.com/send?text='+encodeURIComponent(t);
+function abrirWa(t){
+  let u='https://api.whatsapp.com/send?text='+encodeURIComponent(t);
+  if(u.length>6000){u='https://api.whatsapp.com/send';toast('Texto grande: copiei, é só colar no WhatsApp')}
+  try{if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}
   try{
     const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';
     document.body.appendChild(a);a.click();a.remove();
   }catch(e){
     try{location.href=u}catch(e2){}
   }
-  try{if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}
+}
+function copiarTxt(t){try{navigator.clipboard.writeText(t).then(()=>toast('Mensagem copiada'),()=>toast('Não consegui copiar'))}catch(e){toast('Não consegui copiar')}}
+// prévia antes de compartilhar: mostra o texto (e a imagem, se houver) com Enviar, Copiar e Fechar
+function previa(t,enviar,img){
+  const old=document.getElementById('prv');if(old)old.fechar();
+  const o=document.createElement('div');o.id='prv';
+  o.innerHTML='<div class="prv-box" role="dialog" aria-modal="true" aria-label="Prévia da mensagem"><h2>Prévia da mensagem</h2><div class="prv-sc"></div><div class="prv-a"><button class="p" data-a="enviar">📲 Enviar</button><button data-a="copiar">📋 Copiar</button><button data-a="fechar">Fechar</button></div></div>';
+  const sc=o.querySelector('.prv-sc');let url='';
+  if(img){url=URL.createObjectURL(img);const m=document.createElement('img');m.src=url;m.alt='Imagem do resultado';sc.appendChild(m)}
+  if(t){const p=document.createElement('pre');p.textContent=t;sc.appendChild(p)}
+  o.querySelector('[data-a=copiar]').hidden=!t;
+  o.fechar=()=>{if(url)URL.revokeObjectURL(url);o.remove()};
+  o.onclick=e=>{
+    const a=e.target===o?'fechar':e.target.dataset.a;
+    if(a==='copiar')copiarTxt(t);
+    else if(a==='fechar')o.fechar();
+    else if(a==='enviar'){o.fechar();enviar()}
+  };
+  document.body.appendChild(o);
+}
+function wa(t){
+  const al=avisosTopo();if(al.length)t=al.join('\n\n')+'\n\n'+t;
+  previa(t,()=>abrirWa(t));
 }
 const wl=t=>slotTime(t.d,t.s)+(t.d!==today()?' · '+t.d.slice(5).split('-').reverse().join('/'):'');
 const EM=["🐾","🐾","🔟","💯","🎯","🎲","🎰","💯","🎯","5️⃣","5️⃣","🐾"];
@@ -998,8 +1027,8 @@ const comUnid=()=>D.filter(x=>x.m).sort((a,b)=>a.d===b.d?a.s-b.s:a.d<b.d?-1:1);
 function unidBloco(t){
   const l=comUnid().filter(x=>x.d<t.d||(x.d===t.d&&x.s<t.s));if(l.length<30)return [];
   const q=unidAtrasada(l),bi=v=>Math.floor(((v||100)-1)/4);
-  return[`🔥 *UNIDADE ATRASADA: ${digE(q.k)}* 🔥`,`⏳ *${q.n} ${q.n===1?'SORTEIO':'SORTEIOS'}* sem sair no 1º prêmio`,``,
-    ...q.dz.map(v=>`👉 *${pad(v)}* ${AE[bi(v)]} ${N[bi(v)]}`),``];
+  return[`🔥 *UNIDADE ATRASADA: ${digE(q.k)}* 🔥`,`_${q.n} ${q.n===1?'sorteio':'sorteios'} sem sair no 1º prêmio_`,
+    q.dz.map(v=>`${AE[bi(v)]} *${pad(v)}*`).join(' · '),``];
 }
 // aviso do dia: a unidade que estava em destaque saiu (some no dia seguinte)
 function alertaUnidade(){
@@ -1020,12 +1049,11 @@ function sugText(R){
     `⏰ Para o sorteio das *${slotTime(R.t.d,R.t.s)}* (${fmtd(R.t.d)})`,``,
     R.t.d===today()?`📅 *BICHOS DA DATA DE HOJE*`:`📅 *BICHOS DO DIA ${fmtd(R.t.d)}*`,
     [...new Set(dtB(R.t.d))].map(b=>`${AE[b-1]} ${N[b-1]}`).join(' · '),``,
-    `🚨 *ATRASADOS* 🚨`,``,
-    ...unidBloco(R.t),
-    `🐾 *Bichos atrasados*`,
-    ...at.lista.map(o=>`${AE[o.b-1]} ${N[o.b-1]}: ${o.n} ${o.n===1?'dia':'dias'}`),``,
+        ...unidBloco(R.t),
+    `🐢 *BICHOS ATRASADOS* 🐢`,
+    ...at.lista.map(o=>`${AE[o.b-1]} ${N[o.b-1]} · *${o.n} ${o.n===1?'dia':'dias'}*${dtB(R.t.d).includes(o.b)?' 🎯':''}`),``,
     `🎯 *PALPITE DO LE PARA O 1º PRÊMIO*`,``,
-    ...lista.map((i,n)=>`${n+1}. ${AE[i]} ${N[i]}`),``,
+    lista.map(i=>`${AE[i]} ${N[i]}`).join(' · '),``,
     `⭐ *PALPITE PRINCIPAL* ⭐`,``,
     `${AE[S.X-1]} *${N[S.X-1].toUpperCase()}* ${AE[S.X-1]}`,
     `🔟 Dezena: *${ok?pad(S.dX):d}*`,`💯 Centena: *${ok?pd(S.cent,3):d}*`,`🏆 Milhar: *${ok?pd(S.mil,4):d}*`,
@@ -1523,16 +1551,18 @@ async function shareResult(d,s,btn){
     const legenda=txt?(al?al+'\n\n':'')+txt:al;
     const cv=drawResult(x,hitNames(x,LR)),blob=await new Promise(r=>cv.toBlob(r,'image/png'));
     const nome=`look-goias-${d}-${rcHora(d,s)}.png`,file=blob&&new File([blob],nome,{type:'image/png'});
-    let motivo='sem suporte';
-    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share(legenda?{files:[file],text:legenda}:{files:[file]});done();return}
-      catch(e){if(e&&e.name==='AbortError'){done();return}motivo=e.name}
-    }
-    // sem compartilhamento de arquivo (computador ou navegador antigo): salva a imagem e abre o WhatsApp com as dicas
-    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(u),4000);
-    toast(`(${motivo}) Imagem salva. Anexe no WhatsApp.`);
-    if(txt)wa(txt);
+    previa(legenda,async()=>{
+      let motivo='sem suporte';
+      if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+        try{await navigator.share(legenda?{files:[file],text:legenda}:{files:[file]});return}
+        catch(e){if(e&&e.name==='AbortError')return;motivo=e.name}
+      }
+      // sem compartilhamento de arquivo (computador ou navegador antigo): salva a imagem e abre o WhatsApp com as dicas
+      const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(u),4000);
+      toast(`(${motivo}) Imagem salva. Anexe no WhatsApp.`);
+      if(txt)abrirWa(legenda);
+    },blob);
   }catch(e){toast('Não consegui gerar a imagem.')}
   done();
 }
@@ -1762,11 +1792,7 @@ function mlOut(){
   <div class="mu ml-ft">Escolhidas entre as que menos saíram${ex}, espalhadas e sem repetir os últimos 2 dias. Gerado em ${agoraT(r.t)}.</div></div>`;
 }
 function mlCopiar(so,t0){const t=t0!=null?t0:(so?ML.nums:ML.out);try{navigator.clipboard.writeText(t).then(()=>toast(so?'Milhares copiadas':'Mensagem copiada'),()=>toast('Não consegui copiar'))}catch(e){toast('Não consegui copiar')}}
-function mlWa(){
-  let u='https://api.whatsapp.com/send?text='+encodeURIComponent(ML.out);
-  if(u.length>6000){mlCopiar();u='https://api.whatsapp.com/send';toast('Lista grande: copiei, é só colar no WhatsApp')}
-  const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove();
-}
+function mlWa(){const t=ML.out;previa(t,()=>abrirWa(t))}
 function vP(R){
   if(!D.length)return sugCard(R);
   const F=feats(D,R.t.s,R.t.d),sc=R.S.sc,t=topN(sc,10),mx=Math.max(...sc)||1;
