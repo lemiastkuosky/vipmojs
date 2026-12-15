@@ -351,7 +351,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.19.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.20.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -481,6 +481,9 @@ function aleat(sd){
 }
 const packS=S=>({top5:S.top5,X:S.X,g:S.g,b5:S.b5,dX:S.dX,dg:S.dg,cent:S.cent,mil:S.mil,c500:S.c500});
 const PENB=.6;   // palpite B: peso que sobra para um bicho que já saiu em 1º hoje (1 = igual ao A)
+// A partir do sorteio NOREP a centena e o milhar não repetem os já mostrados (a dezena pode repetir).
+const NOREP='2026-12-14:8';
+const pickD=(cnt,usados)=>{const ban=new Set(usados.slice(-9)),o=[0,1,2,3,4,5,6,7,8,9].sort((a,b)=>cnt[b]-cnt[a]||a-b);return o.find(d=>!ban.has(d))??o[0]};
 function suggest(F,W,W5,C,ex,pen,vr){
   const sc=comb(F,W),sc5=comb(F,W5);
   if(EVITA&&ex){sc[ex-1]=-1;sc5[ex-1]=-1}   // ex = bicho do 1º prêmio do sorteio anterior
@@ -490,7 +493,8 @@ function suggest(F,W,W5,C,ex,pen,vr){
   const S={sc,sc5,top5:topN(sc,K),X,g,b5:g.find(b=>b!==X),dX:null,dg:null,c500:null};
   if(C.nm){
     const pk=b=>{const c=dzs(b);return c.reduce((a,v)=>C.dz[v]>C.dz[a]?v:a,c[0])};
-    S.dX=pk(X);S.dg=g.map(pk);S.cent=am(C.hd)*100+S.dX;S.mil=am(C.th)*1000+S.cent;S.c500=toC500(S.cent);
+    S.dX=pk(X);S.dg=g.map(pk);const u=vr&&vr.usa,nr=u&&vr.seed>=NOREP;
+    S.cent=(nr?pickD(C.hd,u.h[S.dX]||[]):am(C.hd))*100+S.dX;S.mil=(nr?pickD(C.th,u.t[S.cent]||[]):am(C.th))*1000+S.cent;S.c500=toC500(S.cent);
   }
   return S;
 }
@@ -549,12 +553,14 @@ function run(){
   const M=MOD.map(()=>({n:0,h:0,e:0,hits:[]})),log=[],C=newC();
   const dt={n:0,h:0,e:0,hd:[0,0,0,0],hits:[]};   // teste isolado do critério "Data do dia" no bicho do 1º prêmio
   let W=FN.map(()=>1/FN.length),W5=W,tdD='',tdL=[];
+  const usa={h:{},t:{}};   // centenas e milhares já mostradas, por dezena e por centena
   const pack=S=>({top5:S.top5,X:S.X,g:S.g,b5:S.b5,dX:S.dX,dg:S.dg,cent:S.cent,mil:S.mil,c500:S.c500});
   for(let i=0;i<D.length;i++){
     const x=D[i];
     if(x.d!==tdD){tdD=x.d;tdL=[]}   // bichos que já saíram em 1º neste dia, antes deste sorteio
     if(i>=MIN){
-      const F=feats(D.slice(0,i),x.s,x.d),S=suggest(F,W,W5,C,D[i-1].p[0],null,{seed:x.d+':'+x.s,hoje:tdL,rec:D.slice(Math.max(0,i-VAR.recN),i).map(y=>y.p[0])}),SB=suggest(F,W,W5,C,D[i-1].p[0]);
+      const F=feats(D.slice(0,i),x.s,x.d),S=suggest(F,W,W5,C,D[i-1].p[0],null,{usa,seed:x.d+':'+x.s,hoje:tdL,rec:D.slice(Math.max(0,i-VAR.recN),i).map(y=>y.p[0])}),SB=suggest(F,W,W5,C,D[i-1].p[0]);
+      if(S.dX!=null){(usa.h[S.dX]??=[]).push(Math.floor(S.cent/100));(usa.t[S.cent]??=[]).push(Math.floor(S.mil/1000))}
       const hit=a=>topN(a,K).includes(x.p[0]-1)?1:0;
       const hit5=a=>topN(a,K).filter(b=>x.p.includes(b+1)).length,ex5=K*new Set(x.p).size/25;
       FN.forEach((_,k)=>{st[k].a=st[k].a*DEC+hit(F[k]);st[k].w=st[k].w*DEC+BASE;st5[k].a=st5[k].a*DEC+hit5(F[k]);st5[k].w=st5[k].w*DEC+ex5});
@@ -580,7 +586,7 @@ function run(){
     addC(C,x);tdL.push(x.p[0]);
   }
   const t=slot;
-  const value={st,cb,tot,M,log,W,W5,t,dt,S:suggest(feats(D,t.s,t.d),W,W5,C,D.length?D[D.length-1].p[0]:0,null,{seed:t.d+':'+t.s,hoje:D.filter(y=>y.d===t.d&&y.s<t.s).map(y=>y.p[0]),rec:D.slice(-VAR.recN).map(y=>y.p[0])}),SB:suggest(feats(D,t.s,t.d),W,W5,C,D.length?D[D.length-1].p[0]:0)};
+  const value={st,cb,tot,M,log,W,W5,t,dt,S:suggest(feats(D,t.s,t.d),W,W5,C,D.length?D[D.length-1].p[0]:0,null,{usa,seed:t.d+':'+t.s,hoje:D.filter(y=>y.d===t.d&&y.s<t.s).map(y=>y.p[0]),rec:D.slice(-VAR.recN).map(y=>y.p[0])}),SB:suggest(feats(D,t.s,t.d),W,W5,C,D.length?D[D.length-1].p[0]:0)};
   RUN_CACHE={key:cacheKey,value};return value;
 }
 
