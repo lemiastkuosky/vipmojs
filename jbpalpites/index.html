@@ -546,9 +546,17 @@ function vAuto(R){
   try{auAtualiza()}catch(e){}
   const ks=Object.keys(AUG).sort().reverse(),n=ks.length,t=R&&R.t,kn=t?t.d+':'+t.s:null;
   const prox=t?`<div class="card"><div class="sectionhead"><h2>🤖 Milhares automáticas</h2><span class="pillnote">${slotTime(t.d,t.s)} · ${t.d.slice(8)}/${t.d.slice(5,7)}</span></div><div class="sub" style="margin:4px 0 8px">2.500 milhares novas para o próximo sorteio, 100 por bicho, sem as que saíram nos últimos 2 dias nem as do horário anterior. Cada horário muda. Não aumenta a chance de ganhar.</div><div class="row"><button class="ml-s" onclick="auCopia('${kn}')">Copiar as 2.500</button><button class="ml-s" onclick="auAbre('${kn}')">${AU.k===kn?'Fechar':'Ver por bicho'}</button></div>${AU.k===kn?auLista(kn):''}</div>`:'';
-  const hist=ks.slice(0,20).map(k=>{const g=AUG[k],[d,s]=k.split(':'),i=e=>{const j=AUO.indexOf(e);return `${AUI[e]}${g[1+4*j]?'✅':'❌'}${g[2+4*j]}`};
-    return `<div style="padding:6px 0;border-top:1px solid var(--s3)"><div class="row" style="justify-content:space-between;gap:8px"><button class="ml-s" onclick="auAbre('${k}')">${d.slice(8)}/${d.slice(5,7)} ${slotTime(d,+s)}</button><span style="font-size:13px">${['i','f','q','r'].map(i).join(' ')}</span></div>${AU.k===k?auLista(k):''}</div>`}).join('');
-  return prox+auDinheiro(ks)+auPlacar(ks)+`<div class="card"><div class="sectionhead"><h2>Acertos e erros por horário</h2><span class="pillnote">${n}</span></div>${n?`<div class="sub" style="margin:4px 0 6px">✅/❌ = acertou o 1º · número = quantas das 5 milhares estavam no conjunto. Toque no horário para ver qual milhar acertou.</div>`+hist:'<div class="sub">Ainda sem horários conferidos.</div>'}</div>`;
+  AU.d=AU.d||{};
+  const dias={};ks.forEach(k=>(dias[k.slice(0,10)]=dias[k.slice(0,10)]||[]).push(k));
+  const gr='display:grid;grid-template-columns:64px repeat(4,1fr);gap:6px;align-items:center';
+  const cel=(g,e)=>{const j=AUO.indexOf(e),ok=g[1+4*j],q=g[2+4*j];
+    return `<span style="text-align:center;padding:8px 0;border-radius:8px;font-weight:700;${ok?'background:#14532d;color:#4ade80':'background:var(--s2);color:'+(q?'var(--tx)':'var(--mu)')}">${ok?'✓ ':''}${q}</span>`};
+  const linhaH=k=>{const[d,s]=k.split(':');
+    return `<div style="margin-top:6px"><div style="${gr}"><button class="ml-s" style="padding:8px 0;margin:0;width:100%" onclick="auAbre('${k}')">${slotTime(d,+s)}</button>${['i','f','q','r'].map(e=>cel(AUG[k],e)).join('')}</div>${AU.k===k?auLista(k):''}</div>`};
+  const topo=`<div style="${gr};margin-top:8px;text-align:center;font-size:12px;color:var(--mu)"><span>Hora</span><span>🧠<br>Intelig.</span><span>❄️<br>Frio</span><span>🔥<br>Quente</span><span>🎲<br>Aleat.</span></div>`;
+  const hist=Object.keys(dias).slice(0,7).map((d,i)=>{const open=AU.d[d]??i===0,L=dias[d];
+    return `<details ${open?'open':''} style="border-top:1px solid var(--s3);padding:10px 0"><summary style="cursor:pointer" onclick="AU.d['${d}']=!this.parentNode.open"><b>📅 ${d.slice(8)}/${d.slice(5,7)}</b> <span class="mu">${L.length} ${L.length===1?'horário':'horários'}</span></summary>${topo}${L.map(linhaH).join('')}</details>`}).join('');
+  return prox+auDinheiro(ks)+auPlacar(ks)+`<div class="card"><div class="sectionhead"><h2>Acertos e erros por horário</h2><span class="pillnote">${n}</span></div>${n?`<div class="sub" style="margin:4px 0 8px">O número mostra quantas das 5 milhares o critério pegou. <b style="color:#4ade80">Verde ✓</b> = pegou a do 1º prêmio. Toque na hora para ver os detalhes.</div>`+hist:'<div class="sub">Ainda sem horários conferidos.</div>'}</div>`;
 }
 /* ---------- puxadas (tabela VIP I.A) ---------- */
 // O app testa sozinho cada bicho: só mostra a puxada de um bicho se, no histórico, o que saiu depois dele
