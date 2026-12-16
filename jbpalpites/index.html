@@ -499,16 +499,24 @@ const auRe=()=>{const y=scrollY;render();scrollTo(0,y)};
 function auAbre(k){AU.k=AU.k===k?null:k;auRe()}
 function auEst(e){AU.e=e;auRe()}
 function auP(p){AU.p=p;auRe()}
-function auTxt(k){const[d,s]=k.split(':'),S=auSets(d,+s)[AU.e];return `🔢 *MILHARES ${AUE[AU.e].toUpperCase()}* · ${d.slice(8)}/${d.slice(5,7)} ${slotTime(d,+s)}\n\n`+S.map((L,b)=>`${AE[b]} *${N[b]}*\n`+L.slice().sort((a,z)=>a-z).map(m=>pd(m,4)).join(' ')).join('\n\n')}
+// modo automático: o que mais pegou milhares (1º ao 5º) nesse mesmo horário, só com dias anteriores; empate decide pelo 1º prêmio
+function auMelhor(k){
+  const[d,s]=k.split(':'),ant=Object.keys(AUG).filter(x=>x.split(':')[1]===s&&x.slice(0,10)<d);
+  const t=(e,i)=>ant.reduce((a,x)=>a+AUG[x][i+4*AUO.indexOf(e)],0);
+  return ['i','f','q','r'].sort((a,b)=>t(b,2)-t(a,2)||t(b,1)-t(a,1))[0];
+}
+const auModo=k=>AU.c||auMelhor(k);
+function auCop(e){AU.c=e;auRe()}
+function auTxt(k){const[d,s]=k.split(':'),E=auModo(k),S=auSets(d,+s)[E];return `🔢 *MILHARES ${AUE[E].toUpperCase()}* · ${d.slice(8)}/${d.slice(5,7)} ${slotTime(d,+s)}\n\n`+S.map((L,b)=>`${AE[b]} *${N[b]}*\n`+L.slice().sort((a,z)=>a-z).map(m=>pd(m,4)).join(' ')).join('\n\n')}
 function auCopia(k){copiarTxt(auTxt(k))}
 function auLista(k){
-  const[d,s]=k.split(':'),S=auSets(d,+s)[AU.e],x=D.find(x=>x.d===d&&x.s===+s),H=x&&x.m?new Set(x.m):null,st=new Set(S.flat());
-  const seg=AUO.map(e=>`<button class="${AU.e===e?'on':''}" onclick="auEst('${e}')">${AUI[e]}</button>`).join('');
+  const[d,s]=k.split(':'),E=auModo(k),S=auSets(d,+s)[E],x=D.find(x=>x.d===d&&x.s===+s),H=x&&x.m?new Set(x.m):null,st=new Set(S.flat());
+  const seg=`<button class="${AU.c?'':'on'}" onclick="auCop(null)">Auto</button>`+AUO.map(e=>`<button class="${AU.c===e?'on':''}" onclick="auCop('${e}')">${AUI[e]}</button>`).join('');
   const ac=H?x.m.map((m,i)=>st.has(m)?`${pd(m,4)} (${N[bo(m)-1]}, ${i+1}º)`:null).filter(Boolean):[];
   const res=H?`<div class="sub" style="margin:6px 0">${ac.length?'🎯 Acertou: <b style="color:#4ade80">'+ac.join(' · ')+'</b>':'❌ Nenhuma das 5 milhares estava no conjunto.'}</div>`:'';
   const rows=S.map((L,b)=>{const l=L.slice().sort((a,z)=>a-z),h=H?l.filter(m=>H.has(m)).length:0;
     return `<details style="margin:4px 0"><summary style="cursor:pointer">${AE[b]} ${N[b]} · 100${H?` · <b style="color:${h?'#4ade80':'inherit'}">${h} ${h===1?'acerto':'acertos'}</b>`:''}</summary><div style="font-size:12px;line-height:1.7;word-break:break-word;padding:4px 0">${l.map(m=>H&&H.has(m)?`<b style="color:#4ade80">${pd(m,4)}</b>`:pd(m,4)).join(' ')}</div></details>`}).join('');
-  return `<div class="seg" style="margin:8px 0">${seg}</div><div class="sub">${AUI[AU.e]} ${AUE[AU.e]}</div><div class="row"><button class="ml-s" onclick="auCopia('${k}')">Copiar as 2.500</button></div>${res}${rows}`;
+  return `<div class="seg" style="margin:8px 0">${seg}</div><div class="sub">${AUI[E]} ${AUE[E]}${AU.c?'':' (automático)'}</div><div class="row"><button class="ml-s" onclick="auCopia('${k}')">Copiar as 2.500</button></div>${res}${rows}`;
 }
 function auPlacar(ks){
   const lim=sh(today(),-6),per=AU.p==='7'?ks.filter(k=>k.slice(0,10)>=lim):ks,n=per.length;
@@ -545,12 +553,12 @@ function auDinheiro(ks){
 function vAuto(R){
   try{auAtualiza()}catch(e){}
   const ks=Object.keys(AUG).sort().reverse(),n=ks.length,t=R&&R.t,kn=t?t.d+':'+t.s:null;
-  const prox=t?`<div class="card"><div class="sectionhead"><h2>🤖 Milhares automáticas</h2><span class="pillnote">${slotTime(t.d,t.s)} · ${t.d.slice(8)}/${t.d.slice(5,7)}</span></div><div class="sub" style="margin:4px 0 8px">2.500 milhares novas para o próximo sorteio, 100 por bicho, sem as que saíram nos últimos 2 dias nem as do horário anterior. Cada horário muda. Não aumenta a chance de ganhar.</div><div class="row"><button class="ml-s" onclick="auCopia('${kn}')">Copiar as 2.500</button><button class="ml-s" onclick="auAbre('${kn}')">${AU.k===kn?'Fechar':'Ver por bicho'}</button></div>${AU.k===kn?auLista(kn):''}</div>`:'';
+  const prox=t?`<div class="card"><div class="sectionhead"><h2>🤖 Milhares automáticas</h2><span class="pillnote">${slotTime(t.d,t.s)} · ${t.d.slice(8)}/${t.d.slice(5,7)}</span></div><div class="sub" style="margin:4px 0 8px">2.500 milhares novas para o próximo sorteio, 100 por bicho, sem as que saíram nos últimos 2 dias nem as do horário anterior. Cada horário muda. Não aumenta a chance de ganhar.</div><div class="row"><button class="ml-s" onclick="auCopia('${kn}')">Copiar as 2.500 ${AUI[auModo(kn)]}</button><button class="ml-s" onclick="auAbre('${kn}')">${AU.k===kn?'Fechar':'Ver por bicho'}</button></div>${AU.k===kn?auLista(kn):''}</div>`:'';
   AU.d=AU.d||{};
   const dias={};ks.forEach(k=>(dias[k.slice(0,10)]=dias[k.slice(0,10)]||[]).push(k));
   const gr='display:grid;grid-template-columns:64px repeat(4,1fr);gap:6px;align-items:center';
   const cel=(g,e)=>{const j=AUO.indexOf(e),ok=g[1+4*j],q=g[2+4*j];
-    return `<span style="text-align:center;padding:8px 0;border-radius:8px;font-weight:700;${ok?'background:#14532d;color:#4ade80':q?'background:#4a3308;color:#fbbf24':'background:var(--s2);color:var(--mu);opacity:.4'}">${ok?'✓ ':''}${q}</span>`};
+    return `<span style="text-align:center;padding:8px 0;border-radius:8px;font-weight:700;${ok?'background:#14532d;color:#4ade80':q?'background:#4a3308;color:#fbbf24':'background:var(--s2);color:var(--mu);opacity:.4'}">${ok?'✓ ':''}${q}/5</span>`};
   const linhaH=k=>{const[d,s]=k.split(':');
     return `<div style="margin-top:6px"><div style="${gr}"><button class="ml-s" style="padding:8px 0;margin:0;width:100%" onclick="auAbre('${k}')">${slotTime(d,+s)}</button>${['i','f','q','r'].map(e=>cel(AUG[k],e)).join('')}</div>${AU.k===k?auLista(k):''}</div>`};
   const topo=`<div style="${gr};margin-top:8px;text-align:center;font-size:12px;color:var(--mu)"><span>Hora</span><span>🧠<br>Intelig.</span><span>❄️<br>Frio</span><span>🔥<br>Quente</span><span>🎲<br>Aleat.</span></div>`;
