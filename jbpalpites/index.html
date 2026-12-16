@@ -552,23 +552,38 @@ function sugVer(g){AU.b=AU.b===g?0:g;auRe()}
 function auSug(t){
   const Q=[1,3,5,8,10,12,15],cor='#4ade80';
   const H=D.filter(x=>x.d>=AU_INI&&x.m&&x.m.length===5).sort((a,b)=>b.d.localeCompare(a.d)||b.s-a.s)
-    .map(x=>({d:x.d,s:x.s,R:sugRank(x.d,x.s),S:new Set(x.m.map(bo))}));
+    .map(x=>({d:x.d,s:x.s,R:sugRank(x.d,x.s),S:new Set(x.m.map(bo)),A:x.m.map(bo)}));
   if(!t)return '';
   const hoje=sugRank(t.d,t.s),u=H[0],S7=u?H.filter(h=>Date.parse(u.d)-Date.parse(h.d)<7*864e5):[];
   const certos=(h,q)=>h.R.slice(0,q).filter(g=>h.S.has(g)).length;
   const pct=(L,q)=>L.length?Math.round(100*L.filter(h=>certos(h,q)>0).length/L.length)+'%':'-';
   const hora=(d,s)=>`${d.slice(8)}/${d.slice(5,7)} ${slotTime(d,s)}`;
-  const chips=hoje.slice(0,15).map((g,i)=>`<button class="ml-s" style="margin:0;padding:8px 2px;${AU.b===g?'border-color:#4a93ff;background:rgba(80,150,255,.22)':''}" onclick="sugVer(${g})"><small class="mu">${i+1}º</small><br>${AE[g-1]}<br><small>${N[g-1]}</small></button>`).join('');
-  let det='';
-  if(AU.b){
-    const g=AU.b,L=H.map(h=>({h,p:h.R.indexOf(g)+1})).filter(o=>o.p<=15),ok=L.filter(o=>o.h.S.has(g)).length;
-    det=`<div style="margin-top:8px"><b>${AE[g-1]} ${N[g-1]}</b> <span class="mu">sugerido em ${L.length} horários, saiu em ${ok}</span><div style="max-height:220px;overflow:auto">${L.map(o=>`<div class="row" style="justify-content:space-between;padding:5px 0;border-top:1px solid var(--s3)"><span>${hora(o.h.d,o.h.s)} · ${o.p}º da lista</span><span>${o.h.S.has(g)?'<b style="color:'+cor+'">✓ saiu</b>':'<span class="mu">não saiu</span>'}</span></div>`).join('')}</div></div>`;
+  const cnt=(h,g)=>h.A.filter(v=>v===g).length;
+  const ret=(h,q)=>h.R.slice(0,q).reduce((x,g)=>x+PAY.b5*cnt(h,g),0);
+  const roi=(L,q)=>L.length?L.reduce((x,h)=>x+ret(h,q),0)/(q*L.length):0;
+  const frac=(L,q)=>L.length?L.filter(h=>certos(h,q)>0).length/L.length:0;
+  const fm=v=>v.toFixed(2).replace('.',',');
+  let band='';
+  if(H.length>=20){
+    let ac=Q[0],bar=Q[0],ro=Q[0];
+    Q.forEach(q=>{if(frac(H,q)>frac(H,ac)+1e-9)ac=q;if(frac(H,q)>0&&q/frac(H,q)<bar/Math.max(frac(H,bar),1e-9)-1e-9)bar=q;if(roi(H,q)>roi(H,ro)+1e-9)ro=q});
+    const bx=(ic,tt,big,sm)=>`<div style="flex:0 0 auto;min-width:138px;background:var(--s2);border-radius:12px;padding:8px 12px"><small class="mu">${ic} ${tt}</small><br><b style="font-size:16px">${big}</b><br><small>${sm}</small></div>`;
+    band=`<div style="display:flex;gap:8px;overflow-x:auto;margin:6px 0 10px;padding-bottom:4px">`
+      +bx('🎯','Mais acertivo',ac+' bichos',Math.round(100*frac(H,ac))+'% dos horários · custa R$ '+ac)
+      +bx('💰','Mais barato por acerto',bar+(bar===1?' bicho':' bichos'),'R$ '+fm(bar/frac(H,bar))+' gastos a cada acerto')
+      +bx('⚖️','Melhor retorno',ro+(ro===1?' bicho':' bichos'),'volta R$ '+fm(roi(H,ro))+' por R$ 1 jogado')
+      +`</div>`;
   }
   const gr='display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;padding:7px 0;border-top:1px solid var(--s3)';
-  const tab=`<div style="${gr};font-size:12px;color:var(--mu);margin-top:10px"><span>Bichos</span><span>Chance</span><span>Último</span><span>7 dias</span><span>Total</span></div>`
-    +Q.map(q=>{const c=u?certos(u,q):0;return `<div style="${gr}"><b>${q}</b><span>${Math.round(100*(1-(1-q/25)**5))}%</span><b style="color:${c?cor:'var(--mu)'}">${u?c+' de '+q:'-'}</b><span>${pct(S7,q)}</span><span>${pct(H,q)}</span></div>`}).join('');
-  return `<div class="card"><div class="sectionhead"><h2>🎯 Sugestão de bichos</h2><span class="pillnote">${hora(t.d,t.s)}</span></div><div class="sub" style="margin:4px 0 8px">Em ordem: os que mais saíram do 1º ao 5º nos últimos 7 dias. Toque num bicho para ver quando foi sugerido.</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px">${chips}</div>${det}${tab}<div class="sub" style="margin-top:8px">${u?'Último: '+hora(u.d,u.s)+'. ':''}Chance = pelo menos 1 bicho certo só pela sorte. 7 dias e Total = em quantos horários isso aconteceu.</div></div>`;
+  const detalhe=q=>{
+    const ult=H.slice(0,20).map(h=>{const L=h.R.slice(0,q),ok=L.filter(g=>h.S.has(g));
+      return `<div style="padding:7px 0;border-top:1px solid var(--s3)"><div class="row" style="justify-content:space-between"><b>${hora(h.d,h.s)}</b><span>${ok.length?'<b style="color:'+cor+'">✓ acertou '+ok.length+'</b>':'<span class="mu">não saiu</span>'}</span></div><div class="hp-c" style="margin-top:4px">${L.map(g=>`<span class="${h.S.has(g)?'hit':''}">${AE[g-1]} ${N[g-1]}</span>`).join('')}</div><div class="sub" style="margin:4px 0 0;font-size:12px">Saiu (1º ao 5º): ${h.A.map(g=>AE[g-1]+' '+N[g-1]).join(' · ')}</div></div>`}).join('');
+    return `<div style="padding:8px 4px 12px;border-top:1px solid var(--s3)"><div class="sub" style="margin:0 0 6px">Jogar agora (${q} ${q===1?'bicho':'bichos'}, R$ ${q} no total com R$ 1 em cada):</div><div class="hp-c">${hoje.slice(0,q).map(g=>`<span>${AE[g-1]} ${N[g-1]}</span>`).join('')}</div>${H.length?`<div class="sub" style="margin:8px 0 2px">No histórico: acertou em ${Math.round(100*frac(H,q))}% dos horários e voltou R$ ${fm(roi(H,q))} por R$ 1 jogado.</div>`:''}${ult?`<div class="sub" style="margin:8px 0 2px">Bichos que o sistema sugeriu em cada horário passado (verde = saiu):</div><div style="max-height:360px;overflow:auto">${ult}</div>`:''}</div>`};
+  const tab=`<div style="${gr};font-size:12px;color:var(--mu);margin-top:6px"><span>Bichos</span><span>Chance</span><span>Último</span><span>7 dias</span><span>Total</span></div>`
+    +Q.map(q=>{const c=u?certos(u,q):0,sel=AU.q===q;return `<div onclick="sugQ(${q})" style="${gr};cursor:pointer;${sel?'background:rgba(80,150,255,.18);border-radius:8px':''}"><b>${q} ${sel?'▾':'▸'}</b><span>${Math.round(100*(1-(1-q/25)**5))}%</span><b style="color:${c?cor:'var(--mu)'}">${u?c+' de '+q:'-'}</b><span>${pct(S7,q)}</span><span>${pct(H,q)}</span></div>${sel?detalhe(q):''}`}).join('');
+  return `<div class="card"><div class="sectionhead"><h2>🎯 Sugestão de bichos</h2><span class="pillnote">${hora(t.d,t.s)}</span></div><div class="sub" style="margin:4px 0 8px">Os que mais saíram do 1º ao 5º nos últimos 7 dias. Toque em 1, 3, 5… para ver quais bichos jogar.</div>${band}${tab}<div class="sub" style="margin-top:8px">${u?'Último: '+hora(u.d,u.s)+'. ':''}Chance = pelo menos 1 bicho certo só pela sorte. 7 dias e Total = em quantos horários isso aconteceu. Retorno usa o pagamento da aba Retorno (grupo 1º ao 5º).</div></div>`;
 }
+function sugQ(q){AU.q=AU.q===q?0:q;auRe()}
 function auPlacar(ks){
   const lim=sh(today(),-6),per=AU.p==='7'?ks.filter(k=>k.slice(0,10)>=lim):ks,n=per.length;
   const brl=v=>(v<0?'−':'+')+'R$ '+Math.abs(Math.round(v)).toLocaleString('pt-BR'),pc=(h,m)=>m?(100*h/m).toFixed(1).replace('.',',')+'%':'—',dc=(v,m)=>m?(v/m).toFixed(2).replace('.',','):'0';
