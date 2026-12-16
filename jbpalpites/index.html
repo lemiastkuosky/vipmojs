@@ -362,6 +362,18 @@ nav button.on{color:var(--gd)}
 /* temas: mesmo fundo cinza escuro, muda a cor dos botões e destaques */
 :root[data-tema="branco"]{--gd:#ffffff;--gd-rgb:255,255,255;--gd1:#ffffff;--gd2:#d9d9d9;--on:#1a1a1a}
 :root[data-tema="azul"]{--gd:#4c94ff;--gd-rgb:76,148,255;--gd1:#7ab4ff;--gd2:#2f7df0;--on:#ffffff}
+
+.hp-d{margin:12px 0 4px;display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.hp-d small{color:var(--mu);font-weight:500}
+.hp-r{display:grid;grid-template-columns:46px 1fr 92px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--ln)}
+.hp-t{font-size:13px;color:var(--mu)}
+.hp-c{display:flex;flex-wrap:wrap;gap:4px}
+.hp-c span{background:var(--s2);border-radius:8px;padding:2px 6px;font-size:13px;line-height:1.5}
+.hp-c span.hit{background:var(--ok);color:#06210f;font-weight:700}
+.hp-o{font-size:12px;text-align:right;line-height:1.3}
+.hp-o b{display:block;font-size:13px}
+.hp-o.hit b{color:var(--ok)}
+.hp-nx{background:var(--s2);border-radius:12px;padding:10px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -769,7 +781,7 @@ function run(){
   const dt={n:0,h:0,e:0,hd:[0,0,0,0],hits:[]};   // teste isolado do critério "Data do dia" no bicho do 1º prêmio
   let W=FN.map(()=>1/FN.length),W5=W,tdD='',tdL=[];
   const usa={h:{},t:{}};   // centenas e milhares já mostradas, por dezena e por centena
-  const pack=S=>({top5:S.top5,X:S.X,g:S.g,b5:S.b5,dX:S.dX,dg:S.dg,cent:S.cent,mil:S.mil,c500:S.c500});
+  const pack=S=>({top5:S.top5,X:S.X,g:S.g,b5:S.b5,dX:S.dX,dg:S.dg,cent:S.cent,mil:S.mil,c500:S.c500,t15:topN(S.sc,15)});
   for(let i=0;i<D.length;i++){
     const x=D[i];
     if(x.d!==tdD){tdD=x.d;tdL=[]}   // bichos que já saíram em 1º neste dia, antes deste sorteio
@@ -2158,6 +2170,34 @@ function abStats(R,all){
     [[11,'f5'],[0,'pr']].forEach(([j,k])=>{const a=ra[j].ok,b=rb[j].ok;if(a&&!b)d[k][0]++;if(!a&&b)d[k][1]++});});
   return {n:L.length,rows,d};
 }
+let HPN=5,HPD=7;try{HPN=+localStorage.getItem('hpn')||5}catch(e){}
+const setHPN=n=>{HPN=n;LSS('hpn',String(n));const y=scrollY;render();scrollTo(0,y)},maisHP=()=>{HPD+=7;const y=scrollY;render();scrollTo(0,y)};
+function hpLista(e,n){const S=e.S;return n===1?[S.X-1]:n===5?S.top5:(S.t15||S.top5)}
+function hpChips(L,n,p){return L.map(b=>{const h=b===p-1;return `<span class="${h?'hit':''}">${AE[b]}${n===1?' '+N[b]:n===5?' '+pad(b+1):''}</span>`}).join('')}
+function histPalCard(R){
+  const n=HPN,log=R.log;
+  const seg=[1,5,15].map(v=>`<button class="${v===n?'on':''}" onclick="setHPN(${v})">${v} ${v===1?'bicho':'bichos'}</button>`).join('');
+  if(!log.length)return `<div class="card"><div class="sectionhead"><h2>Histórico dos palpites</h2></div><div class="sub">Ainda sem sorteios conferidos.</div></div>`;
+  let h=0;log.forEach(e=>{if(hpLista(e,n).includes(e.x.p[0]-1))h++});
+  const acaso=n/25*100,tx=h/log.length*100;
+  const dias=[];log.forEach(e=>{let g=dias[dias.length-1];if(!g||g.d!==e.x.d){g={d:e.x.d,L:[]};dias.push(g)}g.L.push(e)});
+  const vis=dias.slice(-HPD).reverse();
+  const nx=R.S,nl=n===1?[nx.X-1]:n===5?nx.top5:topN(nx.sc,15);
+  const prox=`<div class="hp-nx"><div class="sub" style="margin:0 0 6px">Próximo horário · ${slotTime(R.t.d,R.t.s)} (${R.t.d.slice(8)}/${R.t.d.slice(5,7)})</div><div class="hp-c">${nl.map(b=>`<span>${AE[b]} ${n===15?pad(b+1):N[b]}</span>`).join('')}</div></div>`;
+  const corpo=vis.map(g=>{
+    const ac=g.L.filter(e=>hpLista(e,n).includes(e.x.p[0]-1)).length,
+      dt=new Date(g.d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+    const rows=g.L.slice().sort((a,b)=>a.x.s-b.x.s).map(e=>{
+      const p=e.x.p[0],ok=hpLista(e,n).includes(p-1);
+      return `<div class="hp-r"><span class="hp-t num">${slotTime(e.x.d,e.x.s)}</span><span class="hp-c">${hpChips(hpLista(e,n),n,p)}</span><span class="hp-o ${ok?'hit':''}"><b>${ok?'✓ acertou':'✗ errou'}</b>saiu ${AE[p-1]} ${N[p-1]}</span></div>`}).join('');
+    return `<div class="hp-d"><span>${dt}</span><small>${ac} de ${g.L.length} ${g.L.length===1?'acerto':'acertos'}</small></div>${rows}`}).join('');
+  return `<div class="card"><div class="sectionhead"><h2>Histórico dos palpites</h2><span class="pillnote">${log.length} sorteios</span></div>
+  <div class="sub">Escolha quantos bichos quer ver. Cada linha mostra o que o app teria sugerido naquele horário (só com dados anteriores a ele) e o bicho que saiu no 1º prêmio. O verde é o que acertou.</div>
+  <div class="seg" style="margin:10px 0 6px">${seg}</div>
+  <div class="kpi" style="margin:8px 0"><small>Acerto com ${n} ${n===1?'bicho':'bichos'} · acaso ${pc(acaso)}%</small><b class="num">${pc(tx)}% <span class="mu" style="font-size:13px">(${h} de ${log.length})</span></b></div>
+  ${prox}${corpo}
+  ${dias.length>vis.length?`<div class="row" style="margin-top:10px"><button class="g" onclick="maisHP()">Ver mais 7 dias</button></div>`:''}</div>`;
+}
 function abCard(R){
   const all=ABP==='all',st=abStats(R,all),r=st.rows,dd=ABS.split('-').reverse().slice(0,2).join('/');
   const dp=st.d.pr,t=dp[0]+dp[1],zp=t?(dp[1]-dp[0])/Math.sqrt(t):0;
@@ -2171,7 +2211,7 @@ function abCard(R){
   <div class="row" style="margin-top:8px"><button class="g" onclick="restartAB()">Recomeçar contagem hoje</button></div></div>`;
 }
 function vA(R){
-  const top=cincoCard(R)+abCard(R)+acompCard(R);
+  const top=cincoCard(R)+abCard(R)+histPalCard(R)+acompCard(R);
   const aboveCount=R.M.filter(m=>m.n&&pv(m.h,m.e)<ALFA).length;
   const rows=MOD.map((n,j)=>{
     const m=R.M[j],key='m_'+j,open=!!OP[key];
