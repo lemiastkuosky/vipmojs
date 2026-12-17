@@ -380,7 +380,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="lgw"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><button id="led" type="button" onclick="event.stopPropagation();ledToque()" aria-live="polite"><i></i><span>verificando…</span></button></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.35.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.36.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -1282,6 +1282,21 @@ function resumoTxt(d){
   L.push('',`_Gerado em ${agora()}_`);
   return L.join('\n');
 }
+// card direto da tela inicial: só o que acertou ou errou no dia
+function resumoCard(){
+  const R=resumoCalc(hd);if(!R.length)return '';
+  const cP=R.filter(r=>r.pal!==null),cM=R.filter(r=>r.mods);
+  const row=(ic,tt,n,base)=>{const v=base===0?'<span class="mu">—</span>':n?`<b style="color:#4ade80">✅ ${n}${base?' de '+base:''}</b>`:'<b style="color:#f87171">❌ nenhum</b>';
+    return `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--s3)"><span>${ic} ${tt}</span>${v}</div>`};
+  const cnt=f=>R.filter(f).length,mc=c=>cM.filter(r=>r.mods[c]).length,cA=R.filter(r=>r.au),au=cA.reduce((a,r)=>a+r.au[0],0);
+  return `<section class="card"><div class="sectionhead"><h2>📋 Resumo do dia</h2><span class="pillnote">${R.length} de 8</span></div>`
+    +row('🎯','Palpite de 5 bichos',cP.filter(r=>r.pal).length,cP.length)
+    +row('🏆','Milhar (1º)',mc('mil'),cM.length)+row('💯','Centena (1º)',mc('cent'),cM.length)+row('🔟','Dezena (1º)',mc('dez'),cM.length)
+    +row('🎲','Terno de grupo',mc('tg'),cM.length)+row('🎰','Terno de dezena',mc('td'),cM.length)
+    +row('📅','Bicho da data',cnt(r=>r.data))+row('🐢','Atrasados',cnt(r=>r.atr))+row('🔗','Puxada',cnt(r=>r.pux))
+    +(cA.length?row('🤖','Milhares automáticas',au):'')
+    +`<button class="g wide" style="margin-top:10px" onclick="resumoDia()">Ver por horário e enviar</button></section>`;
+}
 function resumoDia(){
   const t=resumoTxt(hd);
   if(!t){toast('Sem resultados lançados neste dia');return}
@@ -1565,7 +1580,6 @@ function todayCard(){
     ${d!==td?'<button class="g wide" style="margin:0 0 10px;min-height:38px" onclick="hd=today();render()">Voltar para hoje</button>':''}${slotStrip(d,'irSlot',0)}
     <button class="p big" onclick="lkSync([hd])" ${LKB?'disabled':''}>${LKB?'Buscando…':(d===td?'Atualizar resultados':'Buscar este dia')}</button>
     <div class="fine${LKS&&LKS.ok?' okk':''}">${esc(lkStatus())}</div>
-    <button class="g wide" style="margin-top:8px" onclick="resumoDia()">📋 Resumo do dia</button>
   </section>`;
 }
 // Texto curto do que puxou cada bicho (os 2 critérios que mais pesaram na pontuação).
@@ -1992,7 +2006,7 @@ function vH(R,det){
   const F=feats(D,R.t.s,R.t.d),S=R.S,why=FN.map((name,i)=>({name,weight:R.W[i],value:F[i][S.X-1],score:R.W[i]*F[i][S.X-1]})).sort((a,b)=>b.score-a.score);
   const reasons=why.map(x=>`<div class="reason"><div><b>${x.name}</b><div class="bar"><i style="width:${Math.max(2,x.weight*100)}%"></i></div></div><small class="num mu">peso ${(x.weight*100).toFixed(0)}%</small></div>`).join('');
   const top=cells.slice(0,3).map(x=>`${pad(x.b)} ${x.name}`).join(' · ');
-  const home=`${desvioCard()}${todayCard()}${lastCard(R)}
+  const home=`${desvioCard()}${todayCard()}${resumoCard()}${lastCard(R)}
   <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º · acaso 20,0%</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>`;
   if(!det)return home;
   return `<details class="more" ${OP.h?'open':''} ontoggle="OP.h=this.open"><summary>Ver análises detalhadas</summary>
