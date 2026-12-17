@@ -1302,44 +1302,131 @@ function resumoOpiniao(R,d){
   const mil=mc('mil'),cent=mc('cent'),dez=mc('dez'),tg=mc('tg'),td=mc('td');
   const da=R.filter(r=>r.data).length,at=R.filter(r=>r.atr),pu=R.filter(r=>r.pux).length;
   const cA=R.filter(r=>r.au),au=cA.reduce((a,r)=>a+r.au[0],0),au1=cA.filter(r=>r.au[1]).length;
-  const seed=[...String(d)].reduce((a,c)=>a+c.charCodeAt(0),0)+n,pick=L=>L[seed%L.length];
+  const seed=[...String(d)].reduce((a,c)=>a+c.charCodeAt(0),0)+n,pick=(L,o)=>L[(seed+(o||0))%L.length];
   const jn=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
   const x=(v,nm)=>v?(v>1?`${nm} (${v}×)`:nm):null;
-  const fortes=[x(mil,'milhar'),x(cent,'centena'),x(tg,'terno de grupo'),x(td,'terno de dezena')].filter(Boolean);
-  const leves=[x(pal,'palpite de 5 bichos'),x(dez,'dezena'),x(da,'bicho da data'),x(at.length,'atrasado'),x(pu,'puxada')].filter(Boolean);
-  const nLeves=pal+dez+da+at.length+pu;
+  const fortes=[x(mil,'a milhar'),x(cent,'a centena'),x(tg,'o terno de grupo'),x(td,'o terno de dezena')].filter(Boolean);
+  const leves=[x(pal,'o palpite de 5 bichos'),x(dez,'a dezena'),x(da,'o bicho da data'),x(at.length,'um atrasado'),x(pu,'a puxada')].filter(Boolean);
+  const nLeves=pal+dez+da+at.length+pu,L=jn(leves),F=jn(fortes),Fc=F?F[0].toUpperCase()+F.slice(1):'';
   // milhares automáticas: 2.500 milhares cobrem 25%, então o acaso dá uns 1,25 por horário
-  let aut='';
+  let A='',no1=au1?'':' (só faltou o 1º prêmio)';
   if(cA.length){const esp=Math.round(cA.length*1.25);
-    aut=au>=esp*1.3?'pegaram acima do que a sorte daria':au<=esp*0.7?'pegaram abaixo do que a sorte daria':'ficaram na linha do que a sorte daria'}
+    A=au>=esp*1.3?'foram muito bem, acima do que a sorte daria':au<=esp*0.7?'ficaram abaixo do que a sorte daria':'foram na média do que a sorte daria'}
+  const Z=at.map(r=>r.h+' '+N[r.b-1]).join(', ');
   const cnt={};R.forEach(r=>cnt[r.b]=(cnt[r.b]||0)+1);
   const rp=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
-  const parcial=n<8?` O dia ainda não acabou (${n} de 8 lançados), então dá tempo de virar.`:'';
   let t;
   if(fortes.length){
-    t=pick([`Dia de respeito! ${jn(fortes)} bateu hoje, e isso é coisa rara de ver. 🏆`,
-      `Hoje o bicho foi generoso: ${jn(fortes)} entrou. Modalidade difícil, então vale comemorar. 💎`,
-      `Dia para guardar: ${jn(fortes)} bateu. Não é todo dia que o bicho abre a mão assim. 🔥`]);
-    if(leves.length)t+=` Ainda teve ${jn(leves)}.`;
-  }else if(at.length&&nLeves===at.length){
-    t=`Dia de zebra! 🦓 O atrasado (${at.map(r=>r.h+' '+N[r.b-1]).join(', ')}) furou a fila e ninguém previu; palpite e modalidades zeraram.`+(au>0?` As milhares automáticas ${aut}${au1?'':', sem nenhuma no 1º'}.`:'');
+    t=pick([
+      `O bicho acordou generoso! Hoje no placar: ${F}. Alguém falou com a cartola? 🎩🔥`,
+      `Para tudo! Hoje o bicho entregou: ${F}. Dia de olhar para o céu e agradecer. 🙏🏆`,
+      `${Fc} no placar! Hoje o Le palpitou e o bicho resolveu concordar. 🎉`,
+      `Dia de ouro: ${F} no placar. Pode comemorar, mas sem gastar o prêmio antes de receber. 😎💎`,
+      `Raridade confirmada: ${F}. Esse tipo de dia aparece pouco, então vale registrar. 📸`,
+      `Hoje a sorte passou por aqui e deixou recado: ${F}. 💌`,
+      `Dia para a história do app: ${F} no placar. Bicho em estado de graça! ✨`,
+      `Resultado de destaque hoje: ${F}. Modalidade difícil, então o mérito é mais da sorte do que de qualquer método. 🍀`,
+      `${Fc} no placar! O bicho hoje foi generoso até demais. Alguém avisa a banca. 😂`,
+      `Hoje deu bom de verdade: ${F}. Anota a data, porque dia assim não é todo dia. 📅`,
+      `Ahá! ${Fc} apareceu no placar. O Le até se emocionou. 🥹🎩`,
+      `Dia raro e bonito de ver: ${F}. Aproveita o gostinho, que a estatística volta amanhã. 😄`,
+      `Atenção, atenção: hoje o placar trouxe ${F}. Pode soltar um "uhuul" sem culpa! 🥳`,
+      `O bicho hoje não estava de brincadeira: ${F}. Respeito! 🫡`,
+      `Hoje o resultado foi sério: ${F}. Vale comemorar, e lembrar que cada sorteio é independente. 🎯`,
+      `Dia de festa no bicho: ${F}! Só não vale contar vantagem para o próximo sorteio. 🤭`
+    ]);
+    if(leves.length)t+=' '+pick([`E ainda teve ${L} de bônus. 🎁`,`De quebra, ${L} também apareceu. ✨`,`Ainda sobrou ${L} para completar o dia. 🍰`,`E o dia ainda rendeu ${L}. 👏`],3);
   }else if(nLeves>=3){
-    t=pick([`Dia bom no varejo: ${jn(leves)}, mas sem milhar, centena ou terno. 🙂`,
-      `Dia razoável: bateu ${jn(leves)}. Faltou só a modalidade grande para ser dia de festa.`]);
+    t=pick([
+      `Dia animado! No placar: ${L}. O bicho estava de bom humor. 😄`,
+      `Dia bom, desses que dão gosto de abrir o app. No placar: ${L}. 🙌`,
+      `Hoje deu liga! No placar: ${L}. A cartola trabalhou direitinho. 🎩✨`,
+      `Placar bonito hoje: ${L}. Faltou só a banda tocar. 🎺`,
+      `O bicho estava inspirado hoje. No placar: ${L}. 🎨`,
+      `Bom dia de resultados: ${L}. Se o dia fosse prova, tirava nota boa. 📝`,
+      `Dia consistente: ${L}. Quando o bicho colabora, a gente agradece. 🙏`,
+      `Hoje o app teve motivo para sorrir: ${L}. 😁`,
+      `Teve variedade no placar hoje: ${L}. Dia que agrada vários paladares. 🍽️`,
+      `Dia acima da média: ${L}. Mas um dia bom não promete o seguinte. 🎢`,
+      `Boa colheita hoje! No placar: ${L}. 🌽`,
+      `Dia de respeitar: ${L}. O bicho resolveu ajudar para variar. 😏`,
+      `Muito bom! No placar: ${L}. Esse dia leva uma medalha. 🥇`,
+      `Dia para brindar com um cafezinho: ${L}. ☕`
+    ]);
+  }else if(at.length&&nLeves===at.length){
+    t=pick([
+      `Dia de zebra! 🦓 O atrasado (${Z}) furou a fila sem pedir licença e ninguém previu. O bicho gosta de uma surpresa!`,
+      `O atrasado (${Z}) passou na frente de todo mundo e ninguém viu vir. Hoje o bicho foi de zebra mesmo! 🦓`,
+      `Zebrou geral: o atrasado (${Z}) saiu quando ninguém esperava. 🦓`,
+      `O atrasado (${Z}) cansou de esperar e resolveu aparecer. Quem aguenta tanto tempo na fila, né? 😅`,
+      `Surpresa do dia: o atrasado (${Z}) furou a fila! O bicho faz questão de manter a graça. 🎭`,
+      `Dia de zebra, e das bem listradas: o atrasado (${Z}) apareceu sem avisar. 🦓`,
+      `Hoje quem mandou foi o atrasado (${Z}). A fila andou do jeito que o bicho quis. 🐢🏁`,
+      `O atrasado (${Z}) deu as caras! Quem estava de olho nele merece palmas. 👏🐢`,
+      `Dia imprevisível: o atrasado (${Z}) apareceu e o resto ficou quieto. O bicho adora um plot twist. 🎬`,
+      `Nada de lógica hoje: o atrasado (${Z}) simplesmente resolveu sair. Assim é o bicho. 🤷`,
+      `Dia de zebra, que é quando a estatística lembra que não tem hora marcada: o atrasado (${Z}) saiu. 🦓`,
+      `Zebra à vista! O atrasado (${Z}) foi o destaque. Quem espera bicho atrasado ganha aula de paciência. 🧘`
+    ])+(au>0?' '+pick([`As milhares automáticas ${A}${no1}. 🤖`,`Já as milhares automáticas ${A}${no1}. 🤖`,`Quanto às milhares automáticas, elas ${A}${no1}. 🤖`],1):'');
   }else if(nLeves>=1){
-    t=pick([`Dia fraco: só ${jn(leves)} bateu. Nada de milhar, centena ou terno. 😐`,
-      `Dia magrinho: salvou ${jn(leves)}, o resto passou batido.`]);
+    t=pick([
+      `O bicho deu uma piscadinha hoje. No placar: ${L}. Já é um começo! 😉`,
+      `Dia tímido, mas com graça. Salvaram a pátria: ${L}. 🦸`,
+      `Foi na base do pouco, mas deu para marcar: ${L}. Melhor que nada! 🐾`,
+      `Dia magrinho, mas honesto. No placar: ${L}. 🥖`,
+      `Hoje o bicho foi econômico: ${L} e só. Mas contou! 🪙`,
+      `Teve um acerto aqui, outro ali: ${L}. O dia não foi perdido. 🙂`,
+      `Dia morno, mas com um tempero: ${L}. 🌶️`,
+      `Passou raspando, mas passou. No placar: ${L}. 😅`,
+      `Dia discreto: ${L}. O bicho hoje estava de poucas palavras. 🤐`,
+      `Teve um brilho no meio do dia: ${L}. 💡`,
+      `Resultado modesto hoje: ${L}. Sem euforia, sem drama. 😌`,
+      `Dia de pouca conversa com o bicho, mas ele deu um oizinho: ${L}. 👋`,
+      `O placar hoje foi pequeno: ${L}. Mas todo dia grande já começou pequeno (às vezes). 🌱`,
+      `Dia de contar nos dedos: ${L}. 🖐️`
+    ]);
   }else if(au>0){
-    t=pick([`Dia ruim para os bichos: zerou palpite e modalidades. Só as milhares automáticas seguraram a onda e ${aut}${au1?'':', sem nenhuma no 1º prêmio'}. 🤖`,
-      `Hoje o palpite foi para o brejo, zero em tudo. As milhares automáticas ${aut}${au1?'':', mas nenhuma no 1º'}. 😴`]);
+    t=pick([
+      `Hoje os bichos tiraram folga e o palpite foi tomar um cafezinho. ☕ Só as milhares automáticas trabalharam: ${A}${no1}. 🤖`,
+      `Silêncio total dos bichos hoje... mas as milhares automáticas ${A}${no1}. O robô trabalhou e o resto ficou de folga! 🤖`,
+      `Palpite de folga, modalidades de folga e o robô de plantão: as milhares automáticas ${A}${no1}. 🤖`,
+      `Dia em que só as milhares automáticas apareceram para trabalhar: ${A}${no1}. Funcionário do mês! 🏅🤖`,
+      `O resto do time dormiu, mas as milhares automáticas ${A}${no1}. 🤖💤`,
+      `Hoje o mérito é todo das milhares automáticas, que ${A}${no1}. O restante do elenco, sem comentários. 🎭`,
+      `Dia de um homem só (ou melhor, um robô só): as milhares automáticas ${A}${no1}. 🤖`,
+      `Os bichos não colaboraram, mas as milhares automáticas ${A}${no1}. Algo se salva! 🛟`,
+      `Resumo sério: palpite e modalidades sem acerto; milhares automáticas que ${A}${no1}. 📋`,
+      `Dia de contrastes: bichos quietos e milhares automáticas que ${A}${no1}. 🤖`,
+      `O robô segurou as pontas hoje: as milhares automáticas ${A}${no1}. 🦾`,
+      `Placar dividido: de um lado, os bichos de folga; do outro, as milhares automáticas, que ${A}${no1}. ⚖️`
+    ]);
   }else{
-    t=pick([`Dia ruim: zero acertos em tudo. Acontece, o bicho não deve nada a ninguém. 🐾`,
-      `Dia de zero a zero: nada bateu. A banca levou a rodada, e amanhã o placar zera. 🥶`,
-      `Hoje o bicho não quis conversa. Nenhum acerto, mas um dia ruim não prova nada sobre o próximo. 🔮`]);
+    t=pick([
+      `Hoje o bicho estava de mau humor: nenhum acerto. Mas amanhã é outro sorteio e o placar zera! 🐾`,
+      `Dia de zero a zero, a banca levou essa. Mas dia ruim é igual sorvete derretendo: passa rápido. 🍦`,
+      `Hoje nem a cartola ajudou. Respira, toma uma água e deixa o próximo sorteio chegar. 🎩💧`,
+      `Zerou tudo hoje, e olha que o Le tentou! O bicho é teimoso, mas amanhã a conversa é outra. 🔮`,
+      `Dia sem acertos. Faz parte: cada sorteio é independente do anterior, e hoje não muda nada para amanhã. 🎲`,
+      `Hoje o bicho resolveu ficar mudo. Sem acertos, sem drama. 🤐`,
+      `Placar limpinho: nenhum acerto. Dia de guardar o app e tomar um café. ☕`,
+      `O bicho hoje estava no modo avião. ✈️ Nada bateu, mas o próximo sorteio já vem aí.`,
+      `Dia de zero: acontece com todo mundo e com todos os métodos, inclusive o aleatório. 😌`,
+      `Nada bateu hoje. Lembrete amigo: bicho é diversão, joga só o que não faz falta. 💛`,
+      `Hoje foi a banca que ganhou o dia. Amanhã ela volta a ser só mais um sorteio. 😅`,
+      `Dia de seca: sem acertos. Até o deserto tem dia de chuva, mas hoje não foi esse dia. 🌵`,
+      `O Le palpitou, o bicho decidiu, e hoje o bicho decidiu que não. 🙃`,
+      `Zero acertos. Mas olha o lado bom: o dia ruim já passou e não precisa repetir. 🌈`,
+      `Hoje foi dia de plateia: o bicho jogou sozinho e ninguém acertou. 🍿`,
+      `Dia sem pontuação. Respira: sem acerto também é um dado, e ele ajuda a entender o bicho. 📊`,
+      `Hoje o bicho mudou de endereço e esqueceu de avisar. Nada bateu. 📦🐾`,
+      `Resultado seco hoje: zero. Seguimos sem drama, que o próximo sorteio vem sem rancor. 🤝`
+    ]);
   }
-  if(at.length&&!pal&&!fortes.length&&nLeves>at.length)t+=` Um atrasado furou a fila (${at.map(r=>r.h+' '+N[r.b-1]).join(', ')}) e ninguém previu: dia de zebra. 🦓`;
-  if(rp&&rp[1]>=3)t+=` O ${N[rp[0]-1]} saiu ${rp[1]} vezes hoje, repetição forte.`;
-  return t+parcial;
+  if(at.length&&!pal&&!fortes.length&&nLeves>at.length)t+=' '+pick([`Teve até zebra: o atrasado (${Z}) furou a fila! 🦓`,`E ainda apareceu um atrasado (${Z}) furando a fila. 🦓`,`De bônus, o atrasado (${Z}) deu as caras. 🐢`,`Tem zebra na história: o atrasado (${Z}) saiu. 🦓`],2);
+  if(rp&&rp[1]>=3){const B=N[rp[0]-1],k=rp[1];
+    t+=' '+pick([`E o ${B} saiu ${k} vezes hoje, esse bicho resolveu morar no sorteio! 🏠`,`Repetição do dia: ${B} apareceu ${k} vezes. Bicho apegado! 🥰`,`O ${B} foi o assíduo do dia, com ${k} aparições. 📅`,`Destaque para o ${B}, que saiu ${k} vezes e não quis ir embora. 🚪`,`Curiosidade: o ${B} repetiu ${k} vezes hoje. Coincidência é o nome do jogo. 🔁`],1)}
+  if(n<8)t+=pick([` O dia ainda não acabou (${n} de 8 lançados), então ainda tem história pela frente! 🎬`,` Ainda faltam horários (${n} de 8 lançados), então esse texto pode mudar. 🔄`,` Parcial do dia (${n} de 8 lançados). O último capítulo ainda não saiu! 📖`,` Só ${n} de 8 horários lançados até agora, então calma que o dia tem mais. ⏳`,` O placar ainda está aberto (${n} de 8 lançados). Quem sabe o final surpreende. 🎭`],4);
+  return t;
 }
 // card direto da tela inicial: só o que acertou ou errou no dia
 function resumoCard(){
