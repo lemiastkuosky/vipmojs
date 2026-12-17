@@ -459,7 +459,7 @@ const DTL=['Dezena','Grupo','Invertida','Grupo inv.'];
 const AU_V=2,AU_INI='2026-12-01',AUO=['f','q','i','r'],AUE={f:'Frio/atrasado',q:'Quente',i:'Inteligente',r:'Aleatório (controle)'},AUI={f:'❄️',q:'🔥',i:'🧠',r:'🎲'};
 let AUG={};try{AUG=JSON.parse(localStorage.getItem('aug')||'{}');AUG=Object.fromEntries(Object.entries(AUG).filter(([k,g])=>Array.isArray(g)&&g.length===17))}catch(e){AUG={}}
 // k -> [versão, (milhar 1º, milhar 1º-5º, centena 1º, centena 1º-5º) × f, q, i, r]
-const AU={k:null,e:'i',p:'7',n:2500};
+const AU={k:null,e:'i',p:'7',n:2500,cp:{}};
 // SGM: k=data:horário -> [versão, modo auto (índice em f,q,i,r), bicho (posição 0-24 na sugestão) de cada uma das 5 milhares que estava no conjunto automático (-1 = fora), depois, para f,q,i,r, a posição 0-99 de cada uma das 5 milhares na lista do bicho (-1 = fora)]
 let SGM={};try{SGM=JSON.parse(localStorage.getItem('sgm')||'{}');SGM=Object.fromEntries(Object.entries(SGM).filter(([k,g])=>Array.isArray(g)&&g.length===27&&g[0]===AU_V))}catch(e){SGM={}}
 const AUN=[25,50,75,100,125,150,2500];
@@ -531,8 +531,9 @@ function auMelhor(k){
 }
 const auModo=k=>AU.c||auMelhor(k);
 function auCop(e){AU.c=e;auRe()}
-function auTxt(k){const[d,s]=k.split(':'),E=auModo(k),S=auSets(d,+s)[E];return `🔢 *MILHARES ${AUE[E].toUpperCase()}* · ${d.slice(8)}/${d.slice(5,7)} ${slotTime(d,+s)}\n\n`+S.map((L,b)=>`${AE[b]} *${N[b]}*\n`+L.slice().sort((a,z)=>a-z).map(m=>pd(m,4)).join(' ')).join('\n\n')}
+function auTxt(k,e){const[d,s]=k.split(':'),E=e||auModo(k),S=auSets(d,+s)[E];return `🔢 *MILHARES ${AUE[E].toUpperCase()}* · ${d.slice(8)}/${d.slice(5,7)} ${slotTime(d,+s)}\n\n`+S.map((L,b)=>`${AE[b]} *${N[b]}*\n`+L.slice().sort((a,z)=>a-z).map(m=>pd(m,4)).join(' ')).join('\n\n')}
 function auCopia(k){copiarTxt(auTxt(k))}
+function auCopiaE(k,e){copiarTxt(auTxt(k,e));AU.cp[k+e]=1;auRe()}
 function auLista(k){
   const[d,s]=k.split(':'),E=auModo(k),S=auSets(d,+s)[E],x=D.find(x=>x.d===d&&x.s===+s),H=x&&x.m?new Set(x.m):null,st=new Set(S.flat());
   const seg=`<button class="${AU.c?'':'on'}" onclick="auCop(null)">Auto</button>`+AUO.map(e=>`<button class="${AU.c===e?'on':''}" onclick="auCop('${e}')">${AUI[e]}</button>`).join('');
@@ -638,7 +639,9 @@ function auDinheiro(ks){
 function vAuto(R){
   try{auAtualiza()}catch(e){}
   const ks=Object.keys(AUG).sort().reverse(),n=ks.length,t=R&&R.t,kn=t?t.d+':'+t.s:null;
-  const prox=t?`<div class="card"><div class="sectionhead"><h2>🤖 Milhares automáticas</h2><span class="pillnote">${slotTime(t.d,t.s)} · ${t.d.slice(8)}/${t.d.slice(5,7)}</span></div><div class="sub" style="margin:4px 0 8px">2.500 milhares novas para o próximo sorteio, 100 por bicho, sem as que saíram nos últimos 2 dias nem as do horário anterior. Cada horário muda. Não aumenta a chance de ganhar.</div><div class="row"><button class="ml-s" onclick="auCopia('${kn}')">Copiar as 2.500 ${AUI[auModo(kn)]}</button><button class="ml-s" onclick="auAbre('${kn}')">${AU.k===kn?'Fechar':'Ver por bicho'}</button></div>${AU.k===kn?auLista(kn):''}</div>`:'';
+  const rec=kn?auMelhor(kn):null,NC={f:'Frio',q:'Quente',i:'Inteligente',r:'Aleatório'};
+  const botoes=kn?`<style>@keyframes pisca{0%,100%{box-shadow:0 0 0 0 rgba(80,150,255,.9);opacity:1}50%{box-shadow:0 0 12px 4px rgba(80,150,255,.9);opacity:.75}}.pisca{animation:pisca 1s infinite;border-color:#60a5fa!important}</style><div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">${AUO.map(e=>{const ok=AU.cp[kn+e];return `<button class="ml-s${e===rec&&!ok?' pisca':''}" style="${ok?'opacity:.55':''}" onclick="auCopiaE('${kn}','${e}')">${ok?'✅':AUI[e]} ${NC[e]}${e===rec&&!ok?' · indicado':''}</button>`}).join('')}</div>`:'';
+  const prox=t?`<div class="card"><div class="sectionhead"><h2>🤖 Milhares automáticas</h2><span class="pillnote">${slotTime(t.d,t.s)} · ${t.d.slice(8)}/${t.d.slice(5,7)}</span></div><div class="sub" style="margin:4px 0 8px">2.500 milhares novas para o próximo sorteio, 100 por bicho, sem as que saíram nos últimos 2 dias nem as do horário anterior. Cada horário muda. Não aumenta a chance de ganhar.</div>${botoes}<div class="row"><button class="ml-s" onclick="auAbre('${kn}')">${AU.k===kn?'Fechar':'Ver por bicho'}</button></div>${AU.k===kn?auLista(kn):''}</div>`:'';
   AU.d=AU.d||{};
   const dias={};ks.forEach(k=>(dias[k.slice(0,10)]=dias[k.slice(0,10)]||[]).push(k));
   const gr='display:grid;grid-template-columns:64px repeat(4,1fr);gap:4px;align-items:center';
@@ -662,7 +665,11 @@ function vAuto(R){
     const tot=['i','f','q','r'].map(e=>L.reduce((a,k)=>a+hv(k,e)[1],0)),max=Math.max(...tot),b=tot.map(v=>max>0&&v===max);
     const topo=`<div style="${gr};margin-top:8px;text-align:center;font-size:12px;color:var(--mu)"><span>Hora</span>${['🧠<br>Intelig.','❄️<br>Frio','🔥<br>Quente','🎲<br>Aleat.'].map((t,n)=>faixa(b[n],t,'border-radius:10px 10px 0 0')).join('')}</div>`;
     const pe=`<div style="${gr};text-align:center;font-weight:700"><span class="mu">Total</span>${tot.map((v,n)=>faixa(b[n],v,'border-radius:0 0 10px 10px')).join('')}</div>`;
-    return `<details ${open?'open':''} style="border-top:1px solid var(--s3);padding:10px 0"><summary style="cursor:pointer" onclick="AU.d['${d}']=!this.parentNode.open"><b>📅 ${d.slice(8)}/${d.slice(5,7)}</b> <span class="mu">${L.length} ${L.length===1?'horário':'horários'}</span></summary>${topo}${L.map(k=>linhaH(k,b)).join('')}${pe}</details>`}).join('');
+    const cst=L.length*AU.n/100,mo=v=>'R$ '+Math.abs(v).toFixed(2).replace('.',','),tg=tot.reduce((a,v)=>a+v,0);
+    const rl=['i','f','q','r'].map(e=>{const p1=L.reduce((a,k)=>a+hv(k,e)[0],0),tt=L.reduce((a,k)=>a+hv(k,e)[1],0),ou=tt-p1,ga=p1*PAY.mi/100+ou*PAY.m5/100,sa=ga-cst;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--s3)"><span>${{i:'🧠',f:'❄️',q:'🔥',r:'🎲'}[e]} ${p1}×1º (${mo(p1*PAY.mi/100)}) + ${ou}×2º-5º (${mo(ou*PAY.m5/100)})<br><small class="mu">ganhou ${mo(ga)} · gastou ${mo(cst)}</small></span><b style="color:${sa<0?'#f87171':'#4ade80'};white-space:nowrap">${sa<0?'−':'+'}${mo(sa)}</b></div>`}).join('');
+    const resumo=`<div style="margin-top:10px"><div style="text-align:center;font-weight:700;padding:6px 0">Total do dia: ${tg} acertos</div><div class="sub" style="margin:4px 0">Jogando R$ 0,01 por milhar = ${mo(AU.n/100)} por horário. Verde: 1º prêmio paga ${mo(PAY.mi/100)} e os demais ${mo(PAY.m5/100)}. Amarelo: ${mo(PAY.m5/100)} cada. Apagado: nada.</div>${rl}</div>`;
+    return `<details ${open?'open':''} style="border-top:1px solid var(--s3);padding:10px 0"><summary style="cursor:pointer" onclick="AU.d['${d}']=!this.parentNode.open"><b>📅 ${d.slice(8)}/${d.slice(5,7)}</b> <span class="mu">${L.length} ${L.length===1?'horário':'horários'}</span></summary>${topo}${L.map(k=>linhaH(k,b)).join('')}${pe}${resumo}</details>`}).join('');
   const NN=AU.n,nome=NN===2500?'as 2.500':NN,porB=NN===2500?'100 por bicho':(NN/25)+(NN===25?' por bicho':' por bicho (as melhores de cada)');
   const seg=`<div class="seg" style="margin:8px 0;overflow-x:auto">${AUN.map(v=>`<button style="flex:1 0 auto;padding:8px 9px;font-size:13px" class="${NN===v?'on':''}" onclick="auN(${v})">${v===2500?'2.500':v}</button>`).join('')}</div>`;
   const ok=ks.filter(k=>hitsN(k,'i')),sorteAlg=(()=>{let p=1;for(let i=0;i<5;i++)p*=(10000-NN-i)/(10000-i);return Math.round(100*(1-p))})(),sorte1=Math.round(1000*NN/10000)/10;
