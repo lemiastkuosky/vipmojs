@@ -1290,8 +1290,56 @@ function resumoTxt(d){
   const cA=R.filter(r=>r.au);
   if(cA.length){const tot=cA.reduce((a,r)=>a+r.au[0],0),hh=cA.filter(r=>r.au[0]).length,p1=cA.filter(r=>r.au[1]).length;
     L.push(`🤖 Milhares automáticas: pegou *${tot}* em ${hh} de ${cA.length} horários${p1?` (1º prêmio: ${p1}×)`:''}`)}
+  L.push('',`💬 *Opinião do Le:* ${resumoOpiniao(R,d)}`);
   L.push('',`_Gerado em ${agora()}_`);
   return L.join('\n');
+}
+// Opinião do Le sobre o dia: texto curto, sem números soltos, escolhido pelo que bateu (e pelo que não bateu)
+function resumoOpiniao(R,d){
+  if(!R||!R.length)return '';
+  const n=R.length,cP=R.filter(r=>r.pal!==null),cM=R.filter(r=>r.mods);
+  const pal=cP.filter(r=>r.pal).length,mc=c=>cM.filter(r=>r.mods[c]).length;
+  const mil=mc('mil'),cent=mc('cent'),dez=mc('dez'),tg=mc('tg'),td=mc('td');
+  const da=R.filter(r=>r.data).length,at=R.filter(r=>r.atr),pu=R.filter(r=>r.pux).length;
+  const cA=R.filter(r=>r.au),au=cA.reduce((a,r)=>a+r.au[0],0),au1=cA.filter(r=>r.au[1]).length;
+  const seed=[...String(d)].reduce((a,c)=>a+c.charCodeAt(0),0)+n,pick=L=>L[seed%L.length];
+  const jn=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+  const x=(v,nm)=>v?(v>1?`${nm} (${v}×)`:nm):null;
+  const fortes=[x(mil,'milhar'),x(cent,'centena'),x(tg,'terno de grupo'),x(td,'terno de dezena')].filter(Boolean);
+  const leves=[x(pal,'palpite de 5 bichos'),x(dez,'dezena'),x(da,'bicho da data'),x(at.length,'atrasado'),x(pu,'puxada')].filter(Boolean);
+  const nLeves=pal+dez+da+at.length+pu;
+  // milhares automáticas: 2.500 milhares cobrem 25%, então o acaso dá uns 1,25 por horário
+  let aut='';
+  if(cA.length){const esp=Math.round(cA.length*1.25);
+    aut=au>=esp*1.3?'pegaram acima do que a sorte daria':au<=esp*0.7?'pegaram abaixo do que a sorte daria':'ficaram na linha do que a sorte daria'}
+  const cnt={};R.forEach(r=>cnt[r.b]=(cnt[r.b]||0)+1);
+  const rp=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  const parcial=n<8?` O dia ainda não acabou (${n} de 8 lançados), então dá tempo de virar.`:'';
+  let t;
+  if(fortes.length){
+    t=pick([`Dia de respeito! ${jn(fortes)} bateu hoje, e isso é coisa rara de ver. 🏆`,
+      `Hoje o bicho foi generoso: ${jn(fortes)} entrou. Modalidade difícil, então vale comemorar. 💎`,
+      `Dia para guardar: ${jn(fortes)} bateu. Não é todo dia que o bicho abre a mão assim. 🔥`]);
+    if(leves.length)t+=` Ainda teve ${jn(leves)}.`;
+  }else if(at.length&&nLeves===at.length){
+    t=`Dia de zebra! 🦓 O atrasado (${at.map(r=>r.h+' '+N[r.b-1]).join(', ')}) furou a fila e ninguém previu; palpite e modalidades zeraram.`+(au>0?` As milhares automáticas ${aut}${au1?'':', sem nenhuma no 1º'}.`:'');
+  }else if(nLeves>=3){
+    t=pick([`Dia bom no varejo: ${jn(leves)}, mas sem milhar, centena ou terno. 🙂`,
+      `Dia razoável: bateu ${jn(leves)}. Faltou só a modalidade grande para ser dia de festa.`]);
+  }else if(nLeves>=1){
+    t=pick([`Dia fraco: só ${jn(leves)} bateu. Nada de milhar, centena ou terno. 😐`,
+      `Dia magrinho: salvou ${jn(leves)}, o resto passou batido.`]);
+  }else if(au>0){
+    t=pick([`Dia ruim para os bichos: zerou palpite e modalidades. Só as milhares automáticas seguraram a onda e ${aut}${au1?'':', sem nenhuma no 1º prêmio'}. 🤖`,
+      `Hoje o palpite foi para o brejo, zero em tudo. As milhares automáticas ${aut}${au1?'':', mas nenhuma no 1º'}. 😴`]);
+  }else{
+    t=pick([`Dia ruim: zero acertos em tudo. Acontece, o bicho não deve nada a ninguém. 🐾`,
+      `Dia de zero a zero: nada bateu. A banca levou a rodada, e amanhã o placar zera. 🥶`,
+      `Hoje o bicho não quis conversa. Nenhum acerto, mas um dia ruim não prova nada sobre o próximo. 🔮`]);
+  }
+  if(at.length&&!pal&&!fortes.length&&nLeves>at.length)t+=` Um atrasado furou a fila (${at.map(r=>r.h+' '+N[r.b-1]).join(', ')}) e ninguém previu: dia de zebra. 🦓`;
+  if(rp&&rp[1]>=3)t+=` O ${N[rp[0]-1]} saiu ${rp[1]} vezes hoje, repetição forte.`;
+  return t+parcial;
 }
 // card direto da tela inicial: só o que acertou ou errou no dia
 function resumoCard(){
@@ -1301,6 +1349,7 @@ function resumoCard(){
     return `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--s3)"><span>${ic} ${tt}</span>${v}</div>`};
   const cnt=f=>R.filter(f).length,mc=c=>cM.filter(r=>r.mods[c]).length,cA=R.filter(r=>r.au),au=cA.reduce((a,r)=>a+r.au[0],0);
   return `<section class="card"><div class="sectionhead"><h2>📋 Resumo do dia</h2><span class="pillnote">${R.length} de 8</span></div>`
+    +`<div style="margin:2px 0 10px;padding:12px;border-radius:12px;background:var(--s2);line-height:1.45"><b>🗣️ Opinião do Le</b><div style="margin-top:4px">${esc(resumoOpiniao(R,hd))}</div></div>`
     +row('🎯','Palpite de 5 bichos',cP.filter(r=>r.pal).length,cP.length)
     +row('🏆','Milhar (1º)',mc('mil'),cM.length)+row('💯','Centena (1º)',mc('cent'),cM.length)+row('🔟','Dezena (1º)',mc('dez'),cM.length)
     +row('🎲','Terno de grupo',mc('tg'),cM.length)+row('🎰','Terno de dezena',mc('td'),cM.length)
