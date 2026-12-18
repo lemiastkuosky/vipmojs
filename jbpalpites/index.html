@@ -380,7 +380,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="lgw"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><button id="led" type="button" onclick="event.stopPropagation();ledToque()" aria-live="polite"><i></i><span>verificando…</span></button></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.41.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.44.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -2469,6 +2469,122 @@ function mlOut(){
 }
 function mlCopiar(so,t0){const t=t0!=null?t0:(so?ML.nums:ML.out);try{navigator.clipboard.writeText(t).then(()=>toast(so?'Milhares copiadas':'Mensagem copiada'),()=>toast('Não consegui copiar'))}catch(e){toast('Não consegui copiar')}}
 function mlWa(){const t=ML.out;previa(t,()=>abrirWa(t))}
+/* ---------- Palpitão: 20 dezenas (00–99) por horário ---------- */
+// R$ 1 nas 20 dezenas: conta quantos dos 5 prêmios (final da milhar do 1º ao 5º) caíram dentro das 20. 5 pagam 800, 4 pagam 80, 3 pagam 8; menos que isso não paga.
+const PZ_V=1,PZ_PAGA={5:800,4:80,3:8},PZ_MIN=150,PZ_RJ=100,PZ_SJ=60;
+const PZ_ACASO=(1140*3160*8+4845*80*80+15504*800)/75287520;   // quanto volta por R$ 1 só na sorte (cerca de R$ 0,96)
+let PZV=1;try{PZV=+(LSG('pzv')||1)||1}catch(e){}
+let PZG={};try{PZG=JSON.parse(LSG('pzg')||'{}');if(!PZG||typeof PZG!=='object')PZG={}}catch(e){PZG={}}
+let PZI=0,PZC=null,PZD=false;
+const setPZV=v=>{let x=+String(v).replace(',','.');if(!(x>0))x=1;PZV=x;LSS('pzv',String(x));const y=scrollY;render();scrollTo(0,y)};
+const mvPZ=n=>{PZI=Math.max(0,PZI+n);const y=scrollY;render();scrollTo(0,y)};
+const pzOk=x=>x&&Array.isArray(x.m)&&x.m.length===5&&x.m.every(v=>Number.isInteger(v)&&v>=0&&v<=9999);
+// Três critérios, todos calculados só com o que veio ANTES do horário (z-score: 0 = igual ao esperado pela sorte).
+function pzComp(st,k){
+  const s=k.split(':')[1],wl=st.win.length,el=st.sw[s].length,F=new Array(100),H=new Array(100),A=new Array(100),g=rngS('pz:'+k);
+  for(let z=0;z<100;z++){
+    F[z]=(st.cnt[z]-wl*.05)/Math.sqrt(Math.max(1,wl*.05))+g()*1e-6;
+    H[z]=(st.sc[s][z]-el*.05)/Math.sqrt(Math.max(1,el*.05))+g()*1e-6;
+    A[z]=(Math.min(st.n-st.last[z],60)-20)/20+g()*1e-6;
+  }
+  return [F,H,A];
+}
+const PZ_W0=[.4,.3,.3],PZ_CN=['Frequência recente (100 sorteios)','Frequência neste horário (60 sorteios)','Atraso da dezena'],PZ_ZMIN=2.5,PZ_WN=200;
+const pzPick=(C,w)=>topN(C[0].map((_,z)=>w[0]*C[0][z]+w[1]*C[1][z]+w[2]*C[2][z]),20);
+// Pesos medidos: cada critério sozinho escolhe 20 dezenas por horário; na sorte são 1,00 acerto por horário (desvio 0,876).
+// Só entra no palpite o critério que ganhou do acaso com z ≥ 2,5; se nenhum ganhou, os pesos ficam fixos e o card avisa que não há vantagem comprovada.
+function pzWts(cs){
+  const n=cs[0].n;if(n<PZ_WN)return{w:PZ_W0,z:null,sem:null,m:null};
+  const m=cs.map(c=>c.h/c.n),z=m.map(v=>(v-1)/(0.876/Math.sqrt(n))),p=z.map(v=>v>=PZ_ZMIN?v:0),t=p.reduce((x,y)=>x+y,0);
+  return t>0?{w:p.map(v=>v/t),z,sem:false,m}:{w:PZ_W0,z,sem:true,m};
+}
+function pzRand(k){const g=rngS('pzr:'+k),b=Array.from({length:100},(_,i)=>i);for(let i=99;i>0;i--){const j=Math.floor(g()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b.slice(0,20)}
+const pzHits=(dz,m)=>{const s=new Set(dz);return m.filter(v=>s.has(v%100)).length};
+function pzRun(){
+  const key=D.length+':'+(D.length?D[D.length-1].d+D[D.length-1].s:'')+':'+PZ_V+':'+Object.keys(PZG).length;
+  if(PZC&&PZC.key===key)return PZC;
+  const st={n:0,last:new Array(100).fill(-1e6),win:[],cnt:new Array(100).fill(0),sw:{},sc:{}};
+  for(let s=1;s<=8;s++){st.sw[s]=[];st.sc[s]=new Array(100).fill(0)}
+  const rows=[],cs=[0,1,2].map(()=>({n:0,h:0}));
+  for(const x of D){
+    if(!pzOk(x))continue;
+    const k=x.d+':'+x.s,dzs=x.m.map(v=>v%100);
+    if(st.n>=PZ_MIN){
+      const C=pzComp(st,k),lg=PZG[k],dz=lg&&lg[0]===PZ_V&&Array.isArray(lg[1])&&lg[1].length===20?lg[1].slice():pzPick(C,pzWts(cs).w),
+            h=pzHits(dz,x.m),w=(PZ_PAGA[h]||0),rz=pzRand(k),rh=pzHits(rz,x.m);
+      rows.push({d:x.d,s:x.s,k,dz,h,w,rh,rw:(PZ_PAGA[rh]||0),m:dzs});
+      C.forEach((c,i)=>{cs[i].h+=pzHits(topN(c,20),x.m);cs[i].n++});   // cada critério sozinho, para medir se ganha do acaso
+    }
+    // atualiza o que o sistema "sabe" depois do sorteio
+    st.n++;dzs.forEach(z=>{st.last[z]=st.n;st.cnt[z]++});st.win.push(dzs);
+    if(st.win.length>PZ_RJ)st.win.shift().forEach(z=>st.cnt[z]--);
+    const q=st.sw[x.s],c=st.sc[x.s];q.push(dzs);dzs.forEach(z=>c[z]++);
+    if(q.length>PZ_SJ)q.shift().forEach(z=>c[z]--);
+  }
+  const t=nextSlot(),tk=t.d+':'+t.s;
+  const lg=PZG[tk],nx={t,k:tk,dz:lg&&lg[0]===PZ_V&&Array.isArray(lg[1])&&lg[1].length===20&&!has(t.d,t.s)?lg[1].slice():(st.n>=PZ_MIN?pzPick(pzComp(st,tk),pzWts(cs).w):null)};
+  PZC={key,rows,nx,wt:pzWts(cs),cs};return PZC;
+}
+// Guarda no log o que foi mostrado (próximo horário) e o resultado conferido; vai para o backup JSON em log_palpitao.
+function pzSync(){
+  try{
+    const P=pzRun();let mud=false;
+    const up=(k,v)=>{if(JSON.stringify(PZG[k])!==JSON.stringify(v)){PZG[k]=v;mud=true}};
+    P.rows.slice(-600).forEach(r=>up(r.k,[PZ_V,r.dz,r.h]));
+    if(P.nx.dz&&!has(P.nx.t.d,P.nx.t.s)&&!T.match(/^[dl]$/))up(P.nx.k,[PZ_V,P.nx.dz]);
+    const ks=Object.keys(PZG).sort();while(ks.length>650){delete PZG[ks.shift()];mud=true}
+    if(mud){LSS('pzg',JSON.stringify(PZG));PZC=null}
+  }catch(e){}
+}
+const pzFmt=dz=>dz.slice().sort((a,b)=>a-b).map(pad).join(' ');
+function pzCard(R){
+  const P=pzRun(),td=today(),rows=P.rows;
+  const fm=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fin=L=>{let g=0,w=0,h=[0,0,0,0,0,0],rw=0;for(const r of L){g+=PZV;w+=r.w*PZV;rw+=r.rw*PZV;h[r.h]++}return{g,w,rw,h,n:L.length,sd:w-g}};
+  const sdH=f=>f.n?`<b style="color:${f.sd>0?'var(--gd)':f.sd<0?'#ff6b6b':'inherit'}">${f.sd>0?'+':f.sd<0?'−':''}${fm(Math.abs(f.sd))}</b>`:'<b>—</b>';
+  // próximo horário
+  const nx=P.nx,nxH=nx.dz
+    ?`<div class="hp-nx" role="button" tabindex="0" style="cursor:pointer" onclick="copiaGrupos('${pzFmt(nx.dz)}')"><div class="sub" style="margin:0 0 6px">Para ${slotTime(nx.t.d,nx.t.s)} (${nx.t.d.slice(8)}/${nx.t.d.slice(5,7)}) · toque para copiar as 20</div><div class="hp-c">${nx.dz.slice().sort((a,b)=>a-b).map(z=>`<span class="num">${pad(z)}</span>`).join('')}</div></div><button class="g wide" style="margin:0 0 4px" onclick="copiaGrupos('${pzFmt(nx.dz)}')">📋 Copiar as 20 dezenas</button>`
+    :`<div class="sub" style="margin:8px 0">Ainda poucos sorteios com milhares (${D.filter(pzOk).length} de ${PZ_MIN} necessários) para sugerir as 20 dezenas.</div>`;
+  if(!rows.length)return `<div class="card"><div class="sectionhead"><h2>🎰 Palpitão</h2><span class="pillnote">20 dezenas</span></div><div class="sub">Sugere as 20 melhores dezenas (00 a 99) para o horário, com base em todos os dados salvos. Acertando 5 das dezenas sorteadas paga R$ 800, 4 paga R$ 80 e 3 paga R$ 8 (por R$ 1).</div>${nxH}</div>`;
+  // dia escolhido
+  const dias=[];rows.forEach(r=>{let g=dias[dias.length-1];if(!g||g.d!==r.d){g={d:r.d,L:[]};dias.push(g)}g.L.push(r)});
+  if(dias[dias.length-1].d!==td)dias.push({d:td,L:[]});
+  PZI=Math.min(PZI,dias.length-1);
+  const gd=dias[dias.length-1-PZI],fd=fin(gd.L),
+        dt=new Date(gd.d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+  const lines=gd.L.slice().sort((a,b)=>a.s-b.s).map(r=>{
+    const set=new Set(r.m),pg=r.w*PZV;
+    const chips=r.dz.slice().sort((a,b)=>a-b).map(z=>`<span class="num${set.has(z)?' hit':''}">${pad(z)}</span>`).join('');
+    return `<div style="padding:9px 0;border-top:1px solid var(--ln)"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px"><b class="num">${slotTime(r.d,r.s)}</b><span style="font-size:13px">saiu <span class="num">${r.m.map(pad).join(' ')}</span></span><span class="hp-o ${r.h>=3?'hit':''}" style="min-width:86px"><b>${r.h} ${r.h===1?'acerto':'acertos'}</b>${r.h>=3?'+R$ '+fm(pg):'gastou R$ '+fm(PZV)}</span></div><div class="hp-c" style="cursor:pointer" onclick="copiaGrupos('${pzFmt(r.dz)}')">${chips}</div></div>`}).join('');
+  const dayHtml=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px"><button class="g" style="min-width:52px" onclick="mvPZ(1)" aria-label="Dia anterior" ${PZI>=dias.length-1?'disabled':''}>◀</button><div style="text-align:center"><b>${gd.d===td?'Hoje · ':''}${dt}</b><div class="sub">${fd.n?`gastou R$ ${fm(fd.g)} · ganhou R$ ${fm(fd.w)} · `:''}${fd.n?`saldo <b style="color:${fd.sd>0?'var(--gd)':fd.sd<0?'#ff6b6b':'inherit'}">${fd.sd>0?'+':fd.sd<0?'−':''}R$ ${fm(Math.abs(fd.sd))}</b>`:'sem sorteio conferido'}</div></div><button class="g" style="min-width:52px" onclick="mvPZ(-1)" aria-label="Próximo dia" ${PZI?'':'disabled'}>▶</button></div>${lines}`;
+  // períodos
+  const ate=k=>{const c=sh(td,-(k-1));return rows.filter(r=>r.d>=c&&r.d<=td)};
+  const per=[['1 dia (hoje)',ate(1)],['5 dias',ate(5)],['10 dias',ate(10)],['15 dias',ate(15)],['30 dias',ate(30)],['Total',rows]].map(([lb,L])=>{
+    const f=fin(L);
+    return `<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1.1fr;gap:6px;padding:9px 0;border-top:1px solid var(--ln);font-size:14px;align-items:center"><span>${lb}<small class="mu" style="display:block;font-size:11px">${f.n} ${f.n===1?'horário':'horários'}</small></span><span class="num">${fm(f.g)}</span><span class="num">${fm(f.w)}</span>${sdH(f)}</div>`}).join('');
+  // vale a pena?
+  const ft=fin(rows),n=ft.n,roi=ft.g?ft.w/ft.g*100:0,rroi=ft.g?ft.rw/ft.g*100:0,
+        mh=rows.reduce((a,r)=>a+r.h,0)/n,z=(mh-1)/(0.876/Math.sqrt(n)),f=v=>v.toFixed(0).replace('.',',');
+  let vv,vc='';
+  if(n<300){vv=`Poucos horários conferidos (${n}). Só dá para opinar com 300 ou mais. Até agora voltou ${f(roi)}% do que foi gasto (na sorte pura volta cerca de ${f(PZ_ACASO*100)}%).`}
+  else if(z>=2.5&&roi>=100){vv=`Está pagando acima da sorte: voltou ${f(roi)}% do gasto e acerta em média ${mh.toFixed(2).replace('.',',')} dezenas por horário (acaso 1,00). Vale seguir acompanhando.`;vc='up'}
+  else if(roi>=100){vv=`Deu lucro (${f(roi)}% do gasto), mas isso ainda cabe na sorte: ${mh.toFixed(2).replace('.',',')} acertos por horário contra 1,00 do acaso. Não dá para dizer que vale a pena.`}
+  else{vv=`Até agora não vale a pena: voltou ${f(roi)}% do que foi gasto, e o aleatório voltou ${f(rroi)}%. Média de ${mh.toFixed(2).replace('.',',')} acertos por horário (acaso 1,00).`;vc='dn'}
+  const wt=P.wt,fz=v=>v.toFixed(1).replace('.',',');
+  const crit=wt.z?`<div style="margin-top:14px"><b>🧮 O que a estatística mostra</b><div class="sub" style="margin:4px 0 6px">Cada critério sozinho, medido em ${P.cs[0].n} horários. Na sorte são 1,00 acerto por horário. Só entra no palpite quem passa de z = ${fz(PZ_ZMIN)} (quase nunca é sorte).</div>${PZ_CN.map((nm,i)=>`<div style="display:grid;grid-template-columns:1.6fr .8fr .7fr .7fr;gap:6px;padding:7px 0;border-top:1px solid var(--ln);font-size:13px;align-items:center"><span>${nm}</span><span class="num">${wt.m[i].toFixed(3).replace('.',',')}</span><span class="num">z ${fz(wt.z[i])}</span><b style="color:${wt.w[i]>0&&wt.sem===false?'var(--gd)':'inherit'}">${wt.sem===false?Math.round(wt.w[i]*100)+'%':'0%'}</b></div>`).join('')}<div class="sub" style="margin-top:6px">${wt.sem?'Nenhum critério ganhou do acaso: neste momento qualquer conjunto de 20 dezenas tem a mesma chance, e o palpite usa pesos fixos só para montar a lista. Não há vantagem comprovada.':'Os pesos acima são recalculados a cada horário com os dados já conferidos.'}</div></div>`:`<div class="sub" style="margin-top:14px">🧮 A estatística por critério aparece com ${PZ_WN} horários conferidos (hoje: ${P.cs[0].n}).</div>`;
+  const dist=[3,4,5].map(h=>`${h} acertos: ${ft.h[h]}×`).join(' · ');
+  return `<div class="card" data-pz="1"><div class="sectionhead"><h2>🎰 Palpitão</h2><span class="pillnote">20 dezenas</span></div>
+  <div class="sub">As 20 melhores dezenas (00 a 99) para o horário, escolhidas com todo o histórico salvo: frequência recente, frequência neste horário e atraso, usando só o que veio antes de cada sorteio. Toque nas dezenas para copiar.</div>
+  ${nxH}
+  <div class="v ${vc}" style="margin:10px 0">${vv}</div>
+  ${dayHtml}
+  ${crit}
+  <div style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>💰 Gastou x ganhou</b><label class="sub" style="margin:0;display:flex;align-items:center;gap:6px">R$ por palpite<input inputmode="decimal" value="${String(PZV).replace('.',',')}" onchange="setPZV(this.value)" style="width:64px;min-height:38px;padding:0 8px;text-align:center"></label></div>
+  <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1.1fr;gap:6px;margin-top:8px;font-size:12px;opacity:.7"><span>Período</span><span>Gastou</span><span>Ganhou</span><span>Saldo</span></div>${per}
+  <div class="sub" style="margin-top:6px">Valores em R$. Cada horário é um palpite com as 20 dezenas. R$ 1 paga 800 com 5 acertos, 80 com 4 e 8 com 3; abaixo disso não paga. ${dist}.</div></div>
+  <div class="sub" style="margin-top:8px">Base: ${rows.length} horários conferidos desde ${fmdy(rows[0].d)}, todos refeitos só com dados anteriores a cada sorteio. Cada palpite fica salvo no log e vai no backup JSON (log_palpitao). Nenhum método garante acerto: a sorte pura devolve cerca de R$ ${fm(PZ_ACASO)} por R$ 1.</div></div>`;
+}
 function vP(R){
   if(!D.length)return sugCard(R);
   const F=feats(D,R.t.s,R.t.d),sc=R.S.sc,t=topN(sc,10),mx=Math.max(...sc)||1;
@@ -2480,7 +2596,7 @@ function vP(R){
   if(n<60){v=`Poucos dados: o funil só é testado depois de ${MIN} sorteios e só dá para confiar com 100 ou mais testados. Hoje: ${n}.`}
   else if(pp<.01){v=`O funil acertou o 1º prêmio ${h} de ${n} vezes (acaso: ${e.toFixed(0)}). A chance de isso ser só sorte é ${fp(pp)}. Passa do que a sorte explica, mas siga acompanhando.`;c='up'}
   else{v=`O funil acertou o 1º prêmio ${h} de ${n} vezes (acaso: ${e.toFixed(0)}). A chance de ser só sorte é ${fp(pp)}: ainda sem vantagem comprovada sobre o acaso.`;c='dn'}
-  return `${mlCard(R)}<div class="card"><h2 style="margin-bottom:6px">Ranking dos bichos</h2>${rows}</div><div class="v ${c}">${v}</div>${vH(R,1)}`;
+  return `${pzCard(R)}${mlCard(R)}<div class="card"><h2 style="margin-bottom:6px">Ranking dos bichos</h2>${rows}</div><div class="v ${c}">${v}</div>${vH(R,1)}`;
 }
 function modSummaryText(nm,m,exp,pct,pp,up){
   if(!m.n)return 'Ainda não há sorteios suficientes para avaliar esta modalidade.';
@@ -2541,7 +2657,9 @@ function abStats(R,all){
   return {n:L.length,rows,d};
 }
 let HPN=5,HPI=0,HPV=1;try{HPV=+(localStorage.getItem('hpv')||1)||1}catch(e){}try{HPN=+localStorage.getItem('hpn')||5}catch(e){}
-const HP_PAGA=20;   // cada R$ 1 no bicho paga 20 (R$ 5 paga 100)
+let HPM=1;try{HPM=+(localStorage.getItem('hpm')||1)||1}catch(e){}
+const HP_PAGA={1:20,5:4,10:2};   // por R$ 1 no grupo: 1º prêmio paga 20, 1º ao 5º paga 4, 1º ao 10º paga 2
+const setHPM=m=>{HPM=m;LSS('hpm',String(m));const y=scrollY;render();scrollTo(0,y)};
 const setHPV=v=>{let x=+String(v).replace(',','.');if(!(x>0))x=1;HPV=x;LSS('hpv',String(x));const y=scrollY;render();scrollTo(0,y)};
 const setHPN=n=>{HPN=n;LSS('hpn',String(n));const y=scrollY;render();scrollTo(0,y)},mvHP=n=>{HPI=Math.max(0,HPI+n);const y=scrollY;render();scrollTo(0,y)};
 (()=>{let x0=0,y0=0,ok=false;
@@ -2570,14 +2688,22 @@ function histPalCard(R){
       const p=e.x.p[0],ok=hpLista(e,n).includes(p-1);
       return `<div class="hp-r"><span class="hp-t num">${slotTime(e.x.d,e.x.s)}</span><span class="hp-c">${hpChips(hpLista(e,n),n,p)}</span><span class="hp-o ${ok?'hit':''}"><b>${ok?'✓ acertou':'✗ errou'}</b>saiu ${AE[p-1]} ${N[p-1]}</span></div>`}).join('');
     const fm=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2});
-    const fin=L=>{let h=0;L.forEach(e=>{if(hpLista(e,n).includes(e.x.p[0]-1))h++});return{g:L.length*n*HPV,w:h*HP_PAGA*HPV}};
+    const fin=L=>{let h=0;
+      for(const e of L){const li=hpLista(e,n),P=e.x.p;
+        if(HPM===1){if(li.includes(P[0]-1))h++}
+        else if(HPM===5){h+=li.filter(b=>P.slice(0,5).includes(b+1)).length}
+        else{if(P.length<10)return{g:L.length*n*HPV,w:null};h+=li.filter(b=>P.slice(0,10).includes(b+1)).length}}
+      return{g:L.length*n*HPV,w:h*HP_PAGA[HPM]*HPV}};
     const ate=k=>{const c=sh(td,-(k-1));return log.filter(e=>e.x.d>=c&&e.x.d<=td)};
     const fl=[[g.d===td?'Hoje':dt,g.L],['10 dias',ate(10)],['15 dias',ate(15)],['30 dias',ate(30)]].map(([lb,L])=>{
-      const f=fin(L),sd=f.w-f.g;
-      return `<div style="display:grid;grid-template-columns:1.1fr 1fr 1fr 1.2fr;gap:6px;padding:9px 0;border-top:1px solid var(--ln);font-size:14px;align-items:center"><span>${lb}</span><span>${fm(f.g)}</span><span>${fm(f.w)}</span><b style="color:${sd>0?'var(--gd)':sd<0?'#ff6b6b':'inherit'}">${sd>0?'+':sd<0?'−':''}${fm(Math.abs(sd))}</b></div>`}).join('');
+      const f=fin(L),sd=f.w==null?0:f.w-f.g;
+      return `<div style="display:grid;grid-template-columns:1.1fr 1fr 1fr 1.2fr;gap:6px;padding:9px 0;border-top:1px solid var(--ln);font-size:14px;align-items:center"><span>${lb}</span><span>${fm(f.g)}</span><span>${f.w==null?'—':fm(f.w)}</span>${f.w==null?'<b>—</b>':`<b style="color:${sd>0?'var(--gd)':sd<0?'#ff6b6b':'inherit'}">${sd>0?'+':sd<0?'−':''}${fm(Math.abs(sd))}</b>`}</div>`}).join('');
+    const mseg=`<div class="seg" style="margin:10px 0 0">${[[1,'1º prêmio','paga 20'],[5,'1º ao 5º','paga 4'],[10,'1º ao 10º','paga 2']].map(([v,t,u])=>`<button style="flex:1;padding:8px 4px;font-size:13px" class="${HPM===v?'on':''}" onclick="setHPM(${v})">${t}<br><small>${u}</small></button>`).join('')}</div>`;
+    const L30=ate(30),melhor=L30.length>=30?[1,5,7,10,12,15].map(k=>{const hh=L30.filter(e=>hpLista(e,k).includes(e.x.p[0]-1)).length,r=hh/L30.length,c=k/25;return{k,r,c,ed:r-c,se:Math.sqrt(c*(1-c)/L30.length)}}).sort((a,b)=>b.ed-a.ed)[0]:null;
+    const melhorHtml=melhor?`<div class="sub" style="margin-top:8px">🏅 Melhor em 30 dias (1º prêmio): <b>${melhor.k} ${melhor.k===1?'bicho':'bichos'}</b> · acertou ${(melhor.r*100).toFixed(1).replace('.',',')}% · a sorte daria ${(melhor.c*100).toFixed(1).replace('.',',')}% · ${melhor.ed>=2*melhor.se?'diferença maior que o ruído, vale acompanhar':'diferença dentro do que a sorte explica'}.</div>`:'';
     const finHtml=`<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>💰 Gastou x ganhou</b><label class="sub" style="margin:0;display:flex;align-items:center;gap:6px">R$ por bicho<input inputmode="decimal" value="${String(HPV).replace('.',',')}" onchange="setHPV(this.value)" style="width:64px;min-height:38px;padding:0 8px;text-align:center"></label></div>
-      <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr 1.2fr;gap:6px;margin-top:8px;font-size:12px;opacity:.7"><span>Período</span><span>Gastou</span><span>Ganhou</span><span>Saldo</span></div>${fl}
-      <div class="sub" style="margin-top:6px">Valores em R$, com ${n} ${n===1?'bicho':'bichos'} por sorteio e acerto no 1º prêmio (R$ 1 paga ${HP_PAGA}). Vem do log de sorteios conferidos.</div></div>`;
+      ${mseg}<div style="display:grid;grid-template-columns:1.1fr 1fr 1fr 1.2fr;gap:6px;margin-top:8px;font-size:12px;opacity:.7"><span>Período</span><span>Gastou</span><span>Ganhou</span><span>Saldo</span></div>${fl}
+      <div class="sub" style="margin-top:6px">Valores em R$, com ${n} ${n===1?'bicho':'bichos'} por sorteio. ${HPM===1?'Acerto só no 1º prêmio (R$ 1 paga 20).':HPM===5?'Cada bicho que sai em qualquer dos 5 prêmios paga 4 por R$ 1 (conto uma vez por bicho).':'Só tenho os resultados do 1º ao 5º, então não dá pra calcular o 1º ao 10º.'} Vem do log de sorteios conferidos.</div>${melhorHtml}</div>`;
     const corpo=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px">
     <button class="g" style="min-width:52px" onclick="mvHP(1)" aria-label="Dia anterior" ${HPI>=dias.length-1?'disabled':''}>◀</button>
     <div style="text-align:center"><b>${g.d===td?'Hoje · ':''}${dt}</b><div class="sub">${g.L.length?`${ac} de ${g.L.length} ${g.L.length===1?'acerto':'acertos'}`:'sem sorteio conferido'}</div></div>
@@ -2867,7 +2993,7 @@ function vD(){
 }
 function bkpJson(){
   try{auAtualiza(true)}catch(e){}
-  const payload={app:'Palpite do Le',format:2,exportedAt:new Date().toISOString(),draws:D,metodo:{...VAR,nota:'n=novo (mostrado), o=antigo, r=aleatório; t=5 bichos (índice 0-24), x=bicho principal (1-25); u=puxada [bicho anterior, 4 puxados (1-25), 1 se estava aparecendo na mensagem ou 0 se só registrada]',puxada_contagem_desde:PUX_INI,milhares_auto:{v:AU_V,desde:AU_INI,formato:'k=data:horário → [versão, depois para frio, quente, inteligente e aleatório: milhar 1º (0/1), milhares das 5 que entraram, centenas 1º, centenas dos 5]; as milhares são refeitas pelo app, não ficam no backup',sugestao:'k=data:horário → [versão, modo automático (índice em f,q,i,r), bicho (posição 0-24 na sugestão) de cada uma das 5 milhares que estava no conjunto automático (-1 = fora), depois a posição 0-99 de cada uma das 5 milhares na lista do bicho para f,q,i,r (-1 = fora)]'}},log_palpites:FRZ,log_milhares:MLG,log_milhares_auto:AUG,log_sugestao_milhares:SGM,avisos_acima_do_acaso:AVL};
+  const payload={app:'Palpite do Le',format:2,exportedAt:new Date().toISOString(),draws:D,metodo:{...VAR,nota:'n=novo (mostrado), o=antigo, r=aleatório; t=5 bichos (índice 0-24), x=bicho principal (1-25); u=puxada [bicho anterior, 4 puxados (1-25), 1 se estava aparecendo na mensagem ou 0 se só registrada]',palpitao:{v:PZ_V,nota:'k=data:horário → [versão, 20 dezenas (00-99) sugeridas, acertos entre os 5 prêmios (só depois do sorteio)]. Paga R$ 1: 3 acertos 8, 4 acertos 80, 5 acertos 800'},puxada_contagem_desde:PUX_INI,milhares_auto:{v:AU_V,desde:AU_INI,formato:'k=data:horário → [versão, depois para frio, quente, inteligente e aleatório: milhar 1º (0/1), milhares das 5 que entraram, centenas 1º, centenas dos 5]; as milhares são refeitas pelo app, não ficam no backup',sugestao:'k=data:horário → [versão, modo automático (índice em f,q,i,r), bicho (posição 0-24 na sugestão) de cada uma das 5 milhares que estava no conjunto automático (-1 = fora), depois a posição 0-99 de cada uma das 5 milhares na lista do bicho para f,q,i,r (-1 = fora)]'}},log_palpites:FRZ,log_palpitao:PZG,log_milhares:MLG,log_milhares_auto:AUG,log_sugestao_milhares:SGM,avisos_acima_do_acaso:AVL};
   const blob=new Blob([JSON.stringify(payload)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='palpite-do-le-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   LSS('bk',today());toast('Backup JSON gerado');render();
@@ -2885,6 +3011,7 @@ function imJson(f){
     if(data&&data.log_milhares_auto&&typeof data.log_milhares_auto==='object'){for(const k of Object.keys(data.log_milhares_auto)){if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!AUG[k]&&Array.isArray(data.log_milhares_auto[k])&&data.log_milhares_auto[k].length===17)AUG[k]=data.log_milhares_auto[k]}LSS('aug',JSON.stringify(AUG))}
     if(data&&data.log_sugestao_milhares&&typeof data.log_sugestao_milhares==='object'){for(const k of Object.keys(data.log_sugestao_milhares)){const g=data.log_sugestao_milhares[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!SGM[k]&&Array.isArray(g)&&g.length===27&&g[0]===AU_V)SGM[k]=g}LSS('sgm',JSON.stringify(SGM))}
     if(data&&data.log_palpites&&typeof data.log_palpites==='object'){for(const k of Object.keys(data.log_palpites)){if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!FRZ[k])FRZ[k]=data.log_palpites[k]}LSS('frz',JSON.stringify(FRZ))}
+    if(data&&data.log_palpitao&&typeof data.log_palpitao==='object'){for(const k of Object.keys(data.log_palpitao)){const g=data.log_palpitao[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!PZG[k]&&Array.isArray(g)&&g[0]===PZ_V&&Array.isArray(g[1])&&g[1].length===20&&g[1].every(v=>Number.isInteger(v)&&v>=0&&v<=99))PZG[k]=g}LSS('pzg',JSON.stringify(PZG));PZC=null}
     if(data&&Array.isArray(data.log_milhares)){data.log_milhares.forEach(g=>{if(g&&Number.isFinite(g.t)&&(g.b||g.m)&&!MLG.some(x=>x.t===g.t))MLG.push(mlNorm(g))});mlSave()}
     if(data&&Array.isArray(data.avisos_acima_do_acaso)){data.avisos_acima_do_acaso.forEach(v=>{if(v&&Number.isInteger(v.j)&&v.j>=0&&v.j<MOD.length&&typeof v.ini==='string'&&!AVL.some(a=>a.j===v.j&&a.ini===v.ini))AVL.push(v)});LSS('avl',JSON.stringify(AVL))}
     if(!n&&!f&&!ig)throw Error('Nenhum sorteio válido encontrado');save();auto();toast(`${n} novos · ${f} completados · ${ig} já existiam (nada foi substituído)`);render();
@@ -2965,6 +3092,7 @@ function render(){
   s.textContent=late?'⚠ Falta o backup de hoje (toque na engrenagem ⚙️)':FRASES[fr];
   s.className='sub'+(late?' warn':'');
   LR=run();freeze(LR);ppSync(LR);
+  pzSync();
   $('#v').innerHTML=T==='h'?vH(LR):T==='c'?vC(LR):T==='l'?vL(LR):T==='p'?vP(LR):T==='a'?vN(LR):T==='b'?vB():temaCard()+atlCard()+vD();
   try{auAtualiza()}catch(e){}   // confere acerto/erro das milhares de cada horário já sorteado
 }
