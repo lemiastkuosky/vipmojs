@@ -380,7 +380,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="lgw"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><button id="led" type="button" onclick="event.stopPropagation();ledToque()" aria-live="polite"><i></i><span>verificando…</span></button></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.44.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.44.1</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -2472,7 +2472,16 @@ function mlWa(){const t=ML.out;previa(t,()=>abrirWa(t))}
 /* ---------- Palpitão: 20 dezenas (00–99) por horário ---------- */
 // R$ 1 nas 20 dezenas: conta quantos dos 5 prêmios (final da milhar do 1º ao 5º) caíram dentro das 20. 5 pagam 800, 4 pagam 80, 3 pagam 8; menos que isso não paga.
 const PZ_V=1,PZ_PAGA={5:800,4:80,3:8},PZ_MIN=150,PZ_RJ=100,PZ_SJ=60;
-const PZ_ACASO=(1140*3160*8+4845*80*80+15504*800)/75287520;   // quanto volta por R$ 1 só na sorte (cerca de R$ 0,96)
+const PZ_AC=(()=>{   // chance pura: 5 dezenas sorteadas ao acaso (podem repetir; repetida conta uma vez), 20 escolhidas entre 100
+  let st={'0,0':1};
+  for(let t=0;t<5;t++){const n={},add=(a,b,p)=>{const k=a+','+b;n[k]=(n[k]||0)+p};
+    for(const k in st){const[a,b]=k.split(',').map(Number),p=st[k];add(a+1,b,p*(20-a)/100);add(a,b,p*(a+b)/100);add(a,b+1,p*(80-b)/100)}
+    st=n}
+  const pk=[0,0,0,0,0,0];for(const k in st)pk[+k.split(',')[0]]+=st[k];
+  let ev=0,mu=0,m2=0;pk.forEach((q,h)=>{ev+=(PZ_PAGA[h]||0)*q;mu+=h*q;m2+=h*h*q});
+  return{ev,mu,sd:Math.sqrt(m2-mu*mu)};
+})();
+const PZ_ACASO=PZ_AC.ev,PZ_MU=PZ_AC.mu,PZ_SD=PZ_AC.sd,fz2=v=>v.toFixed(2).replace('.',',');   // quanto volta por R$ 1 só na sorte e acertos médios por horário
 let PZV=1;try{PZV=+(LSG('pzv')||1)||1}catch(e){}
 let PZG={};try{PZG=JSON.parse(LSG('pzg')||'{}');if(!PZG||typeof PZG!=='object')PZG={}}catch(e){PZG={}}
 let PZI=0,PZC=null,PZD=false;
@@ -2491,15 +2500,15 @@ function pzComp(st,k){
 }
 const PZ_W0=[.4,.3,.3],PZ_CN=['Frequência recente (100 sorteios)','Frequência neste horário (60 sorteios)','Atraso da dezena'],PZ_ZMIN=2.5,PZ_WN=200;
 const pzPick=(C,w)=>topN(C[0].map((_,z)=>w[0]*C[0][z]+w[1]*C[1][z]+w[2]*C[2][z]),20);
-// Pesos medidos: cada critério sozinho escolhe 20 dezenas por horário; na sorte são 1,00 acerto por horário (desvio 0,876).
+// Pesos medidos: cada critério sozinho escolhe 20 dezenas por horário; na sorte são ~0,98 acerto por horário (dezena repetida conta uma vez).
 // Só entra no palpite o critério que ganhou do acaso com z ≥ 2,5; se nenhum ganhou, os pesos ficam fixos e o card avisa que não há vantagem comprovada.
 function pzWts(cs){
   const n=cs[0].n;if(n<PZ_WN)return{w:PZ_W0,z:null,sem:null,m:null};
-  const m=cs.map(c=>c.h/c.n),z=m.map(v=>(v-1)/(0.876/Math.sqrt(n))),p=z.map(v=>v>=PZ_ZMIN?v:0),t=p.reduce((x,y)=>x+y,0);
+  const m=cs.map(c=>c.h/c.n),z=m.map(v=>(v-PZ_MU)/(PZ_SD/Math.sqrt(n))),p=z.map(v=>v>=PZ_ZMIN?v:0),t=p.reduce((x,y)=>x+y,0);
   return t>0?{w:p.map(v=>v/t),z,sem:false,m}:{w:PZ_W0,z,sem:true,m};
 }
 function pzRand(k){const g=rngS('pzr:'+k),b=Array.from({length:100},(_,i)=>i);for(let i=99;i>0;i--){const j=Math.floor(g()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b.slice(0,20)}
-const pzHits=(dz,m)=>{const s=new Set(dz);return m.filter(v=>s.has(v%100)).length};
+const pzHits=(dz,m)=>{const s=new Set(dz);return [...new Set(m.map(v=>v%100))].filter(v=>s.has(v)).length};   // dezena repetida no mesmo sorteio conta uma vez
 function pzRun(){
   const key=D.length+':'+(D.length?D[D.length-1].d+D[D.length-1].s:'')+':'+PZ_V+':'+Object.keys(PZG).length;
   if(PZC&&PZC.key===key)return PZC;
@@ -2565,14 +2574,14 @@ function pzCard(R){
     return `<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1.1fr;gap:6px;padding:9px 0;border-top:1px solid var(--ln);font-size:14px;align-items:center"><span>${lb}<small class="mu" style="display:block;font-size:11px">${f.n} ${f.n===1?'horário':'horários'}</small></span><span class="num">${fm(f.g)}</span><span class="num">${fm(f.w)}</span>${sdH(f)}</div>`}).join('');
   // vale a pena?
   const ft=fin(rows),n=ft.n,roi=ft.g?ft.w/ft.g*100:0,rroi=ft.g?ft.rw/ft.g*100:0,
-        mh=rows.reduce((a,r)=>a+r.h,0)/n,z=(mh-1)/(0.876/Math.sqrt(n)),f=v=>v.toFixed(0).replace('.',',');
+        mh=rows.reduce((a,r)=>a+r.h,0)/n,z=(mh-PZ_MU)/(PZ_SD/Math.sqrt(n)),f=v=>v.toFixed(0).replace('.',',');
   let vv,vc='';
   if(n<300){vv=`Poucos horários conferidos (${n}). Só dá para opinar com 300 ou mais. Até agora voltou ${f(roi)}% do que foi gasto (na sorte pura volta cerca de ${f(PZ_ACASO*100)}%).`}
-  else if(z>=2.5&&roi>=100){vv=`Está pagando acima da sorte: voltou ${f(roi)}% do gasto e acerta em média ${mh.toFixed(2).replace('.',',')} dezenas por horário (acaso 1,00). Vale seguir acompanhando.`;vc='up'}
-  else if(roi>=100){vv=`Deu lucro (${f(roi)}% do gasto), mas isso ainda cabe na sorte: ${mh.toFixed(2).replace('.',',')} acertos por horário contra 1,00 do acaso. Não dá para dizer que vale a pena.`}
-  else{vv=`Até agora não vale a pena: voltou ${f(roi)}% do que foi gasto, e o aleatório voltou ${f(rroi)}%. Média de ${mh.toFixed(2).replace('.',',')} acertos por horário (acaso 1,00).`;vc='dn'}
+  else if(z>=2.5&&roi>=100){vv=`Está pagando acima da sorte: voltou ${f(roi)}% do gasto e acerta em média ${mh.toFixed(2).replace('.',',')} dezenas por horário (acaso ${fz2(PZ_MU)}). Vale seguir acompanhando.`;vc='up'}
+  else if(roi>=100){vv=`Deu lucro (${f(roi)}% do gasto), mas isso ainda cabe na sorte: ${mh.toFixed(2).replace('.',',')} acertos por horário contra ${fz2(PZ_MU)} do acaso. Não dá para dizer que vale a pena.`}
+  else{vv=`Até agora não vale a pena: voltou ${f(roi)}% do que foi gasto, e o aleatório voltou ${f(rroi)}%. Média de ${mh.toFixed(2).replace('.',',')} acertos por horário (acaso ${fz2(PZ_MU)}).`;vc='dn'}
   const wt=P.wt,fz=v=>v.toFixed(1).replace('.',',');
-  const crit=wt.z?`<div style="margin-top:14px"><b>🧮 O que a estatística mostra</b><div class="sub" style="margin:4px 0 6px">Cada critério sozinho, medido em ${P.cs[0].n} horários. Na sorte são 1,00 acerto por horário. Só entra no palpite quem passa de z = ${fz(PZ_ZMIN)} (quase nunca é sorte).</div>${PZ_CN.map((nm,i)=>`<div style="display:grid;grid-template-columns:1.6fr .8fr .7fr .7fr;gap:6px;padding:7px 0;border-top:1px solid var(--ln);font-size:13px;align-items:center"><span>${nm}</span><span class="num">${wt.m[i].toFixed(3).replace('.',',')}</span><span class="num">z ${fz(wt.z[i])}</span><b style="color:${wt.w[i]>0&&wt.sem===false?'var(--gd)':'inherit'}">${wt.sem===false?Math.round(wt.w[i]*100)+'%':'0%'}</b></div>`).join('')}<div class="sub" style="margin-top:6px">${wt.sem?'Nenhum critério ganhou do acaso: neste momento qualquer conjunto de 20 dezenas tem a mesma chance, e o palpite usa pesos fixos só para montar a lista. Não há vantagem comprovada.':'Os pesos acima são recalculados a cada horário com os dados já conferidos.'}</div></div>`:`<div class="sub" style="margin-top:14px">🧮 A estatística por critério aparece com ${PZ_WN} horários conferidos (hoje: ${P.cs[0].n}).</div>`;
+  const crit=wt.z?`<div style="margin-top:14px"><b>🧮 O que a estatística mostra</b><div class="sub" style="margin:4px 0 6px">Cada critério sozinho, medido em ${P.cs[0].n} horários. Na sorte são ${fz2(PZ_MU)} acerto por horário. Só entra no palpite quem passa de z = ${fz(PZ_ZMIN)} (quase nunca é sorte).</div>${PZ_CN.map((nm,i)=>`<div style="display:grid;grid-template-columns:1.6fr .8fr .7fr .7fr;gap:6px;padding:7px 0;border-top:1px solid var(--ln);font-size:13px;align-items:center"><span>${nm}</span><span class="num">${wt.m[i].toFixed(3).replace('.',',')}</span><span class="num">z ${fz(wt.z[i])}</span><b style="color:${wt.w[i]>0&&wt.sem===false?'var(--gd)':'inherit'}">${wt.sem===false?Math.round(wt.w[i]*100)+'%':'0%'}</b></div>`).join('')}<div class="sub" style="margin-top:6px">${wt.sem?'Nenhum critério ganhou do acaso: neste momento qualquer conjunto de 20 dezenas tem a mesma chance, e o palpite usa pesos fixos só para montar a lista. Não há vantagem comprovada.':'Os pesos acima são recalculados a cada horário com os dados já conferidos.'}</div></div>`:`<div class="sub" style="margin-top:14px">🧮 A estatística por critério aparece com ${PZ_WN} horários conferidos (hoje: ${P.cs[0].n}).</div>`;
   const dist=[3,4,5].map(h=>`${h} acertos: ${ft.h[h]}×`).join(' · ');
   return `<div class="card" data-pz="1"><div class="sectionhead"><h2>🎰 Palpitão</h2><span class="pillnote">20 dezenas</span></div>
   <div class="sub">As 20 melhores dezenas (00 a 99) para o horário, escolhidas com todo o histórico salvo: frequência recente, frequência neste horário e atraso, usando só o que veio antes de cada sorteio. Toque nas dezenas para copiar.</div>
