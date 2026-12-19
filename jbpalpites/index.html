@@ -380,7 +380,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="lgw"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><button id="led" type="button" onclick="event.stopPropagation();ledToque()" aria-live="polite"><i></i><span>verificando…</span></button></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.48.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.49.1</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -533,20 +533,41 @@ function auMelhor(k){
 }
 const auModo=k=>AU.c||auMelhor(k);
 function auCop(e){AU.c=e;auRe()}
-function auTxt(k,e){const[d,s]=k.split(':'),E=e||auModo(k),S=auSets(d,+s)[E].map(L=>L.slice(0,AU.n/25));return `🔢 *MILHARES ${AUE[E].toUpperCase()}* · ${d.slice(8)}/${d.slice(5,7)} ${slotTime(d,+s)} · ${AU.n.toLocaleString('pt-BR')}\n\n`+S.map((L,b)=>`${AE[b]} *${N[b]}*\n`+L.slice().sort((a,z)=>a-z).map(m=>pd(m,4)).join(' ')).join('\n\n')}
-function auCopia(k){copiarTxt(auTxt(k))}
-function auCopiaE(k,e){copiarTxt(auTxt(k,e));AU.cp[k+e+AU.n]=1;auRe()}
+// ---- lista copiada fica guardada (a tela recalcula, então sem isso a cópia some se os dados mudarem) ----
+let AUMSG='';let AUC={};try{AUC=JSON.parse(localStorage.getItem('auc')||'{}')}catch(e){}
+function aucSalva(k,e,S){
+  try{
+    AUC[k+':'+e]={t:Date.now(),s:S.map(L=>L.map(m=>m.toString(36).padStart(3,'0')).join('')).join('|')};
+    Object.keys(AUC).sort((a,b)=>AUC[b].t-AUC[a].t).slice(60).forEach(x=>delete AUC[x]);   // guarda as 60 cópias mais recentes
+    LSS('auc',JSON.stringify(AUC));
+  }catch(err){}
+}
+function aucLe(k,e){const a=AUC[k+':'+e];return a?{t:a.t,S:a.s.split('|').map(p=>(p.match(/.{3}/g)||[]).map(v=>parseInt(v,36)))}:null}
+// salva=true: é uma cópia. Horário já sorteado com cópia guardada reaproveita a guardada; senão calcula e guarda.
+function auTxt(k,e,salva){const[d,s]=k.split(':'),E=e||auModo(k);let S=auSets(d,+s)[E].map(L=>L.slice(0,AU.n/25));
+  if(salva){const C=aucLe(k,E),h=slotTime(d,+s);
+    if(C&&has(d,+s)){S=C.S;AUMSG=`📌 Cópia guardada às ${hhmm(C.t)} · sorteio das ${h}`}
+    else{
+      if(!C)AUMSG=`Copiado · milhares do sorteio das ${h}`;
+      else{const a=new Set(C.S.flat()),dif=S.flat().filter(m=>!a.has(m)).length;
+        AUMSG=dif?`🔄 Lista nova para o sorteio das ${h} · ${dif} milhares diferentes da copiada às ${hhmm(C.t)}`:`⚠️ Mesmas milhares de antes · sorteio das ${h} (copiadas às ${hhmm(C.t)})`}
+      aucSalva(k,E,S)}}
+  return `🔢 *MILHARES ${AUE[E].toUpperCase()}* · ${d.slice(8)}/${d.slice(5,7)} ${slotTime(d,+s)} · ${AU.n.toLocaleString('pt-BR')}\n\n`+S.map((L,b)=>`${AE[b]} *${N[b]}*\n`+L.slice().sort((a,z)=>a-z).map(m=>pd(m,4)).join(' ')).join('\n\n')}
+function auCopia(k){const t=auTxt(k,null,true);copiarTxt(t,AUMSG)}
+function auCopiaE(k,e){const t=auTxt(k,e,true);copiarTxt(t,AUMSG);AU.cp[k+e+AU.n]=1;auRe()}
 // toque no título da coluna (🔥 Quente etc.): copia as N milhares selecionadas desse modo para o próximo sorteio
 function auCopiaN(e){const t=LR&&LR.t;if(!t)return toast('Sem próximo horário');auCopiaE(t.d+':'+t.s,e)}
 const auSegN=()=>`<div class="seg" style="margin:8px 0;overflow-x:auto">${AUN.map(v=>`<button style="flex:1 0 auto;padding:8px 5px;font-size:12.5px" class="${AU.n===v?'on':''}" onclick="auN(${v})">${v.toLocaleString('pt-BR')}</button>`).join('')}</div>`;
 function auLista(k){
-  const[d,s]=k.split(':'),E=auModo(k),S=auSets(d,+s)[E].map(L=>L.slice(0,AU.n/25)),x=D.find(x=>x.d===d&&x.s===+s),H=x&&x.m?new Set(x.m):null,st=new Set(S.flat());
+  const[d,s]=k.split(':'),E=auModo(k),S0=auSets(d,+s)[E].map(L=>L.slice(0,AU.n/25)),C=aucLe(k,E),S=C?C.S:S0,x=D.find(x=>x.d===d&&x.s===+s),H=x&&x.m?new Set(x.m):null,st=new Set(S.flat());
+  const dif=C?(()=>{const a=new Set(S0.flat());return S.flat().filter(m=>!a.has(m)).length})():0;
+  const nota=C?`<div class="sub" style="margin:6px 0">📌 Lista que você copiou em ${agoraT(C.t)}${dif?` · <b style="color:#fbbf24">${dif} milhares diferem da lista recalculada hoje</b>`:' · igual à recalculada hoje'}</div>`:'';
   const seg=`<button class="${AU.c?'':'on'}" onclick="auCop(null)">Auto</button>`+AUO.map(e=>`<button class="${AU.c===e?'on':''}" onclick="auCop('${e}')">${AUI[e]}</button>`).join('');
   const ac=H?x.m.map((m,i)=>st.has(m)?`${pd(m,4)} (${N[bo(m)-1]}, ${i+1}º)`:null).filter(Boolean):[];
   const res=H?`<div class="sub" style="margin:6px 0">${ac.length?'🎯 Acertou: <b style="color:#4ade80">'+ac.join(' · ')+'</b>':'❌ Nenhuma das 5 milhares estava no conjunto.'}</div>`:'';
   const rows=S.map((L,b)=>{const l=L.slice().sort((a,z)=>a-z),h=H?l.filter(m=>H.has(m)).length:0;
     return `<details style="margin:4px 0"><summary style="cursor:pointer">${AE[b]} ${N[b]} · ${L.length}${H?` · <b style="color:${h?'#4ade80':'inherit'}">${h} ${h===1?'acerto':'acertos'}</b>`:''}</summary><div style="font-size:12px;line-height:1.7;word-break:break-word;padding:4px 0">${l.map(m=>H&&H.has(m)?`<b style="color:#4ade80">${pd(m,4)}</b>`:pd(m,4)).join(' ')}</div></details>`}).join('');
-  return `<div class="seg" style="margin:8px 0">${seg}</div><div class="sub">${AUI[E]} ${AUE[E]}${AU.c?'':' (automático)'}</div><div class="row"><button class="ml-s" onclick="auCopia('${k}')">Copiar as ${AU.n.toLocaleString('pt-BR')}</button></div>${res}${rows}`;
+  return `<div class="seg" style="margin:8px 0">${seg}</div><div class="sub">${AUI[E]} ${AUE[E]}${AU.c?'':' (automático)'}</div>${nota}<div class="row"><button class="ml-s" onclick="auCopia('${k}')">Copiar as ${AU.n.toLocaleString('pt-BR')}</button></div>${res}${rows}`;
 }
 // resumo por período: milhares pegas (1º ao 5º) e, embaixo, quantas vezes pegou o 1º prêmio. Os dias contam a partir do último dia conferido.
 function auResumo(ks){
@@ -1303,7 +1324,7 @@ function abrirWa(t){
     try{location.href=u}catch(e2){}
   }
 }
-function copiarTxt(t){try{navigator.clipboard.writeText(t).then(()=>toast('Mensagem copiada'),()=>toast('Não consegui copiar'))}catch(e){toast('Não consegui copiar')}}
+function copiarTxt(t,m){try{navigator.clipboard.writeText(t).then(()=>toast(m||'Mensagem copiada'),()=>toast('Não consegui copiar'))}catch(e){toast('Não consegui copiar')}}
 // prévia antes de compartilhar: mostra o texto (e a imagem, se houver) com Enviar, Copiar e Fechar
 function previa(t,enviar,img){
   const old=document.getElementById('prv');if(old)old.fechar();
