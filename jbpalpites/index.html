@@ -1158,24 +1158,60 @@ function lkHoje(silent){
   if(nowMin()<240)days.unshift(sh(d,-1));   // logo após a meia-noite, confere também o 23:20 de ontem
   return lkSync(days,silent);
 }
+// ---- progresso da busca em lote (barra + contadores) ----
+let LKP=null;   // {on,i,tot,d,n,c,sem,x6s,stop,fim}
+const lkFalta=()=>{const el=D.filter(x=>x.m&&x.m.length===5);return{tot:el.length,ok:el.filter(x=>x.x6&&x.x6.length===5).length}};
+function lkProgHtml(){
+  const f=lkFalta(),pc=f.tot?Math.round(100*f.ok/f.tot):0,tudo=f.tot>0&&f.ok>=f.tot;
+  let h=`<div class="sub" style="margin:12px 0 4px">Com 1º ao 10º: <b>${f.ok}</b> de ${f.tot} sorteios (${pc}%)${tudo?' · tudo completo ✓':' · faltam '+(f.tot-f.ok)}</div><div class="bar${tudo?' ok':''}"><i style="width:${pc}%"></i></div>`;
+  if(LKP&&LKP.on){
+    const p=LKP.tot?Math.round(100*LKP.i/LKP.tot):0;
+    h+=`<div class="sub" style="margin:14px 0 4px">⏳ Baixando ${LKP.d.split('-').reverse().join('/')} · dia ${Math.min(LKP.i+1,LKP.tot)} de ${LKP.tot} (${p}%)</div><div class="bar"><i style="width:${p}%"></i></div><div class="fine">${LKP.n} novos · ${LKP.c} completados com o 6º ao 10º · ${LKP.sem} dias sem resultado no site</div><div class="row"><button class="g" onclick="LKP.stop=1">Parar</button></div>`;
+  }else if(LKP&&LKP.fim)h+=`<div class="fine okk" style="margin-top:10px">${esc(LKP.fim)}</div>`;
+  return h;
+}
+function lkProgUpd(){const e=document.getElementById('lkprog');if(e)e.innerHTML=lkProgHtml()}
+async function lkRun(days){
+  if(LKB||!days.length)return;
+  LKB=true;LKP={on:1,i:0,tot:days.length,d:days[0],n:0,c:0,sem:0,x6s:0,stop:0,fim:''};
+  render();
+  let falhas=0,bloq=false,feitos=0;
+  for(let k=0;k<days.length;k++){
+    if(LKP.stop)break;
+    LKP.i=k;LKP.d=days[k];lkProgUpd();
+    try{
+      const L=await lkDia(days[k]);
+      if(!L.length)LKP.sem++;else if(!L.some(o=>o.x6))LKP.x6s++;
+      LKP.n+=lkAdd(L);LKP.c+=lk6();falhas=0;
+    }catch(e){
+      if(e.http)LKP.sem++;
+      else if(++falhas>=3){bloq=true;break}
+    }
+    feitos=k+1;
+    await new Promise(r=>setTimeout(r,350));
+  }
+  LKB=false;LKP.on=0;LKP.i=feitos;
+  const parou=LKP.stop;
+  const msg=`${parou?'Parado':bloq?'Parou por bloqueio':'Concluído'} · ${feitos} de ${days.length} dias · ${LKP.n} novos · ${LKP.c} completados com o 6º ao 10º`
+    +(LKP.sem?` · ${LKP.sem} dias sem resultado no site`:'')+(LKP.x6s?` · ${LKP.x6s} dias sem 6º ao 10º no site`:'');
+  LKP.fim=msg;
+  lkNote(msg,!bloq);
+  if(LKP.n)reposicionar();
+  render();toast(msg);
+}
 async function lkPeriodo(){
   if(LKB)return;
   const a=LKA,b=(LKE&&LKE<today())?LKE:today();
   if(!a||a>b){toast('Confira as datas');return}
-  LKB=true;const bt=$('#lkgo');if(bt)bt.disabled=true;
-  let d=a,n=0,falhas=0,bloq=false;
-  while(d<=b){
-    const p=$('#lkp');if(p)p.textContent='Buscando '+d.split('-').reverse().join('/')+'…';
-    try{n+=lkAdd(await lkDia(d));falhas=0}
-    catch(e){if(!e.http&&++falhas>=3){bloq=true;break}}
-    d=sh(d,1);
-    await new Promise(r=>setTimeout(r,350));
-  }
-  LKB=false;
-  const c6=lk6(),msg=bloq&&!n&&!c6?'busca direta bloqueada, veja abaixo':'período: '+lkMsg(n,c6,'nada novo')+(bloq?' (parou por bloqueio)':'');
-  lkNote(msg,!bloq);
-  if(n)reposicionar();
-  render();toast(msg);
+  const days=[];for(let d=a;d<=b;d=sh(d,1))days.push(d);
+  return lkRun(days);
+}
+// só os dias que têm sorteio sem o 6º ao 10º (e que têm as 5 milhares para conferir)
+async function lkCompletar(){
+  if(LKB)return;
+  const td=today(),days=[...new Set(D.filter(x=>x.m&&x.m.length===5&&!(x.x6&&x.x6.length===5)&&x.d<=td).map(x=>x.d))].sort().reverse();
+  if(!days.length){toast('Tudo já está completo');return}
+  return lkRun(days);
 }
 function lkColar(){
   const L=lkParse(LKT,LKD||today(),false);
@@ -3050,8 +3086,9 @@ function vD(){
   return admCard()+`<div class="card"><h2>Look Loterias</h2><div class="sub" style="margin:6px 0 4px">Traz os resultados LK do site e acrescenta só os horários que faltam. O que já está lançado nunca é alterado.</div>
   <div class="row" style="align-items:flex-end"><label class="lb">Dia<input type="date" value="${LKD||today()}" onchange="LKD=this.value"></label><button class="p" style="flex:none;min-width:120px" onclick="lkSync([LKD||today()])" ${LKB?'disabled':''}>Buscar dia</button></div>
   <div class="row"><label class="lb">De<input type="date" value="${LKA}" onchange="LKA=this.value"></label><label class="lb">Até<input type="date" value="${LKE||today()}" onchange="LKE=this.value"></label></div>
-  <div class="row"><button class="g" id="lkgo" onclick="lkPeriodo()" ${LKB?'disabled':''}>Buscar período</button></div>
+  <div class="row"><button class="g" id="lkgo" onclick="lkPeriodo()" ${LKB?'disabled':''}>Buscar período</button><button class="g" onclick="lkCompletar()" ${LKB?'disabled':''}>Completar 6º ao 10º</button></div>
   <div class="fine${LKS&&LKS.ok?' okk':''}" id="lkp">${esc(lkStatus())}</div>
+  <div id="lkprog">${lkProgHtml()}</div>
   <label class="tg2"><span>Buscar sozinho ao abrir o app</span><input type="checkbox" ${AUTO_LK?'checked':''} onchange="setAuto(this.checked)"></label>
   <details class="more" ${OP.d?'open':''} ontoggle="OP.d=this.open"><summary>Se a busca for bloqueada</summary>
   <div class="sub" style="margin:10px 0 4px">Alguns navegadores impedem o app de ler outro site. Cole aqui o texto da página de resultados (abra o site, selecione tudo e copie). Blocos sem data usam o dia escolhido acima.</div>
