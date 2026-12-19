@@ -320,6 +320,11 @@ nav button.on{color:var(--gd)}
 #t{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:92vw;background:var(--gd);color:var(--on);padding:10px 18px;border-radius:24px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:5}
 #t.s{opacity:1;pointer-events:auto}
 #t button{min-height:34px;padding:0 12px;background:var(--on);color:var(--gd);border:0}
+#pop{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px}
+.pop-box{width:100%;max-width:420px;max-height:80vh;max-height:80dvh;display:flex;flex-direction:column;gap:14px;background:var(--s1);border:1px solid var(--ln);border-radius:18px;padding:18px 16px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.pop-msg{overflow:auto;font-weight:700;line-height:1.45;word-wrap:break-word}
+.pop-msg p{margin:0 0 8px}.pop-msg p:last-child{margin:0}
+.pop-a{display:flex;gap:8px}.pop-a button{flex:1}
 #upd{position:fixed;left:12px;right:12px;bottom:78px;z-index:30;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--gd);color:var(--on);font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #upd span{flex:1}#upd button{border:0;border-radius:10px;padding:9px 14px;font-weight:800;background:var(--on);color:var(--gd)}
 .ml-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.ml-h h2{margin:0}
@@ -380,7 +385,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="lgw"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><button id="led" type="button" onclick="event.stopPropagation();ledToque()" aria-live="polite"><i></i><span>verificando…</span></button></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.49.1</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.50.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -943,7 +948,23 @@ function auto(){
   if(p>=0)fs=p+1;else{const f=ST.findIndex((_,i)=>mins(slotTime(d,i+1))>m);fs=f>=0?f+1:8}
 }
 auto();
-function toast(m,u){const t=$('#t');t.innerHTML=esc(m)+(u?'<button onclick="undoSave()">Desfazer</button>':'');t.classList.add('s');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('s'),u?7000:2600)}
+// Aviso em pop-up: fica na tela até tocar em OK (ou fora da janela). Avisos seguidos entram na mesma janela.
+function popFecha(){const o=document.getElementById('pop');if(o)o.remove()}
+function toast(m,u){
+  let o=document.getElementById('pop');
+  if(!o){
+    o=document.createElement('div');o.id='pop';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');
+    o.innerHTML='<div class="pop-box"><div class="pop-msg"></div><div class="pop-a"></div></div>';
+    o.addEventListener('click',e=>{if(e.target===o)popFecha()});
+    document.body.appendChild(o);
+  }
+  const box=o.querySelector('.pop-msg');
+  if(![...box.children].some(c=>c.textContent===String(m))){const p=document.createElement('p');p.textContent=m;box.appendChild(p)}
+  while(box.children.length>5)box.removeChild(box.firstChild);
+  if(u)o.dataset.u='1';
+  o.querySelector('.pop-a').innerHTML=(o.dataset.u?'<button class="g" onclick="popFecha();undoSave()">Desfazer</button>':'')+'<button class="p" onclick="popFecha()">OK</button>';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')popFecha()});
 const ANI=["🔮","🦅","🐴","🐘","🦁","🐯","🐍","🦚","🐓","🐊","🐒","🐗","🐂","🦌"];
 const FRASES=["Look Goiás · 8 sorteios por dia","Fé no bicho, calma no bolso 😎","O Le pensa, o bicho decide 🔮","Palpite com carinho, sem garantia 🍀","Hoje o bicho acordou inspirado 🐾"];
 let fr=0;
@@ -1008,6 +1029,7 @@ let _px=LSG('px');
 if(_px==='https://patient-sun-0112.le-miastkuosky.workers.dev/'||_px==='https://patient-sun-0112.le-miastkuosky.workers.dev')_px=DEF_PX;
 let LKB=false,LKS=null,PX=_px||DEF_PX,AUTO_LK=LSG('as')==='1',LKA='2026-11-01',LKE='',LKD='',LKT='';
 let CLD_B=false,CLD_S=null,CLD_TM=null;
+const x6ok=a=>Array.isArray(a)&&a.length===5&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=9999);
 try{LKS=JSON.parse(LSG('lks')||'null')}catch(e){}
 const lkUrl=d=>PX?PX+encodeURIComponent(LK+d):LK+d;
 const syncUrl=()=>{try{return new URL(PX).origin+'/?sync=1'}catch(e){return ''}};
@@ -1092,21 +1114,22 @@ async function cloudLoad(silent){
     if(!Array.isArray(rem))throw new Error('formato inválido');
     const remMap=new Map(rem.map(x=>[x.d+':'+x.s,x]));
     const locMap=new Map(D.map(x=>[x.d+':'+x.s,x]));
-    let added=0,extra=0;
+    let added=0,extra=0,c6n=0;
     rem.forEach(x=>{
       if(!x||!x.d||!x.s||!Array.isArray(x.p))return;
       const k=x.d+':'+x.s,cur=locMap.get(k);
       if(!cur){D.push(x);added++}
       else if(!cur.m&&x.m){Object.assign(cur,x);added++}
+      else if(x6ok(x.x6)&&!x6ok(cur.x6)&&cur.m&&x.m&&cur.m.length===5&&x.m.length===5&&cur.m.every((v,i)=>v===x.m[i])){cur.x6=[...x.x6];c6n++;added++}   // só completa quando as 5 milhares são iguais
     });
-    D.forEach(x=>{if(!remMap.has(x.d+':'+x.s))extra++});
+    D.forEach(x=>{const r=remMap.get(x.d+':'+x.s);if(!r||(x6ok(x.x6)&&!x6ok(r.x6)))extra++});   // o que o aparelho tem e a nuvem não (inclui 6º ao 10º) sobe depois
     if(added){save(true);reposicionar()}
     LSS('bk',today());
     CLD_B=false;
-    CLD_S={t:Date.now(),ok:true,msg:added?`${added} trazidos da nuvem`:`${D.length} sorteios em dia`};
+    CLD_S={t:Date.now(),ok:true,msg:added?`${added} trazidos da nuvem${c6n?` · ${c6n} completados com o 6º ao 10º`:''}`:`${D.length} sorteios em dia`};
     if(extra)await cloudSave(true);
     rerender();
-    if(!silent)toast(added?`Nuvem: ${added} novos sorteios`:'Nuvem já está em dia');
+    if(!silent)toast(added?`Nuvem: ${[added-c6n?`${added-c6n} novos sorteios`:'',c6n?`${c6n} completados com o 6º ao 10º`:''].filter(Boolean).join(' · ')}`:'Nuvem já está em dia');
   }catch(e){
     CLD_B=false;
     CLD_S={t:Date.now(),ok:false,msg:e.message||'erro de conexão'};
@@ -1194,18 +1217,20 @@ function lkProgHtml(){
   return h;
 }
 function lkProgUpd(){const e=document.getElementById('lkprog');if(e)e.innerHTML=lkProgHtml()}
-async function lkRun(days){
+async function lkRun(days,src){
   if(LKB||!days.length)return;
-  LKB=true;LKP={on:1,i:0,tot:days.length,d:days[0],n:0,c:0,sem:0,x6s:0,stop:0,fim:''};
+  const rf=src==='rf';
+  LKB=true;LKP={on:1,i:0,tot:days.length,d:days[0],n:0,c:0,sem:0,x6s:0,dv:0,stop:0,fim:''};
   render();
   let falhas=0,bloq=false,feitos=0;
   for(let k=0;k<days.length;k++){
     if(LKP.stop)break;
     LKP.i=k;LKP.d=days[k];lkProgUpd();
     try{
-      const L=await lkDia(days[k]);
-      if(!L.length)LKP.sem++;else if(!L.some(o=>o.x6))LKP.x6s++;
-      LKP.n+=lkAdd(L);LKP.c+=lk6();falhas=0;
+      const L=rf?await rfDia(days[k]):await lkDia(days[k]);
+      if(!L.length)LKP.sem++;else if(!rf&&!L.some(o=>o.x6))LKP.x6s++;
+      if(rf){const r=rfAdd(L);LKP.c+=r.c;LKP.dv+=r.dv}else{LKP.n+=lkAdd(L);LKP.c+=lk6()}
+      falhas=0;
     }catch(e){
       if(e.http)LKP.sem++;
       else if(++falhas>=3){bloq=true;break}
@@ -1215,8 +1240,8 @@ async function lkRun(days){
   }
   LKB=false;LKP.on=0;LKP.i=feitos;
   const parou=LKP.stop;
-  const msg=`${parou?'Parado':bloq?'Parou por bloqueio':'Concluído'} · ${feitos} de ${days.length} dias · ${LKP.n} novos · ${LKP.c} completados com o 6º ao 10º`
-    +(LKP.sem?` · ${LKP.sem} dias sem resultado no site`:'')+(LKP.x6s?` · ${LKP.x6s} dias sem 6º ao 10º no site`:'');
+  const msg=`${rf?'Resultado Fácil · ':''}${parou?'Parado':bloq?'Parou por bloqueio':'Concluído'} · ${feitos} de ${days.length} dias${rf?'':` · ${LKP.n} novos`} · ${LKP.c} completados com o 6º ao 10º`
+    +(LKP.sem?` · ${LKP.sem} dias sem resultado no site`:'')+(LKP.x6s?` · ${LKP.x6s} dias sem 6º ao 10º no site`:'')+(LKP.dv?` · ${LKP.dv} com milhares diferentes (ignorados)`:'');
   LKP.fim=msg;
   lkNote(msg,!bloq);
   if(LKP.n)reposicionar();
@@ -1236,9 +1261,62 @@ async function lkCompletar(){
   if(!days.length){toast('Tudo já está completo');return}
   return lkRun(days);
 }
+// ---- Resultado Fácil (fonte extra): só completa o 6º ao 10º; lê a página do dia ou o texto copiado do app ----
+const RFU='https://www.resultadofacil.com.br/resultado-do-jogo-do-bicho/go/do-dia/';
+const rfUrl=d=>PX?PX+encodeURIComponent(RFU+d):RFU+d;
+const RF_HORA={7:1,9:2,11:3,14:4,16:5,18:6,19:6,21:7,23:8};   // hora do título → posição do sorteio (o 6º pode ser 18h ou 19h)
+// Só olha os blocos "LOOK - GOIÁS ... 1º ao 10º" (ignora BOA SORTE e os blocos 1º ao 5º, que trazem 6º/7º calculados).
+function rfParse(txt,dia,estrito){
+  txt=txt.replace(/&(?:ordm|#186|#xba);/gi,'º').replace(/&nbsp;|&#160;/g,' ');
+  const hs=[...txt.matchAll(/(LOOK|BOA SORTE)\s*-\s*GOI[ÁA]S,\s*(\d{1,2})h\s*[,-]\s*1[º°]\s*ao\s*(5|10)[º°]/gi)];
+  const out=[];
+  hs.forEach((h,k)=>{
+    if(!/^look$/i.test(h[1])||h[3]!=='10')return;
+    const s=RF_HORA[+h[2]];if(!s)return;
+    const seg=txt.slice(h.index+h[0].length,k+1<hs.length?hs[k+1].index:undefined);
+    const rk=[];let esp=1;
+    for(const a of seg.matchAll(/(?:^|[^\d])(10|[1-9])[º°]\s+(\d{4})\b/g)){
+      if(+a[1]===esp){rk.push(+a[2]);esp++;if(esp>10)break}
+    }
+    if(rk.length!==10)return;
+    const dt=seg.match(/(\d{2})\/(\d{2})\/(\d{4})/),dd=dt?`${dt[3]}-${dt[2]}-${dt[1]}`:dia;
+    if(!dd||(estrito&&dt&&dd!==dia))return;
+    out.push({d:dd,s,m:rk.slice(0,5),x6:rk.slice(5)});
+  });
+  return out;
+}
+async function rfDia(d){
+  const r=await fetch(rfUrl(d),{cache:'no-store'});
+  if(!r.ok){const e=new Error('HTTP '+r.status);e.http=true;throw e}
+  const h=await r.text();
+  return rfParse(h.replace(/<\/(td|th|tr|h\d|div|p|li)>/gi,' $& ').replace(/<[^>]+>/g,' '),d,true);
+}
+// Só completa o 6º ao 10º de sorteio que já existe e cujas 5 milhares são iguais. Nunca cria nem altera sorteio.
+function rfAdd(L){
+  let c=0,dv=0,sem=0;
+  L.forEach(o=>{
+    const cur=has(o.d,o.s);
+    if(!cur||!cur.m||cur.m.length!==5){sem++;return}
+    if(cur.x6&&cur.x6.length===5)return;
+    if(cur.m.every((v,i)=>v===o.m[i])){cur.x6=o.x6;c++}else dv++;
+  });
+  if(c)save();
+  return{c,dv,sem};
+}
+const rfMsg=r=>[r.c?`${r.c} completados com o 6º ao 10º`:'Nada para completar',r.dv?`${r.dv} com milhares diferentes (ignorados)`:'',r.sem?`${r.sem} sem sorteio lançado no app`:''].filter(Boolean).join(' · ');
+async function rfCompletar(){
+  if(LKB)return;
+  const td=today(),days=[...new Set(D.filter(x=>x.m&&x.m.length===5&&!(x.x6&&x.x6.length===5)&&x.d<=td).map(x=>x.d))].sort().reverse();
+  if(!days.length){toast('Tudo já está completo');return}
+  return lkRun(days,'rf');
+}
 function lkColar(){
   const L=lkParse(LKT,LKD||today(),false);
-  if(!L.length){toast('Nenhum resultado LK no texto colado');return}
+  if(!L.length){
+    const R=rfParse(LKT,LKD||today(),false);   // texto copiado do Resultado Fácil (1º ao 10º)
+    if(R.length){const r=rfAdd(R),msg=rfMsg(r);LKT='';lkNote('texto colado (Resultado Fácil): '+msg,true);render();toast(msg);return}
+    toast('Nenhum resultado LK no texto colado');return
+  }
   const n=lkAdd(L);LKT='';const c6=lk6();
   lkNote('texto colado: '+lkMsg(n,c6,'nada novo'),true);
   if(n)reposicionar();
@@ -3125,11 +3203,12 @@ function vD(){
   <div class="row" style="align-items:flex-end"><label class="lb">Dia<input type="date" value="${LKD||today()}" onchange="LKD=this.value"></label><button class="p" style="flex:none;min-width:120px" onclick="lkSync([LKD||today()])" ${LKB?'disabled':''}>Buscar dia</button></div>
   <div class="row"><label class="lb">De<input type="date" value="${LKA}" onchange="LKA=this.value"></label><label class="lb">Até<input type="date" value="${LKE||today()}" onchange="LKE=this.value"></label></div>
   <div class="row"><button class="g" id="lkgo" onclick="lkPeriodo()" ${LKB?'disabled':''}>Buscar período</button><button class="g" onclick="lkCompletar()" ${LKB?'disabled':''}>Completar 6º ao 10º</button></div>
+  <div class="row"><button class="g" onclick="rfCompletar()" ${LKB?'disabled':''}>Completar 6º ao 10º pelo Resultado Fácil</button></div>
   <div class="fine${LKS&&LKS.ok?' okk':''}" id="lkp">${esc(lkStatus())}</div>
   <div id="lkprog">${lkProgHtml()}</div>
   <label class="tg2"><span>Buscar sozinho ao abrir o app</span><input type="checkbox" ${AUTO_LK?'checked':''} onchange="setAuto(this.checked)"></label>
   <details class="more" ${OP.d?'open':''} ontoggle="OP.d=this.open"><summary>Se a busca for bloqueada</summary>
-  <div class="sub" style="margin:10px 0 4px">Alguns navegadores impedem o app de ler outro site. Cole aqui o texto da página de resultados (abra o site, selecione tudo e copie). Blocos sem data usam o dia escolhido acima.</div>
+  <div class="sub" style="margin:10px 0 4px">Alguns navegadores impedem o app de ler outro site. Cole aqui o texto da página de resultados (abra o site, selecione tudo e copie). Aceita também o texto do Resultado Fácil (1º ao 10º), que só completa o 6º ao 10º. Blocos sem data usam o dia escolhido acima.</div>
   <textarea placeholder="Cole o texto da página de resultados" oninput="LKT=this.value">${esc(LKT)}</textarea>
   <div class="row"><button class="g" onclick="lkColar()">Importar texto colado</button></div>
   <div class="sub" style="margin:12px 0 4px">Ou use um intermediário seu (opcional). O app coloca o endereço do site no final, codificado.</div>
