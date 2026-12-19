@@ -1793,14 +1793,19 @@ function palMarca(x){
   else{const lg=LR&&LR.log&&LR.log.find(e=>e.x.d===x.d&&e.x.s===x.s);if(!lg||!lg.S)return null;L=lg.pred;X=lg.S.X}
   const b=x.p[0];return X===b?'🎯':L.includes(b-1)?'✅':'';
 }
+// atrasado = está na lista de atrasados do app (top 5 do 1º prêmio antes daquele sorteio); devolve os dias, ou 0
+function atrasoDe(x){
+  try{const o=atrasados({t:{d:x.d,s:x.s}}).lista.find(o=>o.b===x.p[0]);return o?o.n:0}catch(e){return 0}
+}
+const diasTxt=n=>`${n} ${n===1?'dia':'dias'}`;
 function resDia(d=rd){
   const td=today(),out=[],ordem=[],it=[];let falt=false,ult=0;
   for(let s=1;s<=8;s++)if(has(d,s))ult=s;
   for(let s=1;s<=8;s++){
     const hr=slotTime(d,s),clk=['🕛','🕐','🕑','🕒','🕓','🕔','🕕','🕖','🕗','🕘','🕙','🕚'][parseInt(hr,10)%12],x=has(d,s);
     if(x){
-      const b=x.p[0],mk=palMarca(x);ordem.push(mk);it.push({hr,clk,b,mk,m:x.m?pd(x.m[0],4):'',dz:x.m?pad(x.m[0]%100):''});
-      out.push(`${clk} *${hr}* ➜ ${x.m?`*${pd(x.m[0],4)}* · `:''}${AE[b-1]} ${N[b-1]}${x.m?` (${pad(x.m[0]%100)})`:''}${mk?' '+mk:''}`);
+      const b=x.p[0],mk=palMarca(x),atr=atrasoDe(x);ordem.push(mk);it.push({hr,clk,b,mk,atr,m:x.m?pd(x.m[0],4):'',dz:x.m?pad(x.m[0]%100):''});
+      out.push(`${clk} *${hr}* ➜ ${x.m?`*${pd(x.m[0],4)}* · `:''}${AE[b-1]} ${N[b-1]}${x.m?` (${pad(x.m[0]%100)})`:''}${mk?' '+mk:''}${atr?' 🐢':''}`);
     }else if(s<ult||d<td){out.push(`${clk} *${hr}* ➜ _sem registro_`);it.push({hr,clk,vazio:1})}
     else if(!falt){falt=true;out.push(`${clk} *${hr}* ➜ ⏳ _aguardando resultado_`);it.push({hr,clk,ag:1});break}
   }
@@ -1826,12 +1831,12 @@ function resTk(){
   const vazio=passado&&!r.n;
   const tiles=r.it.map(t=>t.ag?`<div class="tk-tile sm"><small>${t.clk} ${t.hr}</small><b>⏳</b><small>aguardando</small></div>`
     :t.vazio?`<div class="tk-tile sm"><small>${t.clk} ${t.hr}</small><b>—</b><small>sem registro</small></div>`
-    :`<div class="tk-tile sm${t.mk?' hit':''}"><small>${t.clk} ${t.hr}</small><b>${t.m||pad(t.b)}</b><small>${AE[t.b-1]} ${N[t.b-1]}${t.dz?` (${t.dz})`:''}${t.mk?' '+t.mk:''}</small></div>`).join('');
+    :`<div class="tk-tile sm${t.mk?' hit':''}"><small>${t.clk} ${t.hr}</small><b>${t.m||pad(t.b)}</b><small>${AE[t.b-1]} ${N[t.b-1]}${t.dz?` (${t.dz})`:''}${t.mk?' '+t.mk:''}${t.atr?' 🐢':''}</small></div>`).join('');
   const busca=passado&&r.n<8?`<button class="g wide" style="margin-top:10px;min-height:38px" onclick="lkSync([rd])" ${LKB?'disabled':''}>${LKB?'Buscando…':'Buscar este dia'}</button>`:'';
   return `<div class="tk-cut"></div><div class="tk-h">🏁 Resultados do dia <small>${r.n} de 8 · 1º prêmio</small></div>
   ${nav}
   ${vazio?'<div class="tk-notes"><p>Nenhum sorteio lançado neste dia.</p></div>':`<div class="tk-tiles two">${tiles}</div>
-  <div class="tk-notes" style="margin-top:10px"><p>🎯 bicho principal do palpite bateu · ✅ estava entre os 5.</p></div>`}
+  <div class="tk-notes" style="margin-top:10px"><p>🎯 bicho principal do palpite bateu · ✅ estava entre os 5.</p><p>🐢 atrasado: estava na lista dos 5 bichos mais atrasados no 1º prêmio.</p></div>`}
   ${busca}
   <button class="tk-wa" style="margin-top:12px" onclick="shRes()" ${vazio?'disabled':''}>Compartilhar no WhatsApp</button>`;
 }
