@@ -730,6 +730,17 @@ function vAuto(R,part){
   const ks=Object.keys(AUG).sort().reverse(),n=ks.length,t=R&&R.t,kn=t?t.d+':'+t.s:null;
   const rec=kn?auMelhor(kn):null,NC={f:'Frio',q:'Quente',i:'Inteligente',r:'Aleatório'};
   const prox=t?mbCard(t,kn):'';
+  // sugestão do próximo horário: ranking dos 4 modos pelo que pegaram NESSE mesmo horário nos dias anteriores (mesma regra do Auto)
+  const sugCard=(()=>{
+    if(!kn)return '';
+    const[dN,sN]=kn.split(':'),ant=Object.keys(AUG).filter(x=>x.split(':')[1]===sN&&x.slice(0,10)<dN);
+    if(!ant.length)return '';
+    const tt=(e,i)=>ant.reduce((a,x)=>a+AUG[x][i+4*AUO.indexOf(e)],0),
+      rk=['i','f','q','r'].sort((a,b)=>tt(b,2)-tt(a,2)||tt(b,1)-tt(a,1)),mx=tt(rk[0],2),mi=tt(rk[3],2),
+      esp=(ant.length*1.25).toFixed(1).replace('.',',');
+    const rows=rk.map(e=>{const v=tt(e,2),h1=tt(e,1),col=mx===mi?'':v===mx?'#4ade80':v===mi?'#f87171':'';
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--s3)"><span style="font-weight:700;${col?'color:'+col:''}">${col==='#4ade80'?'⭐ ':''}${AUI[e]} ${NC[e]}<br><small class="mu" style="font-weight:400">${v} acertos · ${h1}× no 1º · em ${ant.length} ${ant.length===1?'dia':'dias'}</small></span><button class="ml-s" style="margin:0;padding:8px 10px" onclick="auCopiaN('${e}')">📋 Copiar</button></div>`}).join('');
+    return `<div class="card"><div class="sectionhead"><h2>🎯 Sugestão · ${slotTime(dN,+sN)}</h2><span class="pillnote">${ant.length} ${ant.length===1?'dia':'dias'}</span></div>${rows}<div class="sub" style="margin:8px 0 0"><b style="color:#4ade80">Verde</b> = o modo que mais pegou milhares nesse mesmo horário nos dias anteriores, <b style="color:#f87171">vermelho</b> = o que menos pegou (conjunto de 2.500). Pela sorte seria ${esp} acertos por modo. É o melhor palpite que o histórico dá, mas ${ant.length<30?'com tão poucos dias ':''}não é previsão: em qualquer modo a chance é 76% para alguma e 25% para o 1º.${AU.n!==2500?' O botão copia '+AU.n.toLocaleString('pt-BR')+' milhares, o tamanho selecionado.':''}</div></div>`})();
   AU.d=AU.d||{};
   const dias={};ks.forEach(k=>(dias[k.slice(0,10)]=dias[k.slice(0,10)]||[]).push(k));
   const gr='display:grid;grid-template-columns:64px repeat(4,1fr);gap:4px;align-items:center';
@@ -756,10 +767,10 @@ function vAuto(R,part){
     const pS=AU.n/10000,mn=L.length*5*pS,sd=Math.sqrt(L.length*5*pS*(1-pS)),lo=Math.max(0,Math.ceil(mn-1.96*sd)),hi=Math.floor(mn+1.96*sd),
       pA=(()=>{let q=1;for(let z=0;z<5;z++)q*=(10000-AU.n-z)/(10000-z);return Math.round(100*(1-q))})(),f1=v=>v.toFixed(1).replace('.',',');
     const pe=`<div style="${gr};text-align:center;font-weight:700"><span class="mu">Total</span>${tot.map((v,n)=>faixa(b[n],v+(v>hi?' ▲':v<lo?' ▼':''),'border-radius:0 0 10px 10px')).join('')}</div>`;
-    const lnD=(nm,fn)=>`<div style="${gr};text-align:center;font-size:12.5px;margin-top:3px"><span class="mu" style="text-align:left">${nm}</span>${['i','f','q','r'].map(e=>`<span>${fn(e)}</span>`).join('')}</div>`,
-      cel2=(e,i)=>{const v=L.filter(k=>hv(k,e)[i]>0).length;return `<b>${Math.round(100*v/L.length)}%</b><br><small class="mu">${v} de ${L.length}</small>`},
-      pD=lnD('Alguma',e=>cel2(e,1))+lnD('1º prêmio',e=>cel2(e,0)),
-      esp=`<div class="sub" style="margin:6px 0 0">Pela sorte: ${f1(mn)} acertos por modo (normal de ${lo} a ${hi}) · ${pA}% dos horários com alguma · ${f1(pS*100)}% no 1º prêmio. ▲ ▼ = fora do normal do dia. Com poucos horários o número balança muito; quem vale é a taxa de acerto do card de cima, com todos os horários.</div>`;
+    rowD=(nm,i)=>{const vs=['i','f','q','r'].map(e=>L.filter(k=>hv(k,e)[i]>0).length),mx=Math.max(...vs),mi=Math.min(...vs);   // verde = melhor do dia, vermelho = pior (só entre os 4 modos)
+        return `<div style="${gr};text-align:center;font-size:12.5px;margin-top:3px"><span class="mu" style="text-align:left">${nm}</span>${vs.map(v=>{const c=mx===mi?'':v===mx?'color:#4ade80':v===mi?'color:#f87171':'';return `<span><b style="${c}">${Math.round(100*v/L.length)}%</b><br><small class="mu">${v} de ${L.length}</small></span>`}).join('')}</div>`},
+      pD=rowD('Alguma',1)+rowD('1º prêmio',0),
+      esp=`<div class="sub" style="margin:6px 0 0">Pela sorte: ${f1(mn)} acertos por modo (normal de ${lo} a ${hi}) · ${pA}% dos horários com alguma · ${f1(pS*100)}% no 1º prêmio. <b style="color:#4ade80">Verde</b> = melhor do dia e <b style="color:#f87171">vermelho</b> = pior, só comparando os 4 modos entre si. ▲ ▼ = fora do normal da sorte. Com poucos horários o número balança muito; quem vale é a taxa de acerto do card de cima, com todos os horários.</div>`;
     const M2=AU.m!=='a',cst=L.length*AU.n/100*(M2?2:1),mo=v=>'R$ '+Math.abs(v).toFixed(2).replace('.',','),tg=tot.reduce((a,v)=>a+v,0);
     const rl=['i','f','q','r'].map(e=>{const p1=L.reduce((a,k)=>a+hv(k,e)[0],0),tt=L.reduce((a,k)=>a+hv(k,e)[1],0),ga=(M2?p1*PAY.mi/100:0)+tt*PAY.m5/100,sa=ga-cst;
       return `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--s3)"><span>${{i:'🧠',f:'❄️',q:'🔥',r:'🎲'}[e]} ${M2?p1+'×1º ('+mo(p1*PAY.mi/100)+') + ':''}${tt}×1º ao 5º (${mo(tt*PAY.m5/100)})<br><small class="mu">ganhou ${mo(ga)} · gastou ${mo(cst)}</small></span><b style="color:${sa<0?'#f87171':'#4ade80'};white-space:nowrap">${sa<0?'−':'+'}${mo(sa)}</b></div>`}).join('');
@@ -808,7 +819,7 @@ function vAuto(R,part){
   const acertos=`<div class="card"><div class="sectionhead"><h2>Acertos e erros por horário</h2><span class="pillnote">${n}</span></div>${n?tog+seg+(vis?prev:taxa):'<div class="sub">Ainda sem horários conferidos.</div>'}</div>`;
   const diaadia=(n&&!vis)?`<div class="card"><div class="sectionhead"><h2>Dia a dia</h2><span class="pillnote">${Math.min(Object.keys(dias).length,7)} ${Math.min(Object.keys(dias).length,7)===1?'dia':'dias'}</span></div>${`<div class="sub" style="margin:4px 0 8px">Com ${nome} milhares (${porB}). O número é quantas das 5 milhares do sorteio o critério pegou. <b style="color:#4ade80">Verde ✓</b> = pegou a do 1º prêmio · <b style="color:#fbbf24">Amarelo</b> = pegou outra · Apagado = nenhuma. Faixa azul = melhor do dia. Toque na hora para ver os detalhes.</div>`}${segM}${hist}</div>`:'';
   const resumoTela=`<div class="card"><div class="sectionhead"><h2>🔢 Milhares automáticas</h2><span class="pillnote">${n} horários</span></div>${t?`<div class="sub" style="margin:4px 0 0">Próximo: ${slotTime(t.d,t.s)} · ${t.d.slice(8)}/${t.d.slice(5,7)}${rec?' · indicado '+AUI[rec]+' '+NC[rec]:''}. Para gerar e copiar as milhares, use a aba Milhar.</div>`:''}${n?auResumo(ks):'<div class="sub">Ainda sem horários conferidos.</div>'}</div>`;
-  return part==='r'?resumoTela:prox+acertos+diaadia+auDinheiro(ks)+auPlacar(ks);
+  return part==='r'?resumoTela:prox+sugCard+acertos+diaadia+auDinheiro(ks)+auPlacar(ks);
 }
 /* ---------- puxadas (tabela VIP I.A) ---------- */
 // O app testa sozinho cada bicho: só mostra a puxada de um bicho se, no histórico, o que saiu depois dele
