@@ -325,7 +325,7 @@ nav button.on{color:var(--gd)}
 .pop-msg{overflow:auto;font-weight:700;line-height:1.45;word-wrap:break-word}
 .pop-msg p{margin:0 0 10px}.pop-msg p:last-child{margin:0}
 .pop-msg strong{display:block;font-size:16.5px}
-.pop-sub{display:block;margin-top:5px;font-weight:400;color:var(--mu);font-size:14.5px;line-height:1.5}
+.pop-sub{display:block;margin-top:5px;font-weight:400;color:var(--mu);font-size:14.5px;line-height:1.5;white-space:pre-line}
 .pop-a{display:flex;gap:8px}.pop-a button{flex:1}
 #upd{position:fixed;left:12px;right:12px;bottom:78px;z-index:30;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--gd);color:var(--on);font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #upd span{flex:1}#upd button{border:0;border-radius:10px;padding:9px 14px;font-weight:800;background:var(--on);color:var(--gd)}
@@ -544,12 +544,12 @@ function auCop(e){AU.c=e;auRe()}
 let AUMSG='';let AUC={};try{AUC=JSON.parse(localStorage.getItem('auc')||'{}')}catch(e){}
 function aucSalva(k,e,S){
   try{
-    AUC[k+':'+e]={t:Date.now(),s:S.map(L=>L.map(m=>m.toString(36).padStart(3,'0')).join('')).join('|')};
+    AUC[k+':'+e+':'+AU.n]={t:Date.now(),s:S.map(L=>L.map(m=>m.toString(36).padStart(3,'0')).join('')).join('|')};
     Object.keys(AUC).sort((a,b)=>AUC[b].t-AUC[a].t).slice(60).forEach(x=>delete AUC[x]);   // guarda as 60 cópias mais recentes
     LSS('auc',JSON.stringify(AUC));
   }catch(err){}
 }
-function aucLe(k,e){const a=AUC[k+':'+e];return a?{t:a.t,S:a.s.split('|').map(p=>(p.match(/.{3}/g)||[]).map(v=>parseInt(v,36)))}:null}
+function aucLe(k,e){const a=AUC[k+':'+e+':'+AU.n];return a?{t:a.t,S:a.s.split('|').map(p=>(p.match(/.{3}/g)||[]).map(v=>parseInt(v,36)))}:null}
 // salva=true: é uma cópia. Horário já sorteado com cópia guardada reaproveita a guardada; senão calcula e guarda.
 function auTxt(k,e,salva){const[d,s]=k.split(':'),E=e||auModo(k);let S=auSets(d,+s)[E].map(L=>L.slice(0,AU.n/25));
   if(salva){const C=aucLe(k,E),h=slotTime(d,+s),qtd=()=>S.flat().length.toLocaleString('pt-BR'),modo={f:'Frio',q:'Quente',i:'Inteligente',r:'Aleatório'}[E];
@@ -567,7 +567,7 @@ function auCopiaN(e){const t=LR&&LR.t;if(!t)return toast('Sem próximo sorteio\n
 const auSegN=()=>`<div class="seg" style="margin:8px 0;overflow-x:auto">${AUN.map(v=>`<button style="flex:1 0 auto;padding:8px 5px;font-size:12.5px" class="${AU.n===v?'on':''}" onclick="auN(${v})">${v.toLocaleString('pt-BR')}</button>`).join('')}</div>`;
 function auLista(k){
   const[d,s]=k.split(':'),E=auModo(k),S0=auSets(d,+s)[E].map(L=>L.slice(0,AU.n/25)),C=aucLe(k,E),S=C?C.S:S0,x=D.find(x=>x.d===d&&x.s===+s),H=x&&x.m?new Set(x.m):null,st=new Set(S.flat());
-  const dif=C?(()=>{const a=new Set(S0.flat());return S.flat().filter(m=>!a.has(m)).length})():0;
+  const dif=C?(()=>{const a=new Set(S0.flat()),b=new Set(S.flat());return S.flat().filter(m=>!a.has(m)).length+S0.flat().filter(m=>!b.has(m)).length})():0;
   const nota=C?`<div class="sub" style="margin:6px 0">📌 Lista que você copiou em ${agoraT(C.t)}${dif?` · <b style="color:#fbbf24">${dif} milhares diferem da lista recalculada hoje</b>`:' · igual à recalculada hoje'}</div>`:'';
   const seg=`<button class="${AU.c?'':'on'}" onclick="auCop(null)">Auto</button>`+AUO.map(e=>`<button class="${AU.c===e?'on':''}" onclick="auCop('${e}')">${AUI[e]}</button>`).join('');
   const ac=H?x.m.map((m,i)=>st.has(m)?`${pd(m,4)} (${N[bo(m)-1]}, ${i+1}º)`:null).filter(Boolean):[];
@@ -1223,11 +1223,12 @@ async function lkDia(d){
 }
 // Só acrescenta o que falta: horário já lançado nunca é substituído.
 let LK6=0;   // quantos sorteios antigos foram completados com o 6º ao 10º
+let LKN=[];  // sorteios que entraram na última busca (para a mensagem completa)
 function lkAdd(L){
   let n=0,c=0;
   L.forEach(o=>{const cur=has(o.d,o.s);
     if(cur){if(o.x6&&!cur.x6&&cur.m&&cur.m.length===5&&cur.m.every((v,i)=>v===o.m[i])){cur.x6=o.x6;c++}return}
-    o.p=o.m.map(bo);D.push(o);n++});
+    o.p=o.m.map(bo);D.push(o);n++;if(LKN.length<50)LKN.push(o)});
   LK6+=c;
   if(n||c)save();
   return n;
@@ -1246,7 +1247,7 @@ const rerender=()=>{if(!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).t
 async function lkSync(days,silent){
   if(LKB)return;
   LKB=true;if(!silent)render();
-  let n=0,err=null;
+  let n=0,err=null;LKN=[];
   for(const d of days){
     try{n+=lkAdd(await lkDia(d))}catch(e){err=e;if(!e.http)break}
   }
@@ -1255,7 +1256,48 @@ async function lkSync(days,silent){
   lkNote(msg,!err);
   if(n)reposicionar();
   rerender();
-  if(!silent||n||c6)toast(msg);
+  if(!silent||n||c6)toast(lkRico(msg,n,c6,err,days));
+}
+// Mensagem completa ao atualizar os resultados: 1ª linha = título, o resto = detalhes.
+// O texto curto (msg) continua sendo o que fica gravado na linha de status.
+function lkRico(msg,n,c6,err,days){
+  try{
+    const td=today(),dd=d=>d===td?'':ddmm(d+'T12:00:00')+' ',L=[];
+    const mkTxt={'🎯':'🎯 Palpite do Le: cravou o bicho principal','✅':'✅ Palpite do Le: o bicho estava entre os 5'},
+      ultimo=d=>{for(let s=ST.length;s>=1;s--){const x=has(d,s);if(x)return x}return null},
+      prox=d=>{for(let s=1;s<=ST.length;s++)if(!has(d,s))return s;return 0},
+      rodape=d=>{
+        const f=ST.filter((_,i)=>has(d,i+1)).length,p=prox(d),r=[];
+        r.push(`📅 ${d===td?'Hoje':ddmm(d+'T12:00:00')}: ${f} de ${ST.length} sorteios${p?` · próximo ${slotTime(d,p)}`:' · dia completo ✓'}`);
+        try{const o=resDia(d).ordem.filter(v=>v!==null),a=o.filter(v=>v).length;if(o.length)r.push(`🎯 Palpite do Le no dia: ${a} de ${o.length}`)}catch(e){}
+        return r};
+    if(!n){
+      const d=days[days.length-1],u=ultimo(d);let t;
+      if(err)t=err.http?'⏳ O site ainda não publicou':'⚠️ Não consegui buscar';
+      else t=c6?'✅ Resultados completados':'👍 Tudo em dia';
+      if(err)L.push(err.http?'O site ainda não tem esse dia. Tente de novo daqui a pouco.':'A busca direta foi bloqueada pelo navegador. Veja a engrenagem ⚙️ (Dados) para ajustar.');
+      else if(!c6)L.push('Nenhum sorteio novo desde a última busca.');
+      if(c6)L.push(`${c6} ${c6===1?'sorteio completado':'sorteios completados'} com o 6º ao 10º prêmio.`);
+      if(u)L.push(`Último lançado: ${dd(u.d)}${slotTime(u.d,u.s)}${u.m?` · 1º ${pd(u.m[0],4)}`:''} · ${AE[u.p[0]-1]} ${N[u.p[0]-1]}`);
+      L.push(...rodape(d),`🕒 Atualizado às ${hhmm(Date.now())}`);
+      return t+'\n'+L.join('\n');
+    }
+    const novos=LKN.slice().sort((a,z)=>a.d<z.d?-1:a.d>z.d?1:a.s-z.s),mostra=novos.slice(-4);
+    const blocos=mostra.map(o=>{
+      const b=o.p[0],l=[`${dd(o.d)}${slotTime(o.d,o.s)} · ${o.m?`1º ${pd(o.m[0],4)} · `:''}${AE[b-1]} ${N[b-1]}${o.m?` (${pad(o.m[0]%100)})`:''}`];
+      try{const mk=palMarca(o);if(mk!==null&&mk!==undefined)l.push(mk?mkTxt[mk]:'❌ Palpite do Le: bicho fora da lista')}catch(e){}
+      try{
+        if(o.m&&o.m.length>=5&&o.d>=AU_INI){
+          const E=auModo(o.d+':'+o.s),st=new Set(auSets(o.d,o.s)[E].map(x=>x.slice(0,AU.n/25)).flat()),h=o.m.slice(0,5).filter(m=>st.has(m)).length;
+          l.push(`${AUI[E]} Milhares ${AUE[E].toLowerCase()} (${AU.n.toLocaleString('pt-BR')}): ${h?`✅ ${h} de 5${st.has(o.m[0])?' · pegou o 1º prêmio':''}`:'❌ nenhuma das 5'}`)}
+      }catch(e){}
+      return l.join('\n')});
+    if(novos.length>mostra.length)blocos.unshift(`+ ${novos.length-mostra.length} ${novos.length-mostra.length===1?'sorteio anterior':'sorteios anteriores'} também entraram`);
+    L.push(blocos.join('\n\n'));
+    if(c6)L.push(`${c6} ${c6===1?'sorteio antigo completado':'sorteios antigos completados'} com o 6º ao 10º prêmio.`);
+    L.push(rodape(novos[novos.length-1].d).join('\n'),`🕒 Atualizado às ${hhmm(Date.now())}`);
+    return `✅ ${n===1?'Sorteio novo lançado':n+' sorteios novos lançados'}\n`+L.join('\n\n');
+  }catch(e){return msg}
 }
 function lkHoje(silent){
   const d=today(),days=[d];
