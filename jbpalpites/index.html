@@ -542,6 +542,8 @@ const auModo=k=>AU.c||auMelhor(k);
 function auCop(e){AU.c=e;auRe()}
 // ---- lista copiada fica guardada (a tela recalcula, então sem isso a cópia some se os dados mudarem) ----
 let AUMSG='';let AUC={};try{AUC=JSON.parse(localStorage.getItem('auc')||'{}')}catch(e){}
+// cópias guardadas antes da correção (chave sem o tamanho): o tamanho sai da quantidade por bicho e a chave é regravada
+try{let mu=false;Object.keys(AUC).forEach(k=>{if(k.split(':').length===3&&AUC[k]&&AUC[k].s){const q=AUC[k].s.split('|')[0],n=Math.round(q.length/3)*25;AUC[k+':'+n]=AUC[k];delete AUC[k];mu=true}});if(mu)LSS('auc',JSON.stringify(AUC))}catch(e){}
 function aucSalva(k,e,S){
   try{
     AUC[k+':'+e+':'+AU.n]={t:Date.now(),s:S.map(L=>L.map(m=>m.toString(36).padStart(3,'0')).join('')).join('|')};
@@ -569,12 +571,16 @@ function auLista(k){
   const[d,s]=k.split(':'),E=auModo(k),S0=auSets(d,+s)[E].map(L=>L.slice(0,AU.n/25)),C=aucLe(k,E),S=C?C.S:S0,x=D.find(x=>x.d===d&&x.s===+s),H=x&&x.m?new Set(x.m):null,st=new Set(S.flat());
   const dif=C?(()=>{const a=new Set(S0.flat()),b=new Set(S.flat());return S.flat().filter(m=>!a.has(m)).length+S0.flat().filter(m=>!b.has(m)).length})():0;
   const nota=C?`<div class="sub" style="margin:6px 0">📌 Lista que você copiou em ${agoraT(C.t)}${dif?` · <b style="color:#fbbf24">${dif} milhares diferem da lista recalculada hoje</b>`:' · igual à recalculada hoje'}</div>`:'';
-  const seg=`<button class="${AU.c?'':'on'}" onclick="auCop(null)">Auto</button>`+AUO.map(e=>`<button class="${AU.c===e?'on':''}" onclick="auCop('${e}')">${AUI[e]}</button>`).join('');
+  const nota2=(!C&&H)?Object.keys(AUC).filter(q=>q.startsWith(k+':'+E+':')).map(q=>{
+    const a=AUC[q],n=+q.split(':')[3],st2=new Set((a.s.split('|').join('').match(/.{3}/g)||[]).map(v=>parseInt(v,36))),h2=x.m.filter(m=>st2.has(m));
+    return `<div class="sub" style="margin:6px 0">📌 Você copiou ${n.toLocaleString('pt-BR')} milhares em ${agoraT(a.t)} para este horário: ${h2.length?'<b style="color:#4ade80">🎯 acertou '+h2.map(m=>pd(m,4)).join(' · ')+'</b>':'<b>❌ nenhuma das 5 estava na sua lista</b>'}. A lista de ${AU.n.toLocaleString('pt-BR')} abaixo é a recalculada.</div>`}).join(''):'';
+  const NS={i:'Intelig.',f:'Frio',q:'Quente',r:'Aleat.'},sm='font-size:10.5px;font-weight:400;opacity:.8',   // mesma ordem e mesmos nomes da tabela: Inteligente, Frio, Quente, Aleatório
+    seg=`<button class="${AU.c?'':'on'}" onclick="auCop(null)">Auto<br><small style="${sm}">melhor</small></button>`+['i','f','q','r'].map(e=>`<button class="${AU.c===e?'on':''}" onclick="auCop('${e}')">${AUI[e]}<br><small style="${sm}">${NS[e]}</small></button>`).join('');
   const ac=H?x.m.map((m,i)=>st.has(m)?`${pd(m,4)} (${N[bo(m)-1]}, ${i+1}º)`:null).filter(Boolean):[];
   const res=H?`<div class="sub" style="margin:6px 0">${ac.length?'🎯 Acertou: <b style="color:#4ade80">'+ac.join(' · ')+'</b>':'❌ Nenhuma das 5 milhares estava no conjunto.'}</div>`:'';
   const rows=S.map((L,b)=>{const l=L.slice().sort((a,z)=>a-z),h=H?l.filter(m=>H.has(m)).length:0;
     return `<details style="margin:4px 0"><summary style="cursor:pointer">${AE[b]} ${N[b]} · ${L.length}${H?` · <b style="color:${h?'#4ade80':'inherit'}">${h} ${h===1?'acerto':'acertos'}</b>`:''}</summary><div style="font-size:12px;line-height:1.7;word-break:break-word;padding:4px 0">${l.map(m=>H&&H.has(m)?`<b style="color:#4ade80">${pd(m,4)}</b>`:pd(m,4)).join(' ')}</div></details>`}).join('');
-  return `<div class="seg" style="margin:8px 0">${seg}</div><div class="sub">${AUI[E]} ${AUE[E]}${AU.c?'':' (automático)'}</div>${nota}<div class="row"><button class="ml-s" onclick="auCopia('${k}')">Copiar as ${AU.n.toLocaleString('pt-BR')}</button></div>${res}${rows}`;
+  return `<div class="seg" style="margin:8px 0">${seg}</div><div class="sub">${AUI[E]} ${AUE[E]}${AU.c?'':' (automático)'}</div>${nota}${nota2}<div class="row"><button class="ml-s" onclick="auCopia('${k}')">Copiar as ${AU.n.toLocaleString('pt-BR')}</button></div>${res}${rows}`;
 }
 // resumo por período: milhares pegas (1º ao 5º) e, embaixo, quantas vezes pegou o 1º prêmio. Os dias contam a partir do último dia conferido.
 function auResumo(ks){
