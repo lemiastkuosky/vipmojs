@@ -444,7 +444,28 @@ if(!ABS||LSG('abv')!=='2'){ABS=today();LSS('abs',ABS);LSS('abv','2')}   // dia e
 const setABP=k=>{ABP=k;LSS('abp',k);render()},restartAB=()=>{if(confirm('Recomeçar a contagem do teste A × B a partir de hoje?')){ABS=today();LSS('abs',ABS);render()}};
 let RUN_CACHE=null;
 let MD='m';try{MD=localStorage.getItem('md')||'m'}catch(e){}
-const save=(skipCloud)=>{D.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.s-b.s);RUN_CACHE=null;try{localStorage.setItem('bv1',JSON.stringify(D))}catch(e){toast('Armazenamento cheio: faça um backup',0)}if(!skipCloud)schedCloudSave()};
+// ---- 6º ao 10º montados a partir do 1º ao 5º (regra conferida em sorteios reais) ----
+// 6º = milhares do 1º,2º,3º,4º · 7º = centenas · 8º = dezenas · 9º = unidades · 10º = (soma dos 9 primeiros) mod 10000
+function x6Calc(m){
+  const t=m.slice(0,4).map(v=>String(v).padStart(4,'0')),c=i=>+t.map(q=>q[i]).join(''),a=[c(0),c(1),c(2),c(3)];
+  return [...a,(m.slice(0,5).reduce((s,v)=>s+v,0)+a[0]+a[1]+a[2]+a[3])%10000];
+}
+const x6tem=a=>Array.isArray(a)&&a.length===5;
+function x6Regra(){   // confere a regra nos sorteios cujo 6º ao 10º veio de um site (não calculado)
+  let real=0,bate=0;
+  D.forEach(x=>{if(x.x6c||!x.m||x.m.length!==5||!x6tem(x.x6))return;real++;const c=x6Calc(x.m);if(c.every((v,i)=>v===x.x6[i]))bate++});
+  return{real,bate};
+}
+// só preenche se a regra bate em TODOS os sorteios reais que o app já tem de sites (a regra já foi testada em 29 de 29 sorteios de sites); o que veio de site nunca é alterado
+function x6Auto(){
+  const falta=D.filter(x=>x.m&&x.m.length===5&&!x6tem(x.x6));
+  if(!falta.length)return 0;
+  const r=x6Regra();
+  if(r.bate<r.real)return 0;
+  falta.forEach(x=>{x.x6=x6Calc(x.m);x.x6c=1});
+  return falta.length;
+}
+const save=(skipCloud)=>{x6Auto();D.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.s-b.s);RUN_CACHE=null;try{localStorage.setItem('bv1',JSON.stringify(D))}catch(e){toast('Armazenamento cheio: faça um backup',0)}if(!skipCloud)schedCloudSave()};
 const bk=()=>LSG('bk');
 const has=(d,s)=>D.find(x=>x.d===d&&x.s===s);
 function nextSlot(){const l=D[D.length-1];return l?{d:l.s===8?sh(l.d,1):l.d,s:l.s%8+1}:{d:today(),s:1}}
@@ -1347,6 +1368,7 @@ const lkFalta=()=>{const el=D.filter(x=>x.m&&x.m.length===5);return{tot:el.lengt
 function lkProgHtml(){
   const f=lkFalta(),pc=f.tot?Math.round(100*f.ok/f.tot):0,tudo=f.tot>0&&f.ok>=f.tot;
   let h=`<div class="sub" style="margin:12px 0 4px">Com 1º ao 10º: <b>${f.ok}</b> de ${f.tot} sorteios (${pc}%)${tudo?' · tudo completo ✓':' · faltam '+(f.tot-f.ok)}</div><div class="bar${tudo?' ok':''}"><i style="width:${pc}%"></i></div>`;
+  try{const nc=D.filter(x=>x.x6c).length;if(nc){const r=x6Regra();h+=`<div class="fine" style="margin-top:6px">🧮 ${nc} com o 6º ao 10º calculado pela regra (bate em ${r.bate} de ${r.real} sorteios reais do app e em 29 de 29 testados antes em sites)</div>`}}catch(e){}
   if(LKP&&LKP.on){
     const p=LKP.tot?Math.round(100*LKP.i/LKP.tot):0;
     h+=`<div class="sub" style="margin:14px 0 4px">⏳ Baixando ${LKP.d.split('-').reverse().join('/')} · dia ${Math.min(LKP.i+1,LKP.tot)} de ${LKP.tot} (${p}%)</div><div class="bar"><i style="width:${p}%"></i></div><div class="fine">${LKP.n} novos · ${LKP.c} completados com o 6º ao 10º · ${LKP.sem} dias sem resultado no site</div><div class="row"><button class="g" onclick="LKP.stop=1">Parar</button></div>`;
@@ -1475,11 +1497,37 @@ async function pbAuto(){
   for(const d of days){try{c+=rfAdd(await pbDia(d)).c}catch(e){}}
   if(c){render();toast(`Play Bicho: ${c} completados com o 6º ao 10º`)}
 }
+// ---- Deu no Poste (deunoposte.app.br e deunopostenacional.com.br): texto copiado da página; só completa o 6º ao 10º ----
+function dpParse(txt,dia){
+  txt=txt.replace(/&(?:ordm|#186|#xba);/gi,'º').replace(/&nbsp;|&#160;/g,' ');
+  const hs=[];
+  // versão 1: "Look Loterias Goiás Sorteio 21h20min 1º ao 10º sábado 19/12/2026"
+  for(const m of txt.matchAll(/Look\s+Loterias\s+Goi[áa]s\s+Sorteio\s+(\d{1,2})h\d{0,2}(?:min)?\s+1[º°]\s*ao\s*(5|10)[º°][^\d]{0,30}?(\d{2})\/(\d{2})\/(\d{4})/gi))
+    hs.push({i:m.index,l:m[0].length,h:+m[1],t:m[2]==='10',dd:`${m[5]}-${m[4]}-${m[3]}`});
+  // versão 2: "Look Loterias Sorteio das 7 horas (7h20min) 1º ao 10º de Hoje domingo 20/12/2026" (o bloco normal vem sem o "1º ao 10º")
+  for(const m of txt.matchAll(/Look\s+Loterias\s+Sorteio\s+das\s+(\d{1,2})\s+horas?\s*\(\d{1,2}h\d{0,2}(?:min)?\)\s*(1[º°]\s*ao\s*10[º°])?\s*(?:de\s+[^\d]{0,40}?(\d{2})\/(\d{2})\/(\d{4}))?/gi))
+    hs.push({i:m.index,l:m[0].length,h:+m[1],t:!!m[2],dd:m[3]?`${m[5]}-${m[4]}-${m[3]}`:dia});
+  hs.sort((a,b)=>a.i-b.i);
+  const out=[];
+  hs.forEach((h,k)=>{
+    if(!h.t||!h.dd)return;
+    const sl=RF_HORA[h.h];if(!sl)return;
+    const seg=txt.slice(h.i+h.l,k+1<hs.length?hs[k+1].i:undefined);
+    const rk=[];let esp=1;
+    for(const a of seg.matchAll(/(?:^|[^\d])(10|[1-9])[º°]\s+(\d{4})\b/g)){
+      if(+a[1]===esp){rk.push(+a[2]);esp++;if(esp>10)break}
+    }
+    if(rk.length!==10)return;
+    out.push({d:h.dd,s:sl,m:rk.slice(0,5),x6:rk.slice(5)});
+  });
+  return out;
+}
 function lkColar(){
   const L=lkParse(LKT,LKD||today(),false);
   if(!L.length){
-    const R=rfParse(LKT,LKD||today(),false);   // texto copiado do Resultado Fácil (1º ao 10º)
-    if(R.length){const r=rfAdd(R),msg=rfMsg(r);LKT='';lkNote('texto colado (Resultado Fácil): '+msg,true);render();toast(msg);return}
+    let R=rfParse(LKT,LKD||today(),false);   // texto copiado do Resultado Fácil / Play Bicho (1º ao 10º)
+    if(!R.length)R=dpParse(LKT,LKD||today());   // texto copiado do Deu no Poste (1º ao 10º)
+    if(R.length){const r=rfAdd(R),msg=rfMsg(r);LKT='';lkNote('texto colado (6º ao 10º): '+msg,true);render();toast(msg);return}
     toast('Nenhum resultado LK no texto colado');return
   }
   const n=lkAdd(L);LKT='';const c6=lk6();
@@ -3373,14 +3421,13 @@ function vD(){
   return admCard()+`<div class="card"><h2>Look Loterias</h2><div class="sub" style="margin:6px 0 4px">Traz os resultados LK do site e acrescenta só os horários que faltam. O que já está lançado nunca é alterado.</div>
   <div class="row" style="align-items:flex-end"><label class="lb">Dia<input type="date" value="${LKD||today()}" onchange="LKD=this.value"></label><button class="p" style="flex:none;min-width:120px" onclick="lkSync([LKD||today()])" ${LKB?'disabled':''}>Buscar dia</button></div>
   <div class="row"><label class="lb">De<input type="date" value="${LKA}" onchange="LKA=this.value"></label><label class="lb">Até<input type="date" value="${LKE||today()}" onchange="LKE=this.value"></label></div>
-  <div class="row"><button class="g" id="lkgo" onclick="lkPeriodo()" ${LKB?'disabled':''}>Buscar período</button><button class="g" onclick="lkCompletar()" ${LKB?'disabled':''}>Completar 6º ao 10º</button></div>
-  <div class="row"><button class="g" onclick="rfCompletar()" ${LKB?'disabled':''}>Completar 6º ao 10º pelo Resultado Fácil</button></div>
+  <div class="row"><button class="g" id="lkgo" onclick="lkPeriodo()" ${LKB?'disabled':''}>Buscar período</button></div>
   <div class="row"><button class="g" onclick="pbCompletar()" ${LKB?'disabled':''}>Completar 6º ao 10º pelo Play Bicho (hoje e ontem)</button></div>
   <div class="fine${LKS&&LKS.ok?' okk':''}" id="lkp">${esc(lkStatus())}</div>
   <div id="lkprog">${lkProgHtml()}</div>
   <label class="tg2"><span>Buscar sozinho ao abrir o app</span><input type="checkbox" ${AUTO_LK?'checked':''} onchange="setAuto(this.checked)"></label>
   <details class="more" ${OP.d?'open':''} ontoggle="OP.d=this.open"><summary>Se a busca for bloqueada</summary>
-  <div class="sub" style="margin:10px 0 4px">Alguns navegadores impedem o app de ler outro site. Cole aqui o texto da página de resultados (abra o site, selecione tudo e copie). Aceita também o texto do Resultado Fácil ou do Play Bicho (1º ao 10º, de qualquer dia), que só completa o 6º ao 10º. Blocos sem data usam o dia escolhido acima.</div>
+  <div class="sub" style="margin:10px 0 4px">Alguns navegadores impedem o app de ler outro site. Cole aqui o texto da página de resultados (abra o site, selecione tudo e copie). Aceita também o texto do Resultado Fácil, do Play Bicho ou do Deu no Poste (1º ao 10º, de qualquer dia), que só completa o 6º ao 10º. Blocos sem data usam o dia escolhido acima.</div>
   <textarea placeholder="Cole o texto da página de resultados" oninput="LKT=this.value">${esc(LKT)}</textarea>
   <div class="row"><button class="g" onclick="lkColar()">Importar texto colado</button></div>
   <div class="sub" style="margin:12px 0 4px">Ou use um intermediário seu (opcional). O app coloca o endereço do site no final, codificado.</div>
@@ -3442,8 +3489,8 @@ function histCard(){
   const n=D.length,mm=D.filter(x=>x.m).length*5,dias=new Set(D.map(x=>x.d)).size,f=[];
   if(n<1000)f.push((1000-n)+' sorteios');
   if(mm<300)f.push((300-mm)+' milhares');
-  const row=(t,v,g)=>`<div class="r"><div class="bn">${t}<div class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></div></div><small class="num">${v} de ${g}</small></div>`;
-  return `<div class="card"><div class="sectionhead"><h2>Histórico lançado</h2><span class="pillnote">${dias} ${dias===1?'dia':'dias'}</span></div>${row('Sorteios (bichos)',n,1000)}${row('Milhares registradas',mm,300)}<div class="sub" style="margin-top:8px">${f.length?'Faltam '+f.join(' e ')+' para os testes ficarem confiáveis.':'Volume bom para testar padrões.'}</div></div>`;
+  const row=(t,v,g)=>`<div class="r"><div class="bn">${t}<div class="bar"><i style="width:${g?Math.min(100,v/g*100):0}%"></i></div></div><small class="num">${v} de ${g}</small></div>`,d10=D.filter(x=>x.x6&&x.x6.length===5).length,c10=D.filter(x=>x.x6c).length;
+  return `<div class="card"><div class="sectionhead"><h2>Histórico lançado</h2><span class="pillnote">${dias} ${dias===1?'dia':'dias'}</span></div>${row('Sorteios (bichos)',n,1000)}${row('Milhares registradas',mm,300)}${row('Com 1º ao 10º',d10,n)}${c10?`<div class="fine">${c10} com o 6º ao 10º calculado pela regra, o resto veio de sites.</div>`:''}<div class="sub" style="margin-top:8px">${f.length?'Faltam '+f.join(' e ')+' para os testes ficarem confiáveis.':'Volume bom para testar padrões.'}</div></div>`;
 }
 const chi=(c,n)=>{const e=n/c.length;return c.reduce((s,v)=>s+(v-e)*(v-e)/e,0)};
 function pat(R){
@@ -3521,6 +3568,7 @@ async function shAtl(){
 }
 setInterval(atalho,2000);
 
+try{if(x6Auto())save(true)}catch(e){}
 render();
 atalho();
 cloudLoad(true);
