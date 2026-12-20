@@ -492,7 +492,7 @@ let AUG={};try{AUG=JSON.parse(localStorage.getItem('aug')||'{}');AUG=Object.from
 const AU={k:null,e:'i',p:'7',n:2500,m:'c',cp:{},v:'r'};   // m: 'a' = só 1º ao 5º; 'b' = 1º + 1º ao 5º; 'c' = 1º ao 10º
 // SGM: k=data:horário -> [versão, modo auto (índice em f,q,i,r), bicho (posição 0-24 na sugestão) de cada uma das 5 milhares que estava no conjunto automático (-1 = fora), depois, para f,q,i,r, a posição 0-99 de cada uma das 5 milhares na lista do bicho (-1 = fora)]
 let SGM={};try{SGM=JSON.parse(localStorage.getItem('sgm')||'{}');SGM=Object.fromEntries(Object.entries(SGM).filter(([k,g])=>Array.isArray(g)&&(g.length===27||g.length===52)&&g[0]===AU_V))}catch(e){SGM={}}
-const AUN=[300,600,900,1200,1500,1800,2100,2500];   // milhares jogadas (múltiplos de 25: N/25 melhores de cada bicho)
+const AUN=[300,600,900,1200,1500,1800,2100,2500,3125,3750,4375,5000];   // milhares jogadas = por bicho × 25 bichos (12 a 100 por bicho; acima de 2.500: 125, 150, 175 e 200 por bicho)
 function auAnal(d,s){
   const c=new Int32Array(10000),u=new Int32Array(10000),uc=new Int32Array(1000),ud=new Int32Array(100),ug=new Int32Array(10),rec=new Set(),lim=sh(d,-2);let n=0;
   for(const x of D){if(x.d>d||(x.d===d&&x.s>=s))break;n++;
@@ -524,7 +524,7 @@ function auEsc(A,d,s,lim=100){
     out[e]=S});
   return out;
 }
-function auSets(d,s){return auEsc(auAnal(d,s),d,s)}
+function auSets(d,s,lim){return auEsc(auAnal(d,s),d,s,lim)}
 function auAval(x,S0){
   const S=S0||auSets(x.d,x.s),r=[AU_V],X=x10(x),sts={};
   AUO.forEach(e=>{const st=new Set(S[e].flat()),cc=new Int16Array(1000);st.forEach(m=>cc[m%1000]++);sts[e]=st;
@@ -555,6 +555,32 @@ function auAtualiza(todos){
     ch=true}
   if(ch){arkLimpa();LSS('aug',JSON.stringify(AUG));LSS('sgm',JSON.stringify(SGM))}
   if(mais)setTimeout(()=>{if(T==='a'&&(SUB==='m'||SUB==='c')&&!busy())render()},60);   // refaz o histórico aos poucos, sem travar a tela
+}
+// 3.125 a 5.000 milhares (125 a 200 por bicho): posição (0 a 199) das 10 milhares do sorteio na lista de 200 por bicho, em f,q,i,r (-1 = fora; -2 = 6º ao 10º ainda não disponível; -3 = não dá para recalcular). As primeiras 100 de cada bicho são as mesmas da lista de 2.500.
+let BIGP={},BIGPEND=0;try{BIGP=JSON.parse(localStorage.getItem('bigp')||'{}');BIGP=Object.fromEntries(Object.entries(BIGP).filter(([k,g])=>Array.isArray(g)&&g.length===41&&g[0]===AU_V))}catch(e){BIGP={}}
+function bigAval(x){
+  const S=auEsc(auAnal(x.d,x.s),x.d,x.s,200),X=x10(x),r=[AU_V];
+  AUO.forEach(e=>{x.m.slice(0,5).forEach(m=>r.push(S[e][bo(m)-1].indexOf(m)));(X?X.slice(5):[-2,-2,-2,-2,-2]).forEach(m=>r.push(m===-2?-2:S[e][bo(m)-1].indexOf(m)))});
+  return r;
+}
+const bigIg=(a,b)=>a.every((v,i)=>i===0||((i-1)%10)>=5||v===b[i]);   // só o 1º ao 5º precisa dar igual ao que já estava guardado
+function bigAtualiza(todos){
+  let ch=false,q=0,pend=0;
+  for(const x of D){
+    if(x.d<AU_INI||!x.m||x.m.length<5)continue;const k=x.d+':'+x.s,X=x10(x),g=BIGP[k];
+    if(g&&g.length===41&&!(g[6]===-2&&X))continue;
+    if(!todos&&q>=12){pend++;continue}q++;
+    const n=bigAval(x);
+    BIGP[k]=!g?n:(bigIg(n,g)?n:g.map((v,i)=>i>0&&((i-1)%10)>=5?-3:v));ch=true}
+  BIGPEND=pend;
+  if(ch)LSS('bigp',JSON.stringify(BIGP));
+  if(pend)setTimeout(()=>{if(T==='a'&&(SUB==='m'||SUB==='c')&&!busy())render()},60);   // completa aos poucos, sem travar a tela
+}
+// seletor da quantidade de milhares: ‹ 100 por bicho · 2.500 › (por bicho × 25 bichos). Acima de 2.500: 125, 150, 175 e 200 por bicho
+function auStep(){
+  const i=AUN.indexOf(AU.n),fm=v=>v.toLocaleString('pt-BR'),
+    seta=(d,t)=>{const v=AUN[i+d],off=v===undefined;return `<button ${off?'disabled':`onclick="auN(${v})"`} style="flex:0 0 54px;padding:12px 0;font-size:22px;border-radius:12px;border:0;background:var(--s2);color:inherit;${off?'opacity:.3':''}">${t}</button>`};
+  return `<div style="margin:8px 0"><div style="display:flex;gap:8px;align-items:stretch">${seta(-1,'‹')}<select onchange="auN(+this.value)" style="flex:1;min-width:0;font-size:15px;font-weight:700;text-align:center;text-align-last:center;background:var(--s2);color:inherit;border:0;border-radius:12px;padding:10px 6px">${AUN.map(v=>`<option value="${v}" ${AU.n===v?'selected':''}>${v/25} por bicho · ${fm(v)} milhares</option>`).join('')}</select>${seta(1,'›')}</div><div class="sub" style="margin:4px 0 0;text-align:center">${AU.n/25} por bicho × 25 bichos = ${fm(AU.n)} milhares · gasta R$ ${(AU.n/100).toFixed(2).replace('.',',')} por horário${AU.n>2500&&BIGPEND>0?`<br>⏳ calculando o histórico para essa quantidade: faltam ${BIGPEND} horários`:''}</div></div>`;
 }
 const auRe=()=>{const y=scrollY;render();scrollTo(0,y)};
 function auAbre(k){AU.k=AU.k===k?null:k;auRe()}
@@ -588,14 +614,54 @@ let AUMSG='';let AUC={};try{AUC=JSON.parse(localStorage.getItem('auc')||'{}')}ca
 try{let mu=false;Object.keys(AUC).forEach(k=>{if(k.split(':').length===3&&AUC[k]&&AUC[k].s){const q=AUC[k].s.split('|')[0],n=Math.round(q.length/3)*25;AUC[k+':'+n]=AUC[k];delete AUC[k];mu=true}});if(mu)LSS('auc',JSON.stringify(AUC))}catch(e){}
 function aucSalva(k,e,S){
   try{
-    AUC[k+':'+e+':'+AU.n]={t:Date.now(),s:S.map(L=>L.map(m=>m.toString(36).padStart(3,'0')).join('')).join('|')};
-    Object.keys(AUC).sort((a,b)=>AUC[b].t-AUC[a].t).slice(60).forEach(x=>delete AUC[x]);   // guarda as 60 cópias mais recentes
+    const id=k+':'+e+':'+AU.n;AUC[id]={t:Date.now(),s:S.map(L=>L.map(m=>m.toString(36).padStart(3,'0')).join('')).join('|')};
+    auhSalva(id,k,e,S);auhConfere();
+    Object.keys(AUC).sort((a,b)=>AUC[b].t-AUC[a].t).slice(60).forEach(x=>{if(AUH[x]&&AUH[x].r||Date.now()-AUC[x].t>6048e5)delete AUC[x]});   // guarda as 60 cópias mais recentes (as ainda sem sorteio ficam até 7 dias)
     LSS('auc',JSON.stringify(AUC));
   }catch(err){}
 }
+// histórico das cópias: uma linha por lista copiada (horário, tipo e quantidade). O resultado é conferido com o 1º ao 10º do sorteio e guardado; a lista inteira fica só nas cópias mais recentes (AUC)
+let AUH={};try{AUH=JSON.parse(localStorage.getItem('auh')||'{}')}catch(e){}
+function auhMigra(){let ch=false;for(const id in AUC){if(AUH[id])continue;const p=id.split(':');if(p.length!==4||!AUC[id]||!AUC[id].s)continue;AUH[id]={t:AUC[id].t,k:p[0]+':'+p[1],e:p[2],q:AUC[id].s.split('|').join('').length/3};ch=true}if(ch)LSS('auh',JSON.stringify(AUH))}
+function auhSalva(id,k,e,S){AUH[id]={t:Date.now(),k,e,q:S.flat().length};Object.keys(AUH).sort((a,b)=>AUH[b].t-AUH[a].t).slice(400).forEach(x=>delete AUH[x]);LSS('auh',JSON.stringify(AUH))}
+function auhConfere(){
+  let ch=false;auhMigra();
+  for(const id in AUH){const r=AUH[id];if(r.r)continue;
+    const[d,s]=r.k.split(':'),x=D.find(v=>v.d===d&&v.s===+s);if(!x||!x.m||x.m.length<5)continue;
+    const a=AUC[id];
+    if(!a){r.r={h:[],z:0};ch=true;continue}   // lista não está mais guardada: não dá para conferir
+    const Xs=x10(x)||(d<sh(today(),-2)?x.m:null);if(!Xs)continue;   // espera o 6º ao 10º; se passar de 2 dias sem ele, confere só o 1º ao 5º
+    const st=new Set((a.s.split('|').join('').match(/.{3}/g)||[]).map(v=>parseInt(v,36)));
+    r.r={h:Xs.map((m,i)=>st.has(m)?i+1:0).filter(Boolean),z:Xs.length};ch=true}
+  if(ch)LSS('auh',JSON.stringify(AUH));
+}
+function auhVer(){AU.hv=!AU.hv;auRe()}
+function auhCard(){
+  auhConfere();
+  const nm={f:'Frio',q:'Quente',i:'Inteligente',r:'Aleatório'},hr=(d,s)=>d.slice(8)+'/'+d.slice(5,7)+' '+slotTime(d,+s),fm=v=>v.toLocaleString('pt-BR'),rs=v=>'R$ '+v.toFixed(2).replace('.',','),
+    L=Object.keys(AUH).map(id=>({id,...AUH[id]})).sort((a,b)=>b.t-a.t),
+    cab='<div class="card"><div class="sectionhead"><h2>📋 Histórico de cópias</h2>'+(L.length?'<span class="pillnote">'+L.length+'</span>':'')+'</div>';
+  if(!L.length)return cab+'<div class="sub">Ainda não há listas copiadas. Quando você copiar milhares, cada cópia aparece aqui com o tipo, a quantidade, o horário e o resultado do sorteio.</div></div>';
+  const conf=L.filter(r=>r.r&&r.r.z>0),ac=conf.filter(r=>r.r.h.length),pg=r=>r.r.z===10?PAY.m10:PAY.m5,
+    gasto=conf.reduce((a,r)=>a+r.q/100,0),ganho=conf.reduce((a,r)=>a+r.r.h.length*pg(r)/100,0),sd=ganho-gasto;
+  const resumo=conf.length?`<div class="sub" style="margin:4px 0 6px">${conf.length} ${conf.length===1?'conferida':'conferidas'} · bateu algum prêmio em <b>${ac.length}</b> (${Math.round(100*ac.length/conf.length)}%) · gastou ${rs(gasto)} · ganhou ${rs(ganho)} · <b style="color:${sd>=0?'#4ade80':'#f87171'}">${sd>=0?'+':'−'}${rs(Math.abs(sd))}</b></div>`:'<div class="sub" style="margin:4px 0 6px">Nenhuma conferida ainda: o resultado aparece quando o sorteio sair.</div>';
+  const lin=r=>{
+    const[d,s]=r.k.split(':'),x=D.find(v=>v.d===d&&v.s===+s);let tipo;
+    if(r.e.startsWith('b_')){const B=r.e.split('_')[1].split('.').map(Number);tipo=`🐾 ${B.slice(0,4).map(b=>AE[b]).join('')}${B.length>4?'+'+(B.length-4):''} · ${B.length} ${B.length===1?'bicho':'bichos'}`}
+    else tipo=`${AUI[r.e]||'🔢'} ${nm[r.e]||r.e}`;
+    let res;
+    if(r.r&&r.r.z>0){const h=r.r.h,g=h.length*pg(r)/100-r.q/100;
+      res=h.length?`<b style="color:#4ade80">🎯 acertou ${h.length} de ${r.r.z}</b> <span class="mu">(${h.map(p=>p+'º').join(', ')})</span><br><small class="mu">ganhou ${rs(h.length*pg(r)/100)} · gastou ${rs(r.q/100)} · </small><small style="color:${g>=0?'#4ade80':'#f87171'}">${g>=0?'+':'−'}${rs(Math.abs(g))}</small>`:`<span class="mu">❌ não bateu nenhum dos ${r.r.z} prêmios</span><br><small class="mu">gastou ${rs(r.q/100)}</small>`}
+    else if(r.r)res='<span class="mu">sem conferência (a lista não está mais guardada)</span>';
+    else if(x&&x.m){const a=AUC[r.id],st=a?new Set((a.s.split('|').join('').match(/.{3}/g)||[]).map(v=>parseInt(v,36))):null,n5=st?x.m.slice(0,5).filter(m=>st.has(m)).length:0;res=`<span class="mu">⏳ falta o 6º ao 10º · no 1º ao 5º já acertou ${n5}</span>`}
+    else res='<span class="mu">⏳ aguardando o sorteio</span>';
+    return `<div style="padding:8px 0;border-top:1px solid var(--s3)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${tipo}</b><span>${hr(d,s)}</span></div><div class="sub" style="margin:2px 0 3px">${fm(r.q)} milhares · copiada às ${hhmm(r.t)}</div><div>${res}</div></div>`};
+  const mostra=AU.hv?L:L.slice(0,6);
+  return cab+resumo+mostra.map(lin).join('')+(L.length>6?`<div class="row" style="margin:8px 0 0"><button class="ml-s" onclick="auhVer()">${AU.hv?'Mostrar só as 6 últimas':'Ver todas ('+L.length+')'}</button></div>`:'')+'</div>';
+}
 function aucLe(k,e){const a=AUC[k+':'+e+':'+AU.n];return a?{t:a.t,S:a.s.split('|').map(p=>(p.match(/.{3}/g)||[]).map(v=>parseInt(v,36)))}:null}
 // salva=true: é uma cópia. Horário já sorteado com cópia guardada reaproveita a guardada; senão calcula e guarda.
-function auTxt(k,e,salva){const[d,s]=k.split(':'),E=e||auModo(k);let S=auSets(d,+s)[E].map(L=>L.slice(0,AU.n/25));
+function auTxt(k,e,salva){const[d,s]=k.split(':'),E=e||auModo(k);let S=auSets(d,+s,Math.max(100,AU.n/25))[E].map(L=>L.slice(0,AU.n/25));
   if(salva){const C=aucLe(k,E),h=slotTime(d,+s),qtd=()=>S.flat().length.toLocaleString('pt-BR'),modo={f:'Frio',q:'Quente',i:'Inteligente',r:'Aleatório'}[E];
     if(C&&has(d,+s)){S=C.S;AUMSG=`📌 Lista guardada\nEsta é a lista que você copiou às ${hhmm(C.t)} para o sorteio das ${h}. Como o sorteio já aconteceu, ela não muda mais.`}
     else{
@@ -608,9 +674,9 @@ function auCopia(k){const t=auTxt(k,null,true);copiarTxt(t,AUMSG)}
 function auCopiaE(k,e){const t=auTxt(k,e,true);copiarTxt(t,AUMSG);AU.cp[k+e+AU.n]=1;auRe()}
 // toque no título da coluna (🔥 Quente etc.): copia as N milhares selecionadas desse modo para o próximo sorteio
 function auCopiaN(e){const t=LR&&LR.t;if(!t)return toast('Sem próximo sorteio\nNão há um próximo horário para gerar as milhares agora.');auCopiaE(t.d+':'+t.s,e)}
-const auSegN=()=>`<div class="seg" style="margin:8px 0;overflow-x:auto">${AUN.map(v=>`<button style="flex:1 0 auto;padding:8px 5px;font-size:12.5px" class="${AU.n===v?'on':''}" onclick="auN(${v})">${v.toLocaleString('pt-BR')}</button>`).join('')}</div>`;
+const auSegN=()=>auStep();
 function auLista(k){
-  const[d,s]=k.split(':'),E=auModo(k),S0=auSets(d,+s)[E].map(L=>L.slice(0,AU.n/25)),C=aucLe(k,E),S=C?C.S:S0,x=D.find(x=>x.d===d&&x.s===+s),H=x&&x.m?new Set(x10(x)||x.m):null,st=new Set(S.flat());
+  const[d,s]=k.split(':'),E=auModo(k),S0=auSets(d,+s,Math.max(100,AU.n/25))[E].map(L=>L.slice(0,AU.n/25)),C=aucLe(k,E),S=C?C.S:S0,x=D.find(x=>x.d===d&&x.s===+s),H=x&&x.m?new Set(x10(x)||x.m):null,st=new Set(S.flat());
   const dif=C?(()=>{const a=new Set(S0.flat()),b=new Set(S.flat());return S.flat().filter(m=>!a.has(m)).length+S0.flat().filter(m=>!b.has(m)).length})():0;
   const nota=C?`<div class="sub" style="margin:6px 0">📌 Lista que você copiou em ${agoraT(C.t)}${dif?` · <b style="color:#fbbf24">${dif} milhares diferem da lista recalculada hoje</b>`:' · igual à recalculada hoje'}</div>`:'';
   const nota2=(!C&&H)?Object.keys(AUC).filter(q=>q.startsWith(k+':'+E+':')).map(q=>{
@@ -768,7 +834,7 @@ function mbCard(t,kn){
   <div class="row" style="margin-top:8px"><button class="ml-s" style="width:100%;margin:0" onclick="mbVer()">${MB.v?'Fechar lista':'Ver milhares por bicho'}</button></div>${lista}</div>`;
 }
 function vAuto(R,part){
-  try{auAtualiza()}catch(e){}
+  try{auAtualiza();if(AU.n>2500)bigAtualiza()}catch(e){}
   const ks=Object.keys(AUG).sort().reverse(),n=ks.length,t=R&&R.t,kn=t?t.d+':'+t.s:null;
   const rec=kn?auMelhor(kn):null,NC={f:'Frio',q:'Quente',i:'Inteligente',r:'Aleatório',a:'Auto'};
   const prox=t?mbCard(t,kn):'';
@@ -781,18 +847,21 @@ function vAuto(R,part){
       esp=(ant.length*1.25).toFixed(1).replace('.',',');
     const rows=rk.map(e=>{const v=tt(e,2),h1=tt(e,1),col=igual?'':e===rk[0]?'#4ade80':(e===rk[3]&&(v<mx||h1<m1))?'#f87171':'';
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--s3)"><span style="font-weight:700;${col?'color:'+col:''}">${col==='#4ade80'?'⭐ ':''}${AUI[e]} ${NC[e]}<br><small class="mu" style="font-weight:400">${v} acertos · ${h1}× no 1º · em ${ant.length} ${ant.length===1?'dia':'dias'}</small></span><button class="ml-s" style="margin:0;padding:8px 10px" onclick="auCopiaN('${e}')">📋 Copiar</button></div>`}).join('');
-    return `<div class="card"><div class="sectionhead"><h2>🎯 Sugestão · ${slotTime(dN,+sN)}</h2><span class="pillnote">${ant.length} ${ant.length===1?'dia':'dias'}</span></div>${rows}<div class="sub" style="margin:8px 0 0"><b style="color:#4ade80">Verde</b> = só um: o modo que mais pegou milhares nesse mesmo horário nos dias anteriores (empate: quem pegou mais vezes o 1º prêmio e, se continuar empatado, quem foi melhor nos últimos 7 dias), <b style="color:#f87171">vermelho</b> = o que menos pegou (conjunto de 2.500). Pela sorte seria ${esp} acertos por modo. É o melhor palpite que o histórico dá, mas ${ant.length<30?'com tão poucos dias ':''}não é previsão: em qualquer modo a chance é 76% para alguma e 25% para o 1º.${AU.n!==2500?' O botão copia '+AU.n.toLocaleString('pt-BR')+' milhares, o tamanho selecionado.':''}</div></div>`})();
+    return `<div class="card"><div class="sectionhead"><h2>🎯 Qual modo copiar · ${slotTime(dN,+sN)}</h2><span class="pillnote">${ant.length} ${ant.length===1?'dia':'dias'}</span></div><div class="sub" style="margin:4px 0 0"><b>Quantidade a copiar</b></div>${auStep()}${rows}<div class="sub" style="margin:8px 0 0"><b style="color:#4ade80">Verde</b> = só um: o modo que mais pegou milhares nesse mesmo horário nos dias anteriores (empate: quem pegou mais vezes o 1º prêmio e, se continuar empatado, quem foi melhor nos últimos 7 dias), <b style="color:#f87171">vermelho</b> = o que menos pegou (conjunto de 2.500). Pela sorte seria ${esp} acertos por modo. É o melhor palpite que o histórico dá, mas ${ant.length<30?'com tão poucos dias ':''}não é previsão: em qualquer modo a chance é 76% para alguma e 25% para o 1º.  Cada botão Copiar usa a quantidade escolhida acima (${AU.n.toLocaleString('pt-BR')} milhares).</div></div>`})();
   AU.d=AU.d||{};
   const dias={};ks.forEach(k=>(dias[k.slice(0,10)]=dias[k.slice(0,10)]||[]).push(k));
   const gr='display:grid;grid-template-columns:64px repeat(5,1fr);gap:4px;align-items:center';
   const NP=AU.m==='c'?10:AU.m==='d'?1:5,PM=AU.m==='c'?PAY.m10:AU.m==='d'?PAY.mi:PAY.m5,NM=AU.m==='c'?'1º ao 10º':AU.m==='d'?'1º':'1º ao 5º',M2=AU.m==='b',SO=AU.m==='d';
   // seletor da quantidade de milhares repetido junto das contas de ganho e perda (mexe no mesmo AU.n do seletor de cima)
-  const segQ=`<div class="seg" style="margin:6px 0;overflow-x:auto">${AUN.map(v=>`<button style="flex:1 0 auto;padding:8px 5px;font-size:12.5px" class="${AU.n===v?'on':''}" onclick="auN(${v})">${v.toLocaleString('pt-BR')}</button>`).join('')}</div>`;   // quantos prêmios entram na conta, quanto paga e como chamar
+  const segQ=auStep();   // quantos prêmios entram na conta, quanto paga e como chamar
   // com 2.500 usa o placar antigo; com 25 a 150 usa as N/25 melhores milhares de cada bicho (posição guardada no log)
   const hitsN0=(k,e)=>{
     if(e==='a')e=auMelhor(k);
     const j=AUO.indexOf(e);
     if(AU.n===2500){const g=AUG[k];if(!g)return null;if(NP===10){const h=g10(k,e);return h<0?null:[g[1+4*j],h]}return [g[1+4*j],g[2+4*j]]}
+    if(AU.n>2500){const g=BIGP[k];if(!g)return null;const kk=AU.n/25,b=1+10*j,p=g.slice(b,b+5);
+      if(NP===10){if(g[b+5]<=-2)return null;return [p[0]>=0&&p[0]<kk?1:0,p.concat(g.slice(b+5,b+10)).filter(v=>v>=0&&v<kk).length]}
+      return [p[0]>=0&&p[0]<kk?1:0,p.filter(v=>v>=0&&v<kk).length]}
     const g=SGM[k];if(!g)return null;
     const kk=AU.n/25,p=g.slice(7+5*j,12+5*j);
     if(NP===10){if(g.length!==52||g[27+5*j]<=-2)return null;return [p[0]>=0&&p[0]<kk?1:0,p.concat(g.slice(27+5*j,32+5*j)).filter(v=>v>=0&&v<kk).length]}
@@ -826,7 +895,7 @@ function vAuto(R,part){
     const resumo=`<div style="margin-top:10px"><div style="text-align:center;font-weight:700;padding:6px 0">Total do dia: ${tg} acertos</div><div class="sub" style="margin:4px 0">${M2?`Jogando R$ 0,01 por milhar no 1º e no 1º ao 5º = ${mo(AU.n/100*2)} por horário (${mo(AU.n/100)} + ${mo(AU.n/100)}). Cada milhar pega paga ${mo(PAY.m5/100)} (1º ao 5º). Verde ✓ (pegou o 1º) paga mais ${mo(PAY.mi/100)} da aposta no 1º.`:`Jogando R$ 0,01 por milhar só no ${NM} = ${mo(AU.n/100)} por horário. Cada milhar pega paga ${mo(PM/100)}${SO?'':', inclusive a do 1º'}.`} Apagado: nada.</div>${rl}${geral}<div class="sub" style="margin:12px 0 2px"><b>Quantidade de milhares</b> · toque para ver o ganho e a perda com outra quantidade</div>${segQ}</div>`;
     return `<details ${open?'open':''} style="border-top:1px solid var(--s3);padding:10px 0"><summary style="cursor:pointer" onclick="AU.d['${d}']=!this.parentNode.open"><b>📅 ${d.slice(8)}/${d.slice(5,7)}</b> <span class="mu">${L.length} ${L.length===1?'horário':'horários'}</span></summary>${topo}${L.map(k=>linhaH(k,b)).join('')}${pe}${pD}${esp}${resumo}</details>`}).join('');
   const NN=AU.n,nome=NN===2500?'as 2.500':NN,porB=NN===2500?'100 por bicho':(NN/25)+' por bicho (as melhores de cada)';
-  const seg=`<div class="seg" style="margin:8px 0;overflow-x:auto">${AUN.map(v=>`<button style="flex:1 0 auto;padding:8px 5px;font-size:12.5px" class="${NN===v?'on':''}" onclick="auN(${v})">${v.toLocaleString('pt-BR')}</button>`).join('')}</div>`;
+  const seg=auStep();
   const bt=(m,ti,sub)=>`<button style="flex:1 1 45%;padding:8px 4px;font-size:12.5px" class="${AU.m===m?'on':''}" onclick="auM('${m}')">${ti}<br><small>${sub}</small></button>`,fv=v=>String(v).replace('.',',');
   const segM=`<div class="sub" style="margin:12px 0 4px"><b>Como você joga (contas dos dias)</b></div><div class="seg" style="margin:4px 0 8px;flex-wrap:wrap;gap:4px">${bt('d','Só o 1º','gasta R$ '+fv((NN/100).toFixed(2))+' · 1º paga R$ '+fv(PAY.mi/100))}${bt('a','1º ao 5º','gasta R$ '+fv((NN/100).toFixed(2))+' · R$ '+fv(PAY.m5/100)+' por acerto')}${bt('c','1º ao 10º','gasta R$ '+fv((NN/100).toFixed(2))+' · R$ '+fv(PAY.m10/100)+' por acerto')}${bt('b','1º e 1º ao 5º','gasta R$ '+fv((NN/50).toFixed(2))+' · 1º paga R$ '+fv(PAY.mi/100))}</div>`;
   const ok=ks.filter(k=>hitsN(k,'i')),sorteAlg=(()=>{let p=1;for(let i=0;i<NP;i++)p*=(10000-NN-i)/(10000-i);return Math.round(100*(1-p))})(),sorte1=Math.round(1000*NN/10000)/10;
@@ -866,8 +935,8 @@ function vAuto(R,part){
   const prev=prevCab+`<div class="sub" style="margin:4px 0 8px">Previsão não adivinha o próximo sorteio. Ela mostra, em cada período, quanto cada critério acumulou jogando <b>R$ 1 por milhar</b> com ${NN.toLocaleString('pt-BR')} milhares, nos dois jeitos de jogar. ★ = melhor saldo no ${NM}. Pelo acaso, cada R$ 100 apostados voltam uns R$ 80, então só vale se algum critério ficar bem acima disso por bastante tempo.</div>`+PERS.map(prevBloco).join('')+`<div class="sub" style="margin:12px 0 2px"><b>Quantidade de milhares</b></div>`+segQ;
   const acertos=`<div class="card"><div class="sectionhead"><h2>Acertos e erros por horário</h2><span class="pillnote">${n}</span></div>${n?tog+seg+(vis?prev:taxa):'<div class="sub">Ainda sem horários conferidos.</div>'}</div>`;
   const diaadia=(n&&!vis)?`<div class="card"><div class="sectionhead"><h2>Dia a dia</h2><span class="pillnote">${Math.min(Object.keys(dias).length,7)} ${Math.min(Object.keys(dias).length,7)===1?'dia':'dias'}</span></div>${`<div class="sub" style="margin:4px 0 8px">Com ${nome} milhares (${porB}). ${NP===1?'O número é 1 se o critério pegou a milhar do 1º prêmio.':'O número é quantas das '+NP+' milhares do sorteio ('+NM+') o critério pegou.'} <b style="color:#4ade80">Verde ✓</b> = pegou a do 1º prêmio · <b style="color:#fbbf24">Amarelo</b> = pegou outra · Apagado = nenhuma. Faixa azul = melhor do dia. 🤖 Auto = o modo que o Auto escolheu naquele horário (só olhando dias anteriores). Toque na hora para ver os detalhes.</div>`}${segM}${hist}</div>`:'';
-  const resumoTela=`<div class="card"><div class="sectionhead"><h2>🔢 Milhares automáticas</h2><span class="pillnote">${n} horários</span></div>${t?`<div class="sub" style="margin:4px 0 0">Próximo: ${slotTime(t.d,t.s)} · ${t.d.slice(8)}/${t.d.slice(5,7)}${rec?' · indicado '+AUI[rec]+' '+NC[rec]:''}. Para gerar e copiar as milhares, use a aba Milhar.</div>`:''}${n?auResumo(ks):'<div class="sub">Ainda sem horários conferidos.</div>'}</div>`;
-  return part==='r'?resumoTela:prox+sugCard+acertos+diaadia+auDinheiro(ks)+auPlacar(ks);
+  const resumoTela=`<div class="card"><div class="sectionhead"><h2>📈 Resumo por critério</h2><span class="pillnote">${n} horários</span></div>${t?`<div class="sub" style="margin:4px 0 0">Próximo: ${slotTime(t.d,t.s)} · ${t.d.slice(8)}/${t.d.slice(5,7)}${rec?' · indicado '+AUI[rec]+' '+NC[rec]:''}. Para gerar e copiar as milhares, use a aba Milhar.</div>`:''}${n?auResumo(ks):'<div class="sub">Ainda sem horários conferidos.</div>'}</div>`;
+  return part==='r'?resumoTela:prox+sugCard+auhCard()+acertos+diaadia+auDinheiro(ks)+auPlacar(ks);
 }
 /* ---------- puxadas (tabela VIP I.A) ---------- */
 // O app testa sozinho cada bicho: só mostra a puxada de um bicho se, no histórico, o que saiu depois dele
@@ -1368,7 +1437,7 @@ function lkRico(msg,n,c6,err,days){
       try{const mk=palMarca(o);if(mk!==null&&mk!==undefined)l.push(mk?mkTxt[mk]:'❌ Palpite do Le: bicho fora da lista')}catch(e){}
       try{
         if(o.m&&o.m.length>=5&&o.d>=AU_INI){
-          const E=auModo(o.d+':'+o.s),st=new Set(auSets(o.d,o.s)[E].map(x=>x.slice(0,AU.n/25)).flat()),h=o.m.slice(0,5).filter(m=>st.has(m)).length;
+          const E=auModo(o.d+':'+o.s),st=new Set(auSets(o.d,o.s,Math.max(100,AU.n/25))[E].map(x=>x.slice(0,AU.n/25)).flat()),h=o.m.slice(0,5).filter(m=>st.has(m)).length;
           l.push(`${AUI[E]} Milhares ${AUE[E].toLowerCase()} (${AU.n.toLocaleString('pt-BR')}): ${h?`✅ ${h} de 5${st.has(o.m[0])?' · pegou o 1º prêmio':''}`:'❌ nenhuma das 5'}`)}
       }catch(e){}
       return l.join('\n')});
@@ -3468,7 +3537,7 @@ function vD(){
 }
 function bkpJson(){
   try{auAtualiza(true)}catch(e){}
-  const payload={app:'Palpite do Le',format:2,exportedAt:new Date().toISOString(),draws:D,metodo:{...VAR,nota:'n=novo (mostrado), o=antigo, r=aleatório; t=5 bichos (índice 0-24), x=bicho principal (1-25); u=puxada [bicho anterior, 4 puxados (1-25), 1 se estava aparecendo na mensagem ou 0 se só registrada]',palpitao:{v:PZ_V,nota:'k=data:horário → [versão, 20 dezenas (00-99) sugeridas, acertos entre os 5 prêmios (só depois do sorteio)]. Paga R$ 1: 3 acertos 8, 4 acertos 80, 5 acertos 800'},puxada_contagem_desde:PUX_INI,milhares_auto:{v:AU_V,desde:AU_INI,formato:'k=data:horário → [versão, depois para frio, quente, inteligente e aleatório: milhar 1º (0/1), milhares das 5 que entraram, centenas 1º, centenas dos 5]; as milhares são refeitas pelo app, não ficam no backup',sugestao:'k=data:horário → [versão, modo automático (índice em f,q,i,r), bicho (posição 0-24 na sugestão) de cada uma das 5 milhares que estava no conjunto automático (-1 = fora), depois a posição 0-99 de cada uma das 5 milhares na lista do bicho para f,q,i,r (-1 = fora)]'}},log_palpites:FRZ,log_palpitao:PZG,log_milhares:MLG,log_milhares_auto:AUG,log_auto:auLogExp(),log_auto_nota:'k=data:horário → [modo que o Auto escolheu (0 frio, 1 quente, 2 inteligente, 3 aleatório), milhar 1º (0/1), milhares das 5 que pegou, centena 1º, centenas das 5]. O Auto escolhe só com dias anteriores do mesmo horário.',log_sugestao_milhares:SGM,avisos_acima_do_acaso:AVL};
+  const payload={app:'Palpite do Le',format:2,exportedAt:new Date().toISOString(),draws:D,metodo:{...VAR,nota:'n=novo (mostrado), o=antigo, r=aleatório; t=5 bichos (índice 0-24), x=bicho principal (1-25); u=puxada [bicho anterior, 4 puxados (1-25), 1 se estava aparecendo na mensagem ou 0 se só registrada]',palpitao:{v:PZ_V,nota:'k=data:horário → [versão, 20 dezenas (00-99) sugeridas, acertos entre os 5 prêmios (só depois do sorteio)]. Paga R$ 1: 3 acertos 8, 4 acertos 80, 5 acertos 800'},puxada_contagem_desde:PUX_INI,milhares_auto:{v:AU_V,desde:AU_INI,formato:'k=data:horário → [versão, depois para frio, quente, inteligente e aleatório: milhar 1º (0/1), milhares das 5 que entraram, centenas 1º, centenas dos 5]; as milhares são refeitas pelo app, não ficam no backup',sugestao:'k=data:horário → [versão, modo automático (índice em f,q,i,r), bicho (posição 0-24 na sugestão) de cada uma das 5 milhares que estava no conjunto automático (-1 = fora), depois a posição 0-99 de cada uma das 5 milhares na lista do bicho para f,q,i,r (-1 = fora)]'}},log_palpites:FRZ,log_palpitao:PZG,log_milhares:MLG,log_milhares_auto:AUG,historico_copias:AUH,log_auto:auLogExp(),log_auto_nota:'k=data:horário → [modo que o Auto escolheu (0 frio, 1 quente, 2 inteligente, 3 aleatório), milhar 1º (0/1), milhares das 5 que pegou, centena 1º, centenas das 5]. O Auto escolhe só com dias anteriores do mesmo horário.',log_sugestao_milhares:SGM,avisos_acima_do_acaso:AVL};
   const blob=new Blob([JSON.stringify(payload)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='palpite-do-le-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   LSS('bk',today());toast('Backup JSON gerado');render();
@@ -3485,6 +3554,7 @@ function imJson(f){
       if(!cur.hr&&o.hr){cur.hr=o.hr;f++;continue}                                    // completa o horário
       if(c6)f++;else ig++;}
     if(data&&data.log_milhares_auto&&typeof data.log_milhares_auto==='object'){for(const k of Object.keys(data.log_milhares_auto)){if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!AUG[k]&&Array.isArray(data.log_milhares_auto[k])&&(data.log_milhares_auto[k].length===17||data.log_milhares_auto[k].length===21))AUG[k]=data.log_milhares_auto[k]}arkLimpa();LSS('aug',JSON.stringify(AUG))}
+    if(data&&data.historico_copias&&typeof data.historico_copias==='object'){for(const id of Object.keys(data.historico_copias)){const g=data.historico_copias[id];if(/^\d{4}-\d{2}-\d{2}:[1-8]:[^:]+:\d+$/.test(id)&&!AUH[id]&&g&&typeof g.t==='number'&&typeof g.k==='string'&&typeof g.e==='string'&&typeof g.q==='number')AUH[id]={t:g.t,k:g.k,e:g.e,q:g.q,...(g.r&&Array.isArray(g.r.h)&&typeof g.r.z==='number'?{r:{h:g.r.h.filter(Number.isInteger),z:g.r.z}}:{})}}LSS('auh',JSON.stringify(AUH))}
     if(data&&data.log_sugestao_milhares&&typeof data.log_sugestao_milhares==='object'){for(const k of Object.keys(data.log_sugestao_milhares)){const g=data.log_sugestao_milhares[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!SGM[k]&&Array.isArray(g)&&(g.length===27||g.length===52)&&g[0]===AU_V)SGM[k]=g}LSS('sgm',JSON.stringify(SGM))}
     if(data&&data.log_palpites&&typeof data.log_palpites==='object'){for(const k of Object.keys(data.log_palpites)){if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!FRZ[k])FRZ[k]=data.log_palpites[k]}LSS('frz',JSON.stringify(FRZ))}
     if(data&&data.log_palpitao&&typeof data.log_palpitao==='object'){for(const k of Object.keys(data.log_palpitao)){const g=data.log_palpitao[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!PZG[k]&&Array.isArray(g)&&g[0]===PZ_V&&Array.isArray(g[1])&&g[1].length===20&&g[1].every(v=>Number.isInteger(v)&&v>=0&&v<=99))PZG[k]=g}LSS('pzg',JSON.stringify(PZG));PZC=null}
