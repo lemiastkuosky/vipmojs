@@ -463,7 +463,7 @@ const DTL=['Dezena','Grupo','Invertida','Grupo inv.'];
 //   i = inteligente (mistura: milhar atrasada, frio, centena atrasada, dezena atrasada e a unidade mais atrasada)
 //   f = frio/atrasado · q = quente · r = aleatório (controle: se i, f ou q não passarem dele, o critério não vale nada)
 // Todos tiram as milhares que saíram nos últimos 2 dias e alternam a faixa de milhares a cada horário (nunca repetem as do horário anterior). Cada conjunto cobre 25% das milhares.
-const AU_V=2,AU_INI='2026-12-01',AUO=['f','q','i','r'],AUE={f:'Frio/atrasado',q:'Quente',i:'Inteligente',r:'Aleatório (controle)'},AUI={f:'❄️',q:'🔥',i:'🧠',r:'🎲'};
+const AU_V=2,AU_INI='2026-12-01',AUO=['f','q','i','r'],AUE={f:'Frio/atrasado',q:'Quente',i:'Inteligente',r:'Aleatório (controle)',a:'Auto (o que o Auto escolheu)'},AUI={f:'❄️',q:'🔥',i:'🧠',r:'🎲',a:'🤖'};
 let AUG={};try{AUG=JSON.parse(localStorage.getItem('aug')||'{}');AUG=Object.fromEntries(Object.entries(AUG).filter(([k,g])=>Array.isArray(g)&&g.length===17))}catch(e){AUG={}}
 // k -> [versão, (milhar 1º, milhar 1º-5º, centena 1º, centena 1º-5º) × f, q, i, r]
 const AU={k:null,e:'i',p:'7',n:2500,m:'b',cp:{},v:'r'};   // m: 'a' = só 1º ao 5º; 'b' = 1º + 1º ao 5º
@@ -539,6 +539,10 @@ function auMelhor(k){
   return ['i','f','q','r'].sort((a,b)=>t(b,2)-t(a,2)||t(b,1)-t(a,1))[0];
 }
 const auModo=k=>AU.c||auMelhor(k);
+// 'a' = o modo que o Auto escolheu nesse horário (só com dias anteriores); devolve a posição dele no AUG
+const agj=(k,e)=>4*AUO.indexOf(e==='a'?auMelhor(k):e);
+// log do Auto para o backup: k -> [modo escolhido (0 frio,1 quente,2 inteligente,3 aleatório), milhar 1º, milhares das 5, centena 1º, centenas das 5]
+function auLogExp(){const o={};Object.keys(AUG).sort().forEach(k=>{try{const e=AUO.indexOf(auMelhor(k)),j=4*e,g=AUG[k];o[k]=[e,g[1+j],g[2+j],g[3+j],g[4+j]]}catch(err){}});return o}
 function auCop(e){AU.c=e;auRe()}
 // ---- lista copiada fica guardada (a tela recalcula, então sem isso a cópia some se os dados mudarem) ----
 let AUMSG='';let AUC={};try{AUC=JSON.parse(localStorage.getItem('auc')||'{}')}catch(e){}
@@ -585,14 +589,14 @@ function auLista(k){
 // resumo por período: milhares pegas (1º ao 5º) e, embaixo, quantas vezes pegou o 1º prêmio. Os dias contam a partir do último dia conferido.
 function auResumo(ks){
   if(!ks.length)return '';
-  const fim=Date.parse(ks[0].slice(0,10)),gr='display:grid;grid-template-columns:64px repeat(4,1fr);gap:4px;align-items:center;text-align:center';
-  const topo=`<div style="${gr};font-size:18px"><span></span><span>🧠</span><span>❄️</span><span>🔥</span><span>🎲</span></div>`;
+  const fim=Date.parse(ks[0].slice(0,10)),gr='display:grid;grid-template-columns:64px repeat(5,1fr);gap:4px;align-items:center;text-align:center';
+  const topo=`<div style="${gr};font-size:18px"><span></span><span>🧠</span><span>❄️</span><span>🔥</span><span>🎲</span><span>🤖</span></div>`;
   return topo+[['1 dia',1],['7 dias',7],['30 dias',30],['Total',1e5]].map(([nome,d])=>{
     const L=ks.filter(k=>fim-Date.parse(k.slice(0,10))<d*864e5);
-    const v=['i','f','q','r'].map(e=>{const j=4*AUO.indexOf(e);return L.reduce((a,k)=>[a[0]+AUG[k][2+j],a[1]+AUG[k][1+j]],[0,0])});
-    const max=Math.max(...v.map(x=>x[0]));
-    return `<div style="${gr};margin-top:4px"><span style="text-align:left"><b>${nome}</b><br><small class="mu">${L.length} hor.</small></span>${v.map(([m,p])=>`<span style="padding:6px 0;border-radius:8px;background:${max&&m===max?'rgba(80,150,255,.22)':'var(--s2)'}"><b>${m}</b><br><small style="color:#4ade80">✓ ${p}</small></span>`).join('')}</div>`}).join('')
-    +`<div class="sub" style="margin:8px 0">Número grande = milhares pegas. ✓ = vezes no 1º prêmio. Azul = quem mais pegou no período.</div>`;
+    const v=['i','f','q','r','a'].map(e=>L.reduce((a,k)=>{const j=agj(k,e);return [a[0]+AUG[k][2+j],a[1]+AUG[k][1+j]]},[0,0]));
+    const max=Math.max(...v.slice(0,4).map(x=>x[0]));
+    return `<div style="${gr};margin-top:4px"><span style="text-align:left"><b>${nome}</b><br><small class="mu">${L.length} hor.</small></span>${v.map(([m,p],ix)=>`<span style="padding:6px 0;border-radius:8px;background:${ix<4&&max&&m===max?'rgba(80,150,255,.22)':'var(--s2)'};${ix===4?'box-shadow:inset 0 0 0 1px rgba(150,150,150,.4)':''}"><b>${m}</b><br><small style="color:#4ade80">✓ ${p}</small></span>`).join('')}</div>`}).join('')
+    +`<div class="sub" style="margin:8px 0">Número grande = milhares pegas. ✓ = vezes no 1º prêmio. Azul = quem mais pegou no período. 🤖 = o modo que o Auto escolheu em cada horário (só olhando dias anteriores); ele repete um dos 4, então fica sem azul.</div>`;
 }
 // sugestão de bichos: os que mais saíram (1º ao 5º) nos 7 dias antes do sorteio; empate fica com o que saiu mais recentemente
 function sugRank(d,s){
@@ -647,7 +651,7 @@ function auPlacar(ks){
   const lim=sh(today(),-6),per=AU.p==='7'?ks.filter(k=>k.slice(0,10)>=lim):ks,n=per.length;
   const brl=v=>(v<0?'−':'+')+'R$ '+Math.abs(Math.round(v)).toLocaleString('pt-BR'),pc=(h,m)=>m?(100*h/m).toFixed(1).replace('.',',')+'%':'—',dc=(v,m)=>m?(v/m).toFixed(2).replace('.',','):'0';
   const seg=`<div class="seg" style="margin:8px 0"><button class="${AU.p==='7'?'on':''}" onclick="auP('7')">7 dias</button><button class="${AU.p==='t'?'on':''}" onclick="auP('t')">Total</button></div>`;
-  const bl=['i','f','q','r'].map(e=>{const j=AUO.indexOf(e),sm=t=>per.reduce((a,k)=>a+AUG[k][1+4*j+t],0),m1=sm(0),m5=sm(1),c1=sm(2),c5=sm(3);
+  const bl=['i','f','q','r','a'].map(e=>{const sm=t=>per.reduce((a,k)=>a+AUG[k][1+agj(k,e)+t],0),m1=sm(0),m5=sm(1),c1=sm(2),c5=sm(3);
     const z=n?(m1-.25*n)/Math.sqrt(n*.1875):0,tag=n>=100&&z>=2.58?'🟢 acima do acaso':n>=100&&z<=-2.58?'🔴 abaixo do acaso':'⚪ dentro do acaso';
     return `<div style="padding:8px 0;border-top:1px solid var(--s3)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${AUI[e]} ${AUE[e]}</b><span style="font-size:12px">${tag}</span></div><div class="sub" style="margin:4px 0;line-height:1.6">1º prêmio · milhar ${m1}/${n} (${pc(m1,n)})<br>1º ao 5º · milhar ${m5}/${5*n} (${pc(m5,5*n)})</div></div>`}).join('');
   return `<div class="card"><div class="sectionhead"><h2>📊 Placar dos critérios</h2><span class="pillnote">${n} ${n===1?'horário':'horários'}</span></div>${auResumo(ks)}${seg}${n?bl+`<div class="sub" style="margin-top:8px">Cada conjunto cobre 25% das milhares, então o acaso é 25%. O retorno esperado sem critério nenhum é ${Math.round(.25*PAY.mi/25)}% na milhar (pagamento da aba Retorno). Só vale se algum critério ficar bem acima do aleatório por bastante tempo.</div>`:'<div class="sub">Ainda sem horários conferidos.</div>'}</div>`;
@@ -657,7 +661,7 @@ function auDinheiro(ks){
   const lim=sh(today(),-6),per=AU.p==='7'?ks.filter(k=>k.slice(0,10)>=lim):ks,n=per.length;
   const rs=v=>'R$ '+Math.round(v).toLocaleString('pt-BR'),sd=v=>`<b style="color:${v<0?'#f87171':'#4ade80'}">${v<0?'−':'+'}${rs(Math.abs(v))}</b>`;
   const M=[['Milhar 1º',0,PAY.mi],['Milhar 1º ao 5º',1,PAY.m5]];
-  const calc=e=>{const j=AUO.indexOf(e);return M.map(([nm,t,pg])=>{const h=per.reduce((a,k)=>a+AUG[k][1+4*j+t],0);return{nm,h,volta:h*pg,saldo:h*pg-n*2500}})};
+  const calc=e=>M.map(([nm,t,pg])=>{const h=per.reduce((a,k)=>a+AUG[k][1+agj(k,e)+t],0);return{nm,h,volta:h*pg,saldo:h*pg-n*2500}});
   const tot=L=>L.reduce((a,x)=>a+x.saldo,0);
   const seg=`<div class="seg" style="margin:8px 0"><button class="${AU.p==='7'?'on':''}" onclick="auP('7')">7 dias</button><button class="${AU.p==='t'?'on':''}" onclick="auP('t')">Total</button></div>`;
   const est=`<div class="seg" style="margin:8px 0">${AUO.map(e=>`<button class="${AU.e===e?'on':''}" onclick="auEst('${e}')">${AUI[e]}</button>`).join('')}</div>`;
@@ -665,7 +669,7 @@ function auDinheiro(ks){
   if(!n)return head+'<div class="sub">Ainda sem horários conferidos.</div></div>';
   const linha=(a,b)=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--s3)"><span>${a}</span><span style="text-align:right">${b}</span></div>`;
   const L=calc(AU.e);
-  const rank=AUO.map(e=>({e,v:tot(calc(e))})).sort((a,b)=>b.v-a.v).map((x,i)=>linha(`${i+1}º ${AUI[x.e]} ${AUE[x.e]}`,sd(x.v))).join('');
+  const rank=['i','f','q','r','a'].map(e=>({e,v:tot(calc(e))})).sort((a,b)=>b.v-a.v).map((x,i)=>linha(`${i+1}º ${AUI[x.e]} ${AUE[x.e]}`,sd(x.v))).join('');
   const k=per[0],[d,s]=k.split(':'),x=D.find(x=>x.d===d&&x.s===+s);
   let ult='';
   if(x&&x.m){const st=new Set(auSets(d,+s)[AU.e].flat());
@@ -728,7 +732,7 @@ function mbCard(t,kn){
 function vAuto(R,part){
   try{auAtualiza()}catch(e){}
   const ks=Object.keys(AUG).sort().reverse(),n=ks.length,t=R&&R.t,kn=t?t.d+':'+t.s:null;
-  const rec=kn?auMelhor(kn):null,NC={f:'Frio',q:'Quente',i:'Inteligente',r:'Aleatório'};
+  const rec=kn?auMelhor(kn):null,NC={f:'Frio',q:'Quente',i:'Inteligente',r:'Aleatório',a:'Auto'};
   const prox=t?mbCard(t,kn):'';
   // sugestão do próximo horário: ranking dos 4 modos pelo que pegaram NESSE mesmo horário nos dias anteriores (mesma regra do Auto)
   const sugCard=(()=>{
@@ -742,9 +746,10 @@ function vAuto(R,part){
     return `<div class="card"><div class="sectionhead"><h2>🎯 Sugestão · ${slotTime(dN,+sN)}</h2><span class="pillnote">${ant.length} ${ant.length===1?'dia':'dias'}</span></div>${rows}<div class="sub" style="margin:8px 0 0"><b style="color:#4ade80">Verde</b> = o modo que mais pegou milhares nesse mesmo horário nos dias anteriores, <b style="color:#f87171">vermelho</b> = o que menos pegou (conjunto de 2.500). Pela sorte seria ${esp} acertos por modo. É o melhor palpite que o histórico dá, mas ${ant.length<30?'com tão poucos dias ':''}não é previsão: em qualquer modo a chance é 76% para alguma e 25% para o 1º.${AU.n!==2500?' O botão copia '+AU.n.toLocaleString('pt-BR')+' milhares, o tamanho selecionado.':''}</div></div>`})();
   AU.d=AU.d||{};
   const dias={};ks.forEach(k=>(dias[k.slice(0,10)]=dias[k.slice(0,10)]||[]).push(k));
-  const gr='display:grid;grid-template-columns:64px repeat(4,1fr);gap:4px;align-items:center';
+  const gr='display:grid;grid-template-columns:64px repeat(5,1fr);gap:4px;align-items:center';
   // com 2.500 usa o placar antigo; com 25 a 150 usa as N/25 melhores milhares de cada bicho (posição guardada no log)
   const hitsN=(k,e)=>{
+    if(e==='a')e=auMelhor(k);
     const j=AUO.indexOf(e);
     if(AU.n===2500){const g=AUG[k];return g?[g[1+4*j],g[2+4*j]]:null}
     const g=SGM[k];if(!g)return null;
@@ -758,21 +763,21 @@ function vAuto(R,part){
     return `<span style="display:block;text-align:center;padding:8px 0;border-radius:8px;font-weight:700;${ok?'background:#14532d;color:#4ade80':q?'background:#4a3308;color:#fbbf24':'background:var(--s2);color:var(--mu);opacity:.4'}">${ok?'✓ ':''}${q}/5</span>`};
   const faixa=(on,h,r='',at='')=>`<span ${at} style="display:block;padding:3px 2px;${on?'background:rgba(80,150,255,.22);'+r:''}">${h}</span>`;
   const linhaH=(k,b)=>{const[d,s]=k.split(':');
-    return `<div><div style="${gr}"><button class="ml-s" style="padding:8px 0;margin:0;width:100%" onclick="auAbre('${k}')">${slotTime(d,+s)}</button>${['i','f','q','r'].map((e,n)=>faixa(b[n],cel(k,e))).join('')}</div>${AU.k===k?auLista(k):''}</div>`};
+    return `<div><div style="${gr}"><button class="ml-s" style="padding:8px 0;margin:0;width:100%" onclick="auAbre('${k}')">${slotTime(d,+s)}</button>${['i','f','q','r'].map((e,n)=>faixa(b[n],cel(k,e))).join('')}<span style="display:block;border-left:1px solid var(--s3);padding-left:2px">${cel(k,'a')}</span></div>${AU.k===k?auLista(k):''}</div>`};
   const hist=Object.keys(dias).slice(0,7).map((d,i)=>{const open=AU.d[d]??i===0,L=dias[d];
-    const tot=['i','f','q','r'].map(e=>L.reduce((a,k)=>a+hv(k,e)[1],0)),max=Math.max(...tot),b=tot.map(v=>max>0&&v===max);
-    const topo=`<div style="${gr};margin-top:8px;text-align:center;font-size:12px;color:var(--mu)"><span>Hora</span>${['🧠<br>Intelig.','❄️<br>Frio','🔥<br>Quente','🎲<br>Aleat.'].map((t,n)=>faixa(b[n],t,'border-radius:10px 10px 0 0')).join('')}</div>`;
+    const tot=['i','f','q','r'].map(e=>L.reduce((a,k)=>a+hv(k,e)[1],0)),max=Math.max(...tot),b=tot.map(v=>max>0&&v===max),totA=L.reduce((a,k)=>a+hv(k,'a')[1],0);
+    const topo=`<div style="${gr};margin-top:8px;text-align:center;font-size:12px;color:var(--mu)"><span>Hora</span>${['🧠<br>Intelig.','❄️<br>Frio','🔥<br>Quente','🎲<br>Aleat.'].map((t,n)=>faixa(b[n],t,'border-radius:10px 10px 0 0')).join('')}<span style="display:block;border-left:1px solid var(--s3);padding-left:2px">🤖<br>Auto</span></div>`;
     // o que a sorte daria neste dia: 5 milhares por horário, cada uma com chance AU.n/10000 de estar no conjunto
     const pS=AU.n/10000,mn=L.length*5*pS,sd=Math.sqrt(L.length*5*pS*(1-pS)),lo=Math.max(0,Math.ceil(mn-1.96*sd)),hi=Math.floor(mn+1.96*sd),
       pA=(()=>{let q=1;for(let z=0;z<5;z++)q*=(10000-AU.n-z)/(10000-z);return Math.round(100*(1-q))})(),f1=v=>v.toFixed(1).replace('.',',');
-    const pe=`<div style="${gr};text-align:center;font-weight:700"><span class="mu">Total</span>${tot.map((v,n)=>faixa(b[n],v+(v>hi?' ▲':v<lo?' ▼':''),'border-radius:0 0 10px 10px')).join('')}</div>`;
+    const pe=`<div style="${gr};text-align:center;font-weight:700"><span class="mu">Total</span>${tot.map((v,n)=>faixa(b[n],v+(v>hi?' ▲':v<lo?' ▼':''),'border-radius:0 0 10px 10px')).join('')}<span style="display:block;border-left:1px solid var(--s3);padding-left:2px">${totA+(totA>hi?' ▲':totA<lo?' ▼':'')}</span></div>`;
     rowD=(nm,i)=>{const vs=['i','f','q','r'].map(e=>L.filter(k=>hv(k,e)[i]>0).length),mx=Math.max(...vs),mi=Math.min(...vs);   // verde = melhor do dia, vermelho = pior (só entre os 4 modos)
-        return `<div style="${gr};text-align:center;font-size:12.5px;margin-top:3px"><span class="mu" style="text-align:left">${nm}</span>${vs.map(v=>{const c=mx===mi?'':v===mx?'color:#4ade80':v===mi?'color:#f87171':'';return `<span><b style="${c}">${Math.round(100*v/L.length)}%</b><br><small class="mu">${v} de ${L.length}</small></span>`}).join('')}</div>`},
+        return `<div style="${gr};text-align:center;font-size:12.5px;margin-top:3px"><span class="mu" style="text-align:left">${nm}</span>${vs.map(v=>{const c=mx===mi?'':v===mx?'color:#4ade80':v===mi?'color:#f87171':'';return `<span><b style="${c}">${Math.round(100*v/L.length)}%</b><br><small class="mu">${v} de ${L.length}</small></span>`}).join('')}<span style="display:block;border-left:1px solid var(--s3);padding-left:2px"><b>${Math.round(100*L.filter(k=>hv(k,'a')[i]>0).length/L.length)}%</b><br><small class="mu">${L.filter(k=>hv(k,'a')[i]>0).length} de ${L.length}</small></span></div>`},
       pD=rowD('Alguma',1)+rowD('1º prêmio',0),
       esp=`<div class="sub" style="margin:6px 0 0">Pela sorte: ${f1(mn)} acertos por modo (normal de ${lo} a ${hi}) · ${pA}% dos horários com alguma · ${f1(pS*100)}% no 1º prêmio. <b style="color:#4ade80">Verde</b> = melhor do dia e <b style="color:#f87171">vermelho</b> = pior, só comparando os 4 modos entre si. ▲ ▼ = fora do normal da sorte. Com poucos horários o número balança muito; quem vale é a taxa de acerto do card de cima, com todos os horários.</div>`;
     const M2=AU.m!=='a',cst=L.length*AU.n/100*(M2?2:1),mo=v=>'R$ '+Math.abs(v).toFixed(2).replace('.',','),tg=tot.reduce((a,v)=>a+v,0);
-    const rl=['i','f','q','r'].map(e=>{const p1=L.reduce((a,k)=>a+hv(k,e)[0],0),tt=L.reduce((a,k)=>a+hv(k,e)[1],0),ga=(M2?p1*PAY.mi/100:0)+tt*PAY.m5/100,sa=ga-cst;
-      return `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--s3)"><span>${{i:'🧠',f:'❄️',q:'🔥',r:'🎲'}[e]} ${M2?p1+'×1º ('+mo(p1*PAY.mi/100)+') + ':''}${tt}×1º ao 5º (${mo(tt*PAY.m5/100)})<br><small class="mu">ganhou ${mo(ga)} · gastou ${mo(cst)}</small></span><b style="color:${sa<0?'#f87171':'#4ade80'};white-space:nowrap">${sa<0?'−':'+'}${mo(sa)}</b></div>`}).join('');
+    const rl=['i','f','q','r','a'].map(e=>{const p1=L.reduce((a,k)=>a+hv(k,e)[0],0),tt=L.reduce((a,k)=>a+hv(k,e)[1],0),ga=(M2?p1*PAY.mi/100:0)+tt*PAY.m5/100,sa=ga-cst;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--s3)"><span>${{i:'🧠',f:'❄️',q:'🔥',r:'🎲',a:'🤖 Auto'}[e]} ${M2?p1+'×1º ('+mo(p1*PAY.mi/100)+') + ':''}${tt}×1º ao 5º (${mo(tt*PAY.m5/100)})<br><small class="mu">ganhou ${mo(ga)} · gastou ${mo(cst)}</small></span><b style="color:${sa<0?'#f87171':'#4ade80'};white-space:nowrap">${sa<0?'−':'+'}${mo(sa)}</b></div>`}).join('');
     const gT=['i','f','q','r'].reduce((a,e)=>a+L.reduce((t,k)=>{const h=hv(k,e);return t+(M2?h[0]*PAY.mi/100:0)+h[1]*PAY.m5/100},0),0),cT=4*cst,sT=gT-cT;
     const geral=`<div style="margin-top:10px;padding:12px;border-radius:12px;background:var(--s2)"><b>Os 4 modos juntos</b><div style="display:flex;justify-content:space-between;margin-top:6px"><span>Gastou</span><b>${mo(cT)}</b></div><div style="display:flex;justify-content:space-between"><span>Ganhou</span><b>${mo(gT)}</b></div><div style="display:flex;justify-content:space-between;font-size:18px;border-top:1px solid var(--s3);margin-top:6px;padding-top:6px"><b>${sT<0?'Perdeu':'Sobrou'}</b><b style="color:${sT<0?'#f87171':'#4ade80'}">${mo(sT)}</b></div></div>`;
     const resumo=`<div style="margin-top:10px"><div style="text-align:center;font-weight:700;padding:6px 0">Total do dia: ${tg} acertos</div><div class="sub" style="margin:4px 0">${M2?`Jogando R$ 0,01 por milhar no 1º e no 1º ao 5º = ${mo(AU.n/100*2)} por horário (${mo(AU.n/100)} + ${mo(AU.n/100)}). Cada milhar pega paga ${mo(PAY.m5/100)} (1º ao 5º). Verde ✓ (pegou o 1º) paga mais ${mo(PAY.mi/100)} da aposta no 1º.`:`Jogando R$ 0,01 por milhar só no 1º ao 5º = ${mo(AU.n/100)} por horário. Cada milhar pega paga ${mo(PAY.m5/100)}, inclusive a do 1º.`} Apagado: nada.</div>${rl}${geral}</div>`;
@@ -781,17 +786,17 @@ function vAuto(R,part){
   const seg=`<div class="seg" style="margin:8px 0;overflow-x:auto">${AUN.map(v=>`<button style="flex:1 0 auto;padding:8px 5px;font-size:12.5px" class="${NN===v?'on':''}" onclick="auN(${v})">${v.toLocaleString('pt-BR')}</button>`).join('')}</div>`;
   const segM=`<div class="sub" style="margin:12px 0 4px"><b>Como você joga (contas dos dias)</b></div><div class="seg" style="margin:4px 0 8px"><button style="flex:1;padding:8px 6px;font-size:13px" class="${AU.m==='a'?'on':''}" onclick="auM('a')">1º ao 5º<br><small>gasta R$ ${(NN/100).toFixed(2).replace('.',',')} · R$ 16 por acerto</small></button><button style="flex:1;padding:8px 6px;font-size:13px" class="${AU.m!=='a'?'on':''}" onclick="auM('b')">1º e 1º ao 5º<br><small>gasta R$ ${(NN/50).toFixed(2).replace('.',',')} · 1º paga R$ 80</small></button></div>`;
   const ok=ks.filter(k=>hitsN(k,'i')),sorteAlg=(()=>{let p=1;for(let i=0;i<5;i++)p*=(10000-NN-i)/(10000-i);return Math.round(100*(1-p))})(),sorte1=Math.round(1000*NN/10000)/10;
-  const gt='display:grid;grid-template-columns:64px repeat(4,1fr);gap:4px;align-items:center;text-align:center';
+  const gt='display:grid;grid-template-columns:64px repeat(5,1fr);gap:4px;align-items:center;text-align:center';
   const pc=v=>ok.length?Math.round(100*v/ok.length)+'%':'—';
   // cada % vem com a margem de variação (95%): com poucos horários o número balança muito
-  const lin=(nm,i)=>`<div style="${gt};margin-top:4px"><span style="text-align:left"><b>${nm}</b></span>${['i','f','q','r'].map(e=>{const n=ok.length,v=ok.filter(k=>hv(k,e)[i]>0).length,pp=n?v/n:0,mg=Math.round(100*1.96*Math.sqrt(pp*(1-pp)/Math.max(n,1)));return `<span style="padding:6px 0;border-radius:8px;background:var(--s2)"><b>${pc(v)}</b>${n?`<br><small class="mu">±${mg}</small>`:''}</span>`}).join('')}</div>`;
+  const lin=(nm,i)=>`<div style="${gt};margin-top:4px"><span style="text-align:left"><b>${nm}</b></span>${['i','f','q','r','a'].map(e=>{const n=ok.length,v=ok.filter(k=>hv(k,e)[i]>0).length,pp=n?v/n:0,mg=Math.round(100*1.96*Math.sqrt(pp*(1-pp)/Math.max(n,1)));return `<span style="padding:6px 0;border-radius:8px;background:var(--s2)"><b>${pc(v)}</b>${n?`<br><small class="mu">±${mg}</small>`:''}</span>`}).join('')}</div>`;
   // aviso de variação: compara cada modo com a sorte (binomial exato). Só marca 🟢/🔴 se a chance de ser sorte for menor que 0,6% (já corrigido pelos 8 testes)
   const pAlgX=(()=>{let p=1;for(let i=0;i<5;i++)p*=(10000-NN-i)/(10000-i);return 1-p})();
   const veredito=e=>{const n=ok.length;if(n<30)return{t:'…',c:'var(--mu)'};
     let up=0,dn=0;[[0,NN/10000],[1,pAlgX]].forEach(([i,pr])=>{const v=ok.filter(k=>hv(k,e)[i]>0).length;if(binP(v,n,pr)<.05/8){if(v/n>pr)up=1;else dn=1}});
     return up?{t:'🟢 acima',c:'#4ade80'}:dn?{t:'🔴 abaixo',c:'#f87171'}:{t:'⚪ acaso',c:'var(--mu)'}};
-  const linV=`<div style="${gt};margin-top:4px"><span style="text-align:left"><b>Sorte?</b></span>${['i','f','q','r'].map(e=>{const v=veredito(e);return `<span style="padding:6px 0;border-radius:8px;background:var(--s2);font-size:12px;font-weight:700;color:${v.c}">${v.t}</span>`}).join('')}</div>`;
-  const taxa=ok.length?`<div style="margin:10px 0 4px"><b>Taxa de acerto com ${nome} milhares</b> <span class="mu">· ${ok.length} horários</span></div><div style="${gt};font-size:18px"><span></span><span>🧠</span><span>❄️</span><span>🔥</span><span>🎲</span></div>${lin('Alguma',1)}${lin('1º prêmio',0)}${linV}<div class="sub" style="margin:6px 0 0">Alguma = pegou pelo menos 1 das 5 milhares. Pela sorte seria ${sorteAlg}% para alguma e ${sorte1.toString().replace('.',',')}% para o 1º.<br>±N = margem de variação (95%): com ${ok.length} horários, o % de verdade pode estar nessa faixa. ⚪ acaso = a diferença para a sorte cabe na variação normal; 🟢 ou 🔴 só aparecem quando a chance de ser sorte é menor que 0,6%.<br><b>Próximo horário:</b> em qualquer modo, a chance é ${sorteAlg}% para alguma e ${sorte1.toString().replace('.',',')}% para o 1º, até algum modo ficar 🟢 por bastante tempo.</div>`:'';
+  const linV=`<div style="${gt};margin-top:4px"><span style="text-align:left"><b>Sorte?</b></span>${['i','f','q','r','a'].map(e=>{const v=veredito(e);return `<span style="padding:6px 0;border-radius:8px;background:var(--s2);font-size:12px;font-weight:700;color:${v.c}">${v.t}</span>`}).join('')}</div>`;
+  const taxa=ok.length?`<div style="margin:10px 0 4px"><b>Taxa de acerto com ${nome} milhares</b> <span class="mu">· ${ok.length} horários</span></div><div style="${gt};font-size:18px"><span></span><span>🧠</span><span>❄️</span><span>🔥</span><span>🎲</span><span>🤖</span></div>${lin('Alguma',1)}${lin('1º prêmio',0)}${linV}<div class="sub" style="margin:6px 0 0">Alguma = pegou pelo menos 1 das 5 milhares. Pela sorte seria ${sorteAlg}% para alguma e ${sorte1.toString().replace('.',',')}% para o 1º.<br>±N = margem de variação (95%): com ${ok.length} horários, o % de verdade pode estar nessa faixa. ⚪ acaso = a diferença para a sorte cabe na variação normal; 🟢 ou 🔴 só aparecem quando a chance de ser sorte é menor que 0,6%.<br><b>Próximo horário:</b> em qualquer modo, a chance é ${sorteAlg}% para alguma e ${sorte1.toString().replace('.',',')}% para o 1º, até algum modo ficar 🟢 por bastante tempo.</div>`:'';
 
   // ---- PREVISÃO: por período, o que cada critério acumulou com R$ 1 por milhar, nos dois jeitos de jogar, mais a régua do acaso ----
   const vis=AU.vis==='p';
@@ -802,21 +807,21 @@ function vAuto(R,part){
     const L=ks.filter(k=>(nome==='Hoje'?k.slice(0,10)===hjP:k.slice(0,10)>=lim)&&hitsN(k,'i')),nh=L.length;
     if(!nh)return `<details ${pi===0?'open':''} style="border-top:1px solid var(--s3);padding:10px 0"><summary style="cursor:pointer"><b>${nome}</b> <span class="mu">sem horários conferidos</span></summary></details>`;
     const gA=nh*NN,gB=2*nh*NN,esp=Math.round(nh*5*NN/1000)/10;
-    const C=['i','f','q','r'].map(e=>{const p1=L.reduce((a,k)=>a+hv(k,e)[0],0),tt=L.reduce((a,k)=>a+hv(k,e)[1],0),ganA=tt*PAY.m5,ganB=p1*PAY.mi+tt*PAY.m5;return{e,p1,tt,ganA,ganB,sA:ganA-gA,sB:ganB-gB}});
+    const C5=['i','f','q','r','a'].map(e=>{const p1=L.reduce((a,k)=>a+hv(k,e)[0],0),tt=L.reduce((a,k)=>a+hv(k,e)[1],0),ganA=tt*PAY.m5,ganB=p1*PAY.mi+tt*PAY.m5;return{e,p1,tt,ganA,ganB,sA:ganA-gA,sB:ganB-gB}}),C=C5.slice(0,4),CA=C5[4];
     const melhor=Math.max(...C.map(c=>c.sA)),topo=C.find(c=>c.sA===melhor);
     const row=c=>`<div style="padding:8px 0;border-top:1px solid var(--s3)"><div style="display:flex;justify-content:space-between;gap:8px"><span>${AUI[c.e]} <b>${NC[c.e]}</b>${c===topo?' <span style="color:#60a5fa">★</span>':''}</span><span class="mu">pegou ${c.tt} · 1º prêmio: ${c.p1}</span></div>`
       +`<div class="sub" style="margin:3px 0 0">1º ao 5º: gastou ${rsP(gA)} · ganhou ${rsP(c.ganA)} · ${sgP(c.sA)}</div>`
       +`<div class="sub" style="margin:3px 0 0">1º e 1º ao 5º: gastou ${rsP(gB)} · ganhou ${rsP(c.ganB)} · ${sgP(c.sB)}</div></div>`;
     const tGA=4*gA,tGB=4*gB,tAA=C.reduce((a,c)=>a+c.ganA,0),tAB=C.reduce((a,c)=>a+c.ganB,0);
-    const juntos=`<div style="margin-top:8px;padding:12px;border-radius:12px;background:var(--s2)"><b>Os 4 critérios juntos</b>`
+    const juntos=`<div style="margin-top:8px;padding:12px;border-radius:12px;background:var(--s2)"><b>Os 4 critérios juntos</b> <small class="mu">(sem contar o 🤖 Auto, que repete um deles)</small>`
       +`<div style="display:flex;justify-content:space-between;margin-top:6px"><span>1º ao 5º</span><span class="mu">gastou ${rsP(tGA)} · ganhou ${rsP(tAA)}</span></div><div style="display:flex;justify-content:flex-end">${sgP(tAA-tGA)}</div>`
       +`<div style="display:flex;justify-content:space-between;margin-top:6px"><span>1º e 1º ao 5º</span><span class="mu">gastou ${rsP(tGB)} · ganhou ${rsP(tAB)}</span></div><div style="display:flex;justify-content:flex-end">${sgP(tAB-tGB)}</div></div>`;
     return `<details ${pi===0?'open':''} style="border-top:1px solid var(--s3);padding:10px 0"><summary style="cursor:pointer"><b>${nome}</b> <span class="mu">${nh} ${nh===1?'horário':'horários'} · melhor: ${AUI[topo.e]} ${sgP(topo.sA)}</span></summary>`
-      +`<div class="sub" style="margin:6px 0 2px">Pelo acaso seria ~${String(esp).replace('.',',')} milhares pegas em cada critério.</div>${C.map(row).join('')}${juntos}</details>`};
+      +`<div class="sub" style="margin:6px 0 2px">Pelo acaso seria ~${String(esp).replace('.',',')} milhares pegas em cada critério.</div>${C.map(row).join('')}${row(CA)}${juntos}</details>`};
   const prevCab=t?`<div class="sub" style="margin:4px 0 6px">Próximo: <b>${slotTime(t.d,t.s)} · ${t.d.slice(8)}/${t.d.slice(5,7)}</b>${rec?' · indicado '+AUI[rec]+' '+NC[rec]:''} · ${NN.toLocaleString('pt-BR')} milhares.</div>`:'';
   const prev=prevCab+`<div class="sub" style="margin:4px 0 8px">Previsão não adivinha o próximo sorteio. Ela mostra, em cada período, quanto cada critério acumulou jogando <b>R$ 1 por milhar</b> com ${NN.toLocaleString('pt-BR')} milhares, nos dois jeitos de jogar. ★ = melhor saldo no 1º ao 5º. Pelo acaso, cada R$ 100 apostados voltam uns R$ 80, então só vale se algum critério ficar bem acima disso por bastante tempo.</div>`+PERS.map(prevBloco).join('');
   const acertos=`<div class="card"><div class="sectionhead"><h2>Acertos e erros por horário</h2><span class="pillnote">${n}</span></div>${n?tog+seg+(vis?prev:taxa):'<div class="sub">Ainda sem horários conferidos.</div>'}</div>`;
-  const diaadia=(n&&!vis)?`<div class="card"><div class="sectionhead"><h2>Dia a dia</h2><span class="pillnote">${Math.min(Object.keys(dias).length,7)} ${Math.min(Object.keys(dias).length,7)===1?'dia':'dias'}</span></div>${`<div class="sub" style="margin:4px 0 8px">Com ${nome} milhares (${porB}). O número é quantas das 5 milhares do sorteio o critério pegou. <b style="color:#4ade80">Verde ✓</b> = pegou a do 1º prêmio · <b style="color:#fbbf24">Amarelo</b> = pegou outra · Apagado = nenhuma. Faixa azul = melhor do dia. Toque na hora para ver os detalhes.</div>`}${segM}${hist}</div>`:'';
+  const diaadia=(n&&!vis)?`<div class="card"><div class="sectionhead"><h2>Dia a dia</h2><span class="pillnote">${Math.min(Object.keys(dias).length,7)} ${Math.min(Object.keys(dias).length,7)===1?'dia':'dias'}</span></div>${`<div class="sub" style="margin:4px 0 8px">Com ${nome} milhares (${porB}). O número é quantas das 5 milhares do sorteio o critério pegou. <b style="color:#4ade80">Verde ✓</b> = pegou a do 1º prêmio · <b style="color:#fbbf24">Amarelo</b> = pegou outra · Apagado = nenhuma. Faixa azul = melhor do dia. 🤖 Auto = o modo que o Auto escolheu naquele horário (só olhando dias anteriores). Toque na hora para ver os detalhes.</div>`}${segM}${hist}</div>`:'';
   const resumoTela=`<div class="card"><div class="sectionhead"><h2>🔢 Milhares automáticas</h2><span class="pillnote">${n} horários</span></div>${t?`<div class="sub" style="margin:4px 0 0">Próximo: ${slotTime(t.d,t.s)} · ${t.d.slice(8)}/${t.d.slice(5,7)}${rec?' · indicado '+AUI[rec]+' '+NC[rec]:''}. Para gerar e copiar as milhares, use a aba Milhar.</div>`:''}${n?auResumo(ks):'<div class="sub">Ainda sem horários conferidos.</div>'}</div>`;
   return part==='r'?resumoTela:prox+sugCard+acertos+diaadia+auDinheiro(ks)+auPlacar(ks);
 }
@@ -1265,7 +1270,7 @@ function lkAdd(L){
   return n;
 }
 const lk6=()=>{const c=LK6;LK6=0;return c};
-const lkMsg=(n,c,vazio)=>[n?`${n} ${n===1?'sorteio novo':'sorteios novos'}`:'',c?`${c} completados com o 6º ao 10º`:''].filter(Boolean).join(' · ')||vazio;
+const lkMsg=(n,c,vazio)=>[n?`${n} ${n===1?'resultado Look novo':'resultados Look novos'}`:'',c?`${c} completados com o 6º ao 10º`:''].filter(Boolean).join(' · ')||vazio;
 function lkNote(msg,ok){LKS={t:Date.now(),msg,ok:!!ok};LSS('lks',JSON.stringify(LKS))}
 function reposicionar(){
   if(busy())return;
@@ -1307,7 +1312,7 @@ function lkRico(msg,n,c6,err,days){
       if(err)t=err.http?'⏳ O site ainda não publicou':'⚠️ Não consegui buscar';
       else t=c6?'✅ Resultados completados':'👍 Tudo em dia';
       if(err)L.push(err.http?'O site ainda não tem esse dia. Tente de novo daqui a pouco.':'A busca direta foi bloqueada pelo navegador. Veja a engrenagem ⚙️ (Dados) para ajustar.');
-      else if(!c6)L.push('Nenhum sorteio novo desde a última busca.');
+      else if(!c6)L.push('Nenhum resultado Look novo desde a última busca.');
       if(c6)L.push(`${c6} ${c6===1?'sorteio completado':'sorteios completados'} com o 6º ao 10º prêmio.`);
       if(u)L.push(`Último lançado: ${dd(u.d)}${slotTime(u.d,u.s)}${u.m?` · 1º ${pd(u.m[0],4)}`:''} · ${AE[u.p[0]-1]} ${N[u.p[0]-1]}`);
       L.push(...rodape(d),`🕒 Atualizado às ${hhmm(Date.now())}`);
@@ -1327,7 +1332,8 @@ function lkRico(msg,n,c6,err,days){
     L.push(blocos.join('\n\n'));
     if(c6)L.push(`${c6} ${c6===1?'sorteio antigo completado':'sorteios antigos completados'} com o 6º ao 10º prêmio.`);
     L.push(rodape(novos[novos.length-1].d).join('\n'),`🕒 Atualizado às ${hhmm(Date.now())}`);
-    return `✅ ${n===1?'Sorteio novo lançado':n+' sorteios novos lançados'}\n`+L.join('\n\n');
+    const o1=novos[0],tit=n===1&&o1?`Resultado Look das ${slotTime(o1.d,o1.s)}${o1.d===td?'':' de '+ddmm(o1.d+'T12:00:00')}`:`${n} resultados Look novos`;
+    return `✅ ${tit}\n`+L.join('\n\n');
   }catch(e){return msg}
 }
 function lkHoje(silent){
@@ -1350,7 +1356,7 @@ function lkProgHtml(){
 function lkProgUpd(){const e=document.getElementById('lkprog');if(e)e.innerHTML=lkProgHtml()}
 async function lkRun(days,src){
   if(LKB||!days.length)return;
-  const rf=src==='rf';
+  const rf=src==='rf'||src==='pb';
   LKB=true;LKP={on:1,i:0,tot:days.length,d:days[0],n:0,c:0,sem:0,x6s:0,dv:0,stop:0,fim:''};
   render();
   let falhas=0,bloq=false,feitos=0;
@@ -1358,7 +1364,7 @@ async function lkRun(days,src){
     if(LKP.stop)break;
     LKP.i=k;LKP.d=days[k];lkProgUpd();
     try{
-      const L=rf?await rfDia(days[k]):await lkDia(days[k]);
+      const L=src==='pb'?await pbDia(days[k]):rf?await rfDia(days[k]):await lkDia(days[k]);
       if(!L.length)LKP.sem++;else if(!rf&&!L.some(o=>o.x6))LKP.x6s++;
       if(rf){const r=rfAdd(L);LKP.c+=r.c;LKP.dv+=r.dv}else{LKP.n+=lkAdd(L);LKP.c+=lk6()}
       falhas=0;
@@ -1371,7 +1377,7 @@ async function lkRun(days,src){
   }
   LKB=false;LKP.on=0;LKP.i=feitos;
   const parou=LKP.stop;
-  const msg=`${rf?'Resultado Fácil · ':''}${parou?'Parado':bloq?'Parou por bloqueio':'Concluído'} · ${feitos} de ${days.length} dias${rf?'':` · ${LKP.n} novos`} · ${LKP.c} completados com o 6º ao 10º`
+  const msg=`${src==='pb'?'Play Bicho · ':rf?'Resultado Fácil · ':''}${parou?'Parado':bloq?'Parou por bloqueio':'Concluído'} · ${feitos} de ${days.length} dias${rf?'':` · ${LKP.n} novos`} · ${LKP.c} completados com o 6º ao 10º`
     +(LKP.sem?` · ${LKP.sem} dias sem resultado no site`:'')+(LKP.x6s?` · ${LKP.x6s} dias sem 6º ao 10º no site`:'')+(LKP.dv?` · ${LKP.dv} com milhares diferentes (ignorados)`:'');
   LKP.fim=msg;
   lkNote(msg,!bloq);
@@ -1441,6 +1447,34 @@ async function rfCompletar(){
   if(!days.length){toast('Tudo já está completo');return}
   return lkRun(days,'rf');
 }
+// ---- Play Bicho (fonte extra): só completa o 6º ao 10º; a página de hoje e a de ontem usam o mesmo formato do Resultado Fácil ----
+const PBU='https://playbicho.com/resultado-jogo-do-bicho/GO',PBO='https://playbicho.com/resultado-de-ontem-do-bicho';
+const pbUrl=d=>{const u=d===today()?PBU:d===sh(today(),-1)?PBO:'';return u?(PX?PX+encodeURIComponent(u):u):''};
+// o dia do bloco tem que ser o dia pedido (a página de ontem do site pode vir de cache e com outra data: aí é ignorada)
+async function pbDia(d){
+  const u=pbUrl(d);if(!u)return [];
+  const r=await fetch(u,{cache:'no-store'});
+  if(!r.ok){const e=new Error('HTTP '+r.status);e.http=true;throw e}
+  const h=await r.text();
+  return rfParse(h.replace(/<\/(td|th|tr|h\d|div|p|li)>/gi,' $& ').replace(/<[^>]+>/g,' '),d,true);
+}
+const pbFaltam=()=>[...new Set(D.filter(x=>x.m&&x.m.length===5&&!x6ok(x.x6)&&(x.d===today()||x.d===sh(today(),-1))).map(x=>x.d))].sort().reverse();
+async function pbCompletar(){
+  if(LKB)return;
+  const days=pbFaltam();
+  if(!days.length){toast('Hoje e ontem já estão completos');return}
+  return lkRun(days,'pb');
+}
+// ao abrir o app (com a busca automática ligada): completa sozinho o 6º ao 10º de hoje e ontem, no máximo a cada 3 minutos
+let PBT=0;
+async function pbAuto(){
+  if(LKB||Date.now()-PBT<18e4)return;
+  const days=pbFaltam();if(!days.length)return;
+  PBT=Date.now();
+  let c=0;
+  for(const d of days){try{c+=rfAdd(await pbDia(d)).c}catch(e){}}
+  if(c){render();toast(`Play Bicho: ${c} completados com o 6º ao 10º`)}
+}
 function lkColar(){
   const L=lkParse(LKT,LKD||today(),false);
   if(!L.length){
@@ -1459,6 +1493,7 @@ function setAuto(v){AUTO_LK=v;LSS('as',v?'1':'0');toast(v?'Busca automática lig
 // Busca sozinho ao abrir: só se já passou algum horário sem lançamento, no máximo a cada 3 minutos.
 function lkAuto(){
   if(!AUTO_LK||LKB||document.hidden)return;
+  pbAuto();
   const d=today(),m=nowMin();
   if(!ST.some((_,i)=>mins(firstTime(d,i+1))+3<=m&&!has(d,i+1)))return;
   if(LKS&&Date.now()-LKS.t<18e4)return;
@@ -3340,11 +3375,12 @@ function vD(){
   <div class="row"><label class="lb">De<input type="date" value="${LKA}" onchange="LKA=this.value"></label><label class="lb">Até<input type="date" value="${LKE||today()}" onchange="LKE=this.value"></label></div>
   <div class="row"><button class="g" id="lkgo" onclick="lkPeriodo()" ${LKB?'disabled':''}>Buscar período</button><button class="g" onclick="lkCompletar()" ${LKB?'disabled':''}>Completar 6º ao 10º</button></div>
   <div class="row"><button class="g" onclick="rfCompletar()" ${LKB?'disabled':''}>Completar 6º ao 10º pelo Resultado Fácil</button></div>
+  <div class="row"><button class="g" onclick="pbCompletar()" ${LKB?'disabled':''}>Completar 6º ao 10º pelo Play Bicho (hoje e ontem)</button></div>
   <div class="fine${LKS&&LKS.ok?' okk':''}" id="lkp">${esc(lkStatus())}</div>
   <div id="lkprog">${lkProgHtml()}</div>
   <label class="tg2"><span>Buscar sozinho ao abrir o app</span><input type="checkbox" ${AUTO_LK?'checked':''} onchange="setAuto(this.checked)"></label>
   <details class="more" ${OP.d?'open':''} ontoggle="OP.d=this.open"><summary>Se a busca for bloqueada</summary>
-  <div class="sub" style="margin:10px 0 4px">Alguns navegadores impedem o app de ler outro site. Cole aqui o texto da página de resultados (abra o site, selecione tudo e copie). Aceita também o texto do Resultado Fácil (1º ao 10º), que só completa o 6º ao 10º. Blocos sem data usam o dia escolhido acima.</div>
+  <div class="sub" style="margin:10px 0 4px">Alguns navegadores impedem o app de ler outro site. Cole aqui o texto da página de resultados (abra o site, selecione tudo e copie). Aceita também o texto do Resultado Fácil ou do Play Bicho (1º ao 10º, de qualquer dia), que só completa o 6º ao 10º. Blocos sem data usam o dia escolhido acima.</div>
   <textarea placeholder="Cole o texto da página de resultados" oninput="LKT=this.value">${esc(LKT)}</textarea>
   <div class="row"><button class="g" onclick="lkColar()">Importar texto colado</button></div>
   <div class="sub" style="margin:12px 0 4px">Ou use um intermediário seu (opcional). O app coloca o endereço do site no final, codificado.</div>
@@ -3358,7 +3394,7 @@ function vD(){
 }
 function bkpJson(){
   try{auAtualiza(true)}catch(e){}
-  const payload={app:'Palpite do Le',format:2,exportedAt:new Date().toISOString(),draws:D,metodo:{...VAR,nota:'n=novo (mostrado), o=antigo, r=aleatório; t=5 bichos (índice 0-24), x=bicho principal (1-25); u=puxada [bicho anterior, 4 puxados (1-25), 1 se estava aparecendo na mensagem ou 0 se só registrada]',palpitao:{v:PZ_V,nota:'k=data:horário → [versão, 20 dezenas (00-99) sugeridas, acertos entre os 5 prêmios (só depois do sorteio)]. Paga R$ 1: 3 acertos 8, 4 acertos 80, 5 acertos 800'},puxada_contagem_desde:PUX_INI,milhares_auto:{v:AU_V,desde:AU_INI,formato:'k=data:horário → [versão, depois para frio, quente, inteligente e aleatório: milhar 1º (0/1), milhares das 5 que entraram, centenas 1º, centenas dos 5]; as milhares são refeitas pelo app, não ficam no backup',sugestao:'k=data:horário → [versão, modo automático (índice em f,q,i,r), bicho (posição 0-24 na sugestão) de cada uma das 5 milhares que estava no conjunto automático (-1 = fora), depois a posição 0-99 de cada uma das 5 milhares na lista do bicho para f,q,i,r (-1 = fora)]'}},log_palpites:FRZ,log_palpitao:PZG,log_milhares:MLG,log_milhares_auto:AUG,log_sugestao_milhares:SGM,avisos_acima_do_acaso:AVL};
+  const payload={app:'Palpite do Le',format:2,exportedAt:new Date().toISOString(),draws:D,metodo:{...VAR,nota:'n=novo (mostrado), o=antigo, r=aleatório; t=5 bichos (índice 0-24), x=bicho principal (1-25); u=puxada [bicho anterior, 4 puxados (1-25), 1 se estava aparecendo na mensagem ou 0 se só registrada]',palpitao:{v:PZ_V,nota:'k=data:horário → [versão, 20 dezenas (00-99) sugeridas, acertos entre os 5 prêmios (só depois do sorteio)]. Paga R$ 1: 3 acertos 8, 4 acertos 80, 5 acertos 800'},puxada_contagem_desde:PUX_INI,milhares_auto:{v:AU_V,desde:AU_INI,formato:'k=data:horário → [versão, depois para frio, quente, inteligente e aleatório: milhar 1º (0/1), milhares das 5 que entraram, centenas 1º, centenas dos 5]; as milhares são refeitas pelo app, não ficam no backup',sugestao:'k=data:horário → [versão, modo automático (índice em f,q,i,r), bicho (posição 0-24 na sugestão) de cada uma das 5 milhares que estava no conjunto automático (-1 = fora), depois a posição 0-99 de cada uma das 5 milhares na lista do bicho para f,q,i,r (-1 = fora)]'}},log_palpites:FRZ,log_palpitao:PZG,log_milhares:MLG,log_milhares_auto:AUG,log_auto:auLogExp(),log_auto_nota:'k=data:horário → [modo que o Auto escolheu (0 frio, 1 quente, 2 inteligente, 3 aleatório), milhar 1º (0/1), milhares das 5 que pegou, centena 1º, centenas das 5]. O Auto escolhe só com dias anteriores do mesmo horário.',log_sugestao_milhares:SGM,avisos_acima_do_acaso:AVL};
   const blob=new Blob([JSON.stringify(payload)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='palpite-do-le-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   LSS('bk',today());toast('Backup JSON gerado');render();
