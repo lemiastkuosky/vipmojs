@@ -553,7 +553,7 @@ function auAtualiza(todos){
     if(!gOk){if(!ga)AUG[k]=auAval(x,S);else{const n=auAval(x,S);AUG[k]=auIg(n,ga,17)?n:ga.slice(0,17).concat([-3,-3,-3,-3])}}
     if(!sOk){const n=sgmAval(x,k,S);if(!sa)SGM[k]=n;else SGM[k]=auIg(n,sa,27)?n:sa.slice(0,27).concat(Array(25).fill(-3))}
     ch=true}
-  if(ch){LSS('aug',JSON.stringify(AUG));LSS('sgm',JSON.stringify(SGM))}
+  if(ch){arkLimpa();LSS('aug',JSON.stringify(AUG));LSS('sgm',JSON.stringify(SGM))}
   if(mais)setTimeout(()=>{if(T==='a'&&(SUB==='m'||SUB==='c')&&!busy())render()},60);   // refaz o histórico aos poucos, sem travar a tela
 }
 const auRe=()=>{const y=scrollY;render();scrollTo(0,y)};
@@ -564,11 +564,16 @@ function auN(n){AU.n=n;auRe()}
 function auM(m){AU.m=m;auRe()}
 function auV(v){AU.vis=v;auRe()}
 // modo automático: o que mais pegou milhares (1º ao 5º) nesse mesmo horário, só com dias anteriores; empate decide pelo 1º prêmio
-function auMelhor(k){
-  const[d,s]=k.split(':'),ant=Object.keys(AUG).filter(x=>x.split(':')[1]===s&&x.slice(0,10)<d);
-  const t=(e,i)=>ant.reduce((a,x)=>a+AUG[x][i+4*AUO.indexOf(e)],0);
-  return ['i','f','q','r'].sort((a,b)=>t(b,2)-t(a,2)||t(b,1)-t(a,1))[0];
+// ranking dos 4 modos nesse horário, só com dias anteriores: 1) milhares pegas, 2) vezes no 1º prêmio, 3) mesma conta só nos 7 dias mais recentes desse horário; empate total mantém a ordem fixa
+const ARK={};
+function auRank(k){
+  if(ARK[k])return ARK[k];
+  const[d,s]=k.split(':'),ant=Object.keys(AUG).filter(x=>x.split(':')[1]===s&&x.slice(0,10)<d).sort(),rec=ant.slice(-7);
+  const t=(e,i,L)=>(L||ant).reduce((a,x)=>a+AUG[x][i+4*AUO.indexOf(e)],0);
+  return ARK[k]=['i','f','q','r'].sort((a,b)=>t(b,2)-t(a,2)||t(b,1)-t(a,1)||t(b,2,rec)-t(a,2,rec)||t(b,1,rec)-t(a,1,rec));
 }
+const arkLimpa=()=>{for(const q in ARK)delete ARK[q]};
+function auMelhor(k){return auRank(k)[0]}
 const auModo=k=>AU.c||auMelhor(k);
 // 'a' = o modo que o Auto escolheu nesse horário (só com dias anteriores); devolve a posição dele no AUG
 const agj=(k,e)=>4*AUO.indexOf(e==='a'?auMelhor(k):e);
@@ -605,16 +610,16 @@ function auCopiaE(k,e){const t=auTxt(k,e,true);copiarTxt(t,AUMSG);AU.cp[k+e+AU.n
 function auCopiaN(e){const t=LR&&LR.t;if(!t)return toast('Sem próximo sorteio\nNão há um próximo horário para gerar as milhares agora.');auCopiaE(t.d+':'+t.s,e)}
 const auSegN=()=>`<div class="seg" style="margin:8px 0;overflow-x:auto">${AUN.map(v=>`<button style="flex:1 0 auto;padding:8px 5px;font-size:12.5px" class="${AU.n===v?'on':''}" onclick="auN(${v})">${v.toLocaleString('pt-BR')}</button>`).join('')}</div>`;
 function auLista(k){
-  const[d,s]=k.split(':'),E=auModo(k),S0=auSets(d,+s)[E].map(L=>L.slice(0,AU.n/25)),C=aucLe(k,E),S=C?C.S:S0,x=D.find(x=>x.d===d&&x.s===+s),H=x&&x.m?new Set(x.m):null,st=new Set(S.flat());
+  const[d,s]=k.split(':'),E=auModo(k),S0=auSets(d,+s)[E].map(L=>L.slice(0,AU.n/25)),C=aucLe(k,E),S=C?C.S:S0,x=D.find(x=>x.d===d&&x.s===+s),H=x&&x.m?new Set(x10(x)||x.m):null,st=new Set(S.flat());
   const dif=C?(()=>{const a=new Set(S0.flat()),b=new Set(S.flat());return S.flat().filter(m=>!a.has(m)).length+S0.flat().filter(m=>!b.has(m)).length})():0;
   const nota=C?`<div class="sub" style="margin:6px 0">📌 Lista que você copiou em ${agoraT(C.t)}${dif?` · <b style="color:#fbbf24">${dif} milhares diferem da lista recalculada hoje</b>`:' · igual à recalculada hoje'}</div>`:'';
   const nota2=(!C&&H)?Object.keys(AUC).filter(q=>q.startsWith(k+':'+E+':')).map(q=>{
-    const a=AUC[q],n=+q.split(':')[3],st2=new Set((a.s.split('|').join('').match(/.{3}/g)||[]).map(v=>parseInt(v,36))),h2=x.m.filter(m=>st2.has(m));
-    return `<div class="sub" style="margin:6px 0">📌 Você copiou ${n.toLocaleString('pt-BR')} milhares em ${agoraT(a.t)} para este horário: ${h2.length?'<b style="color:#4ade80">🎯 acertou '+h2.map(m=>pd(m,4)).join(' · ')+'</b>':'<b>❌ nenhuma das 5 estava na sua lista</b>'}. A lista de ${AU.n.toLocaleString('pt-BR')} abaixo é a recalculada.</div>`}).join(''):'';
+    const a=AUC[q],n=+q.split(':')[3],st2=new Set((a.s.split('|').join('').match(/.{3}/g)||[]).map(v=>parseInt(v,36))),h2=(x10(x)||x.m).filter(m=>st2.has(m));
+    return `<div class="sub" style="margin:6px 0">📌 Você copiou ${n.toLocaleString('pt-BR')} milhares em ${agoraT(a.t)} para este horário: ${h2.length?'<b style="color:#4ade80">🎯 acertou '+h2.map(m=>pd(m,4)).join(' · ')+'</b>':'<b>❌ nenhuma das '+(x10(x)||x.m).length+' estava na sua lista</b>'}. A lista de ${AU.n.toLocaleString('pt-BR')} abaixo é a recalculada.</div>`}).join(''):'';
   const NS={i:'Intelig.',f:'Frio',q:'Quente',r:'Aleat.'},sm='font-size:10.5px;font-weight:400;opacity:.8',   // mesma ordem e mesmos nomes da tabela: Inteligente, Frio, Quente, Aleatório
     seg=`<button class="${AU.c?'':'on'}" onclick="auCop(null)">Auto<br><small style="${sm}">melhor</small></button>`+['i','f','q','r'].map(e=>`<button class="${AU.c===e?'on':''}" onclick="auCop('${e}')">${AUI[e]}<br><small style="${sm}">${NS[e]}</small></button>`).join('');
-  const ac=H?x.m.map((m,i)=>st.has(m)?`${pd(m,4)} (${N[bo(m)-1]}, ${i+1}º)`:null).filter(Boolean):[];
-  const res=H?`<div class="sub" style="margin:6px 0">${ac.length?'🎯 Acertou: <b style="color:#4ade80">'+ac.join(' · ')+'</b>':'❌ Nenhuma das 5 milhares estava no conjunto.'}</div>`:'';
+  const ac=H?(x10(x)||x.m).map((m,i)=>st.has(m)?`${pd(m,4)} (${N[bo(m)-1]}, ${i+1}º)`:null).filter(Boolean):[];
+  const res=H?`<div class="sub" style="margin:6px 0">${ac.length?'🎯 Acertou: <b style="color:#4ade80">'+ac.join(' · ')+'</b>':'❌ Nenhuma das '+(x10(x)||x.m).length+' milhares estava no conjunto.'}</div>`:'';
   const rows=S.map((L,b)=>{const l=L.slice().sort((a,z)=>a-z),h=H?l.filter(m=>H.has(m)).length:0;
     return `<details style="margin:4px 0"><summary style="cursor:pointer">${AE[b]} ${N[b]} · ${L.length}${H?` · <b style="color:${h?'#4ade80':'inherit'}">${h} ${h===1?'acerto':'acertos'}</b>`:''}</summary><div style="font-size:12px;line-height:1.7;word-break:break-word;padding:4px 0">${l.map(m=>H&&H.has(m)?`<b style="color:#4ade80">${pd(m,4)}</b>`:pd(m,4)).join(' ')}</div></details>`}).join('');
   return `<div class="seg" style="margin:8px 0">${seg}</div><div class="sub">${AUI[E]} ${AUE[E]}${AU.c?'':' (automático)'}</div>${nota}${nota2}<div class="row"><button class="ml-s" onclick="auCopia('${k}')">Copiar as ${AU.n.toLocaleString('pt-BR')}</button></div>${res}${rows}`;
@@ -772,11 +777,11 @@ function vAuto(R,part){
     if(!kn)return '';
     const[dN,sN]=kn.split(':'),ant=Object.keys(AUG).filter(x=>x.split(':')[1]===sN&&x.slice(0,10)<dN);
     const tt=(e,i)=>ant.reduce((a,x)=>a+AUG[x][i+4*AUO.indexOf(e)],0),
-      rk=['i','f','q','r'].sort((a,b)=>tt(b,2)-tt(a,2)||tt(b,1)-tt(a,1)),mx=tt(rk[0],2),mi=tt(rk[3],2),
+      rk=auRank(kn),mx=tt(rk[0],2),mi=tt(rk[3],2),m1=tt(rk[0],1),igual=rk.every(e=>tt(e,2)===mx&&tt(e,1)===m1),
       esp=(ant.length*1.25).toFixed(1).replace('.',',');
-    const rows=rk.map(e=>{const v=tt(e,2),h1=tt(e,1),col=mx===mi?'':v===mx?'#4ade80':v===mi?'#f87171':'';
+    const rows=rk.map(e=>{const v=tt(e,2),h1=tt(e,1),col=igual?'':e===rk[0]?'#4ade80':(e===rk[3]&&(v<mx||h1<m1))?'#f87171':'';
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--s3)"><span style="font-weight:700;${col?'color:'+col:''}">${col==='#4ade80'?'⭐ ':''}${AUI[e]} ${NC[e]}<br><small class="mu" style="font-weight:400">${v} acertos · ${h1}× no 1º · em ${ant.length} ${ant.length===1?'dia':'dias'}</small></span><button class="ml-s" style="margin:0;padding:8px 10px" onclick="auCopiaN('${e}')">📋 Copiar</button></div>`}).join('');
-    return `<div class="card"><div class="sectionhead"><h2>🎯 Sugestão · ${slotTime(dN,+sN)}</h2><span class="pillnote">${ant.length} ${ant.length===1?'dia':'dias'}</span></div>${rows}<div class="sub" style="margin:8px 0 0"><b style="color:#4ade80">Verde</b> = o modo que mais pegou milhares nesse mesmo horário nos dias anteriores, <b style="color:#f87171">vermelho</b> = o que menos pegou (conjunto de 2.500). Pela sorte seria ${esp} acertos por modo. É o melhor palpite que o histórico dá, mas ${ant.length<30?'com tão poucos dias ':''}não é previsão: em qualquer modo a chance é 76% para alguma e 25% para o 1º.${AU.n!==2500?' O botão copia '+AU.n.toLocaleString('pt-BR')+' milhares, o tamanho selecionado.':''}</div></div>`})();
+    return `<div class="card"><div class="sectionhead"><h2>🎯 Sugestão · ${slotTime(dN,+sN)}</h2><span class="pillnote">${ant.length} ${ant.length===1?'dia':'dias'}</span></div>${rows}<div class="sub" style="margin:8px 0 0"><b style="color:#4ade80">Verde</b> = só um: o modo que mais pegou milhares nesse mesmo horário nos dias anteriores (empate: quem pegou mais vezes o 1º prêmio e, se continuar empatado, quem foi melhor nos últimos 7 dias), <b style="color:#f87171">vermelho</b> = o que menos pegou (conjunto de 2.500). Pela sorte seria ${esp} acertos por modo. É o melhor palpite que o histórico dá, mas ${ant.length<30?'com tão poucos dias ':''}não é previsão: em qualquer modo a chance é 76% para alguma e 25% para o 1º.${AU.n!==2500?' O botão copia '+AU.n.toLocaleString('pt-BR')+' milhares, o tamanho selecionado.':''}</div></div>`})();
   AU.d=AU.d||{};
   const dias={};ks.forEach(k=>(dias[k.slice(0,10)]=dias[k.slice(0,10)]||[]).push(k));
   const gr='display:grid;grid-template-columns:64px repeat(5,1fr);gap:4px;align-items:center';
@@ -3476,7 +3481,7 @@ function imJson(f){
       if(!cur.m&&o.m){cur.m=o.m;cur.p=o.m.map(bo);if(o.hr)cur.hr=o.hr;f++;continue}   // completa com as milhares
       if(!cur.hr&&o.hr){cur.hr=o.hr;f++;continue}                                    // completa o horário
       if(c6)f++;else ig++;}
-    if(data&&data.log_milhares_auto&&typeof data.log_milhares_auto==='object'){for(const k of Object.keys(data.log_milhares_auto)){if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!AUG[k]&&Array.isArray(data.log_milhares_auto[k])&&(data.log_milhares_auto[k].length===17||data.log_milhares_auto[k].length===21))AUG[k]=data.log_milhares_auto[k]}LSS('aug',JSON.stringify(AUG))}
+    if(data&&data.log_milhares_auto&&typeof data.log_milhares_auto==='object'){for(const k of Object.keys(data.log_milhares_auto)){if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!AUG[k]&&Array.isArray(data.log_milhares_auto[k])&&(data.log_milhares_auto[k].length===17||data.log_milhares_auto[k].length===21))AUG[k]=data.log_milhares_auto[k]}arkLimpa();LSS('aug',JSON.stringify(AUG))}
     if(data&&data.log_sugestao_milhares&&typeof data.log_sugestao_milhares==='object'){for(const k of Object.keys(data.log_sugestao_milhares)){const g=data.log_sugestao_milhares[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!SGM[k]&&Array.isArray(g)&&(g.length===27||g.length===52)&&g[0]===AU_V)SGM[k]=g}LSS('sgm',JSON.stringify(SGM))}
     if(data&&data.log_palpites&&typeof data.log_palpites==='object'){for(const k of Object.keys(data.log_palpites)){if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!FRZ[k])FRZ[k]=data.log_palpites[k]}LSS('frz',JSON.stringify(FRZ))}
     if(data&&data.log_palpitao&&typeof data.log_palpitao==='object'){for(const k of Object.keys(data.log_palpitao)){const g=data.log_palpitao[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!PZG[k]&&Array.isArray(g)&&g[0]===PZ_V&&Array.isArray(g[1])&&g[1].length===20&&g[1].every(v=>Number.isInteger(v)&&v>=0&&v<=99))PZG[k]=g}LSS('pzg',JSON.stringify(PZG));PZC=null}
