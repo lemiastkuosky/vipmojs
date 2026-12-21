@@ -388,7 +388,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="lgw"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><button id="led" type="button" onclick="event.stopPropagation();ledToque()" aria-live="polite"><i></i><span>verificando…</span></button></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.52.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.53.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -440,6 +440,51 @@ const hhmm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-d
 const LSG=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let D=[];try{D=JSON.parse(localStorage.getItem('bv1')||'[]')}catch(e){}
+let SRC_META={};try{SRC_META=JSON.parse(localStorage.getItem('srcmeta')||'{}')}catch(e){}
+let SRC_CONFLICTS=[];try{SRC_CONFLICTS=JSON.parse(localStorage.getItem('srcconflicts')||'[]')}catch(e){}
+const srcKey=(d,s)=>d+':'+s;
+function srcSave(){LSS('srcmeta',JSON.stringify(SRC_META))}
+function srcTrack(x,source,part='principal',persist=true){
+  if(!x||!x.d||!x.s)return;
+  const k=srcKey(x.d,x.s),m=SRC_META[k]&&typeof SRC_META[k]==='object'?SRC_META[k]:{};
+  if(part==='complementar'){m.complementar=source;m.complementarAt=Date.now()}
+  else{m.principal=source;m.principalAt=Date.now()}
+  SRC_META[k]=m;
+  const ks=Object.keys(SRC_META);if(ks.length>15000){ks.sort((a,b)=>(SRC_META[a].principalAt||SRC_META[a].complementarAt||0)-(SRC_META[b].principalAt||SRC_META[b].complementarAt||0));ks.slice(0,ks.length-12000).forEach(q=>delete SRC_META[q])}
+  if(persist)srcSave();
+}
+function srcConflict(existing,incoming,source){
+  const diff=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&(a.length!==b.length||a.some((v,i)=>v!==b[i]));
+  const mismatch=(existing.m&&incoming.m?diff(existing.m,incoming.m):diff(existing.p,incoming.p))||
+    (existing.hr&&incoming.hr&&existing.hr!==incoming.hr)||diff(existing.x6,incoming.x6);
+  if(!mismatch)return false;
+  const k=srcKey(existing.d,existing.s),last=SRC_CONFLICTS[SRC_CONFLICTS.length-1];
+  if(!last||last.k!==k||last.incoming!==source||Date.now()-last.at>6*60*60*1000){
+    SRC_CONFLICTS.push({k,at:Date.now(),kept:(SRC_META[k]&&SRC_META[k].principal)||'origem não registrada',incoming:source});
+    SRC_CONFLICTS=SRC_CONFLICTS.slice(-40);LSS('srcconflicts',JSON.stringify(SRC_CONFLICTS));
+  }
+  return true;
+}
+function srcMergeImported(map,records){
+  if(!map||typeof map!=='object'||Array.isArray(map))return;
+  const allowed=new Set(records.map(x=>srcKey(x.d,x.s)));let changed=false;
+  for(const k of allowed){const m=map[k];if(!m||typeof m!=='object')continue;
+    const okText=v=>typeof v==='string'&&v.length<=100;
+    const clean={};if(okText(m.principal)){clean.principal=m.principal;clean.principalAt=Number.isFinite(m.principalAt)?m.principalAt:Date.now()}
+    if(okText(m.complementar)){clean.complementar=m.complementar;clean.complementarAt=Number.isFinite(m.complementarAt)?m.complementarAt:Date.now()}
+    if(Object.keys(clean).length){SRC_META[k]={...(SRC_META[k]||{}),...clean};changed=true}
+  }
+  if(changed)srcSave();
+}
+function sourceAuditHtml(){
+  const latest=D[D.length-1],meta=latest&&SRC_META[srcKey(latest.d,latest.s)];
+  const tagged=D.reduce((n,x)=>n+(SRC_META[srcKey(x.d,x.s)]?1:0),0),lastConflict=SRC_CONFLICTS[SRC_CONFLICTS.length-1];
+  const dt=t=>t?new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+  const principal=meta&&meta.principal?`${esc(meta.principal)}${meta.principalAt?' · '+dt(meta.principalAt):''}`:'Origem não registrada para este resultado (histórico legado ou importado sem metadados).';
+  const extra=meta&&meta.complementar?`<div class="sub">Complemento 6º–10º: ${esc(meta.complementar)}${meta.complementarAt?' · '+dt(meta.complementarAt):''}</div>`:'';
+  const warning=lastConflict?`<div class="sub warn" role="status">⚠ Divergência detectada em ${esc(lastConflict.k.replace(':',' · '))}: mantido o dado de ${esc(lastConflict.kept)}; divergência recebida de ${esc(lastConflict.incoming)}. Nenhum resultado foi sobrescrito.</div>`:'';
+  return `<div class="card"><h2>Fonte e conferência</h2><div class="sub" style="margin-top:6px">Último sorteio cadastrado: ${latest?latest.d.split('-').reverse().join('/')+' · '+slotTime(latest.d,latest.s):'nenhum'}.</div><div class="sub">Procedência registrada: ${principal}</div>${extra}<div class="sub">${tagged} de ${D.length} sorteios têm procedência registrada; os demais não têm fonte histórica verificável no app.</div>${warning}</div>`;
+}
 let ABS='',ABP='ini';try{ABS=localStorage.getItem('abs')||'';ABP=localStorage.getItem('abp')==='all'?'all':'ini'}catch(e){}
 if(!ABS||LSG('abv')!=='2'){ABS=today();LSS('abs',ABS);LSS('abv','2')}   // dia em que o teste A × B começou a contar
 const setABP=k=>{ABP=k;LSS('abp',k);render()},restartAB=()=>{if(confirm('Recomeçar a contagem do teste A × B a partir de hoje?')){ABS=today();LSS('abs',ABS);render()}};
@@ -1213,6 +1258,7 @@ function commit(){
   const m=MD==='m'?curM.map(Number):null,o={d:fd,s:fs,p:m?m.map(bo):[...cur]};
   if(m)o.m=m;
   if(k>=0)D[k]=o;else D.push(o);
+  srcTrack(o,'Lançado neste aparelho');
   LS={d:fd,s:fs,prev};save();
   const t=slotTime(fd,fs);
   if(fd<today()){
@@ -1374,13 +1420,15 @@ async function lkDia(d){
 // Só acrescenta o que falta: horário já lançado nunca é substituído.
 let LK6=0;   // quantos sorteios antigos foram completados com o 6º ao 10º
 let LKN=[];  // sorteios que entraram na última busca (para a mensagem completa)
-function lkAdd(L){
+let LK_DIVERGENCES=0;   // divergências de resultado principal entre a fonte consultada e o registro já salvo
+function lkAdd(L,source='Look Loterias'){
   let n=0,c=0;
   L.forEach(o=>{const cur=has(o.d,o.s);
-    if(cur){if(o.x6&&(!cur.x6||cur.x6c)&&cur.m&&cur.m.length===5&&cur.m.every((v,i)=>v===o.m[i])){cur.x6=o.x6;delete cur.x6c;c++}return}
-    o.p=o.m.map(bo);D.push(o);n++;if(LKN.length<50)LKN.push(o)});
+    if(cur){if(srcConflict(cur,o,source)){LK_DIVERGENCES++;return}srcTrack(cur,source,'principal',false);
+      if(o.x6&&(!cur.x6||cur.x6c)&&cur.m&&cur.m.length===5&&cur.m.every((v,i)=>v===o.m[i])){cur.x6=o.x6;delete cur.x6c;c++}return}
+    o.p=o.m.map(bo);D.push(o);srcTrack(o,source,'principal',false);n++;if(LKN.length<50)LKN.push(o)});
   LK6+=c;
-  if(n||c)save();
+  if(n||c)save();if(n||c||L.length)srcSave();
   return n;
 }
 const lk6=()=>{const c=LK6;LK6=0;return c};
@@ -1408,12 +1456,12 @@ async function lkSync(days,silent){
 }
 async function lkSyncRun(days,silent){
   LKB=true;if(!silent)render();
-  let n=0,err=null;LKN=[];
+  let n=0,err=null;LKN=[];LK_DIVERGENCES=0;
   for(const d of days){
     try{n+=lkAdd(await lkDia(d))}catch(e){err=e;if(!e.http)break}
   }
   LKB=false;
-  const c6=lk6(),msg=lkMsg(n,c6,err?(err.http?'o site ainda não tem esse dia':'busca direta bloqueada, veja a engrenagem ⚙️ (Dados)'):'nada novo');
+  const c6=lk6(),msg=lkMsg(n,c6,err?(err.http?'o site ainda não tem esse dia':'busca direta bloqueada, veja a engrenagem ⚙️ (Dados)'):'nada novo')+(LK_DIVERGENCES?` · ⚠ ${LK_DIVERGENCES} divergência(s), registro existente mantido`:'' );
   lkNote(msg,!err);
   if(n)reposicionar();
   rerender();
@@ -1555,15 +1603,17 @@ async function rfDia(d){
   return rfParse(h.replace(/<\/(td|th|tr|h\d|div|p|li)>/gi,' $& ').replace(/<[^>]+>/g,' '),d,true);
 }
 // Só completa o 6º ao 10º de sorteio que já existe e cujas 5 milhares são iguais. Nunca cria nem altera sorteio.
-function rfAdd(L){
+function rfAdd(L,source='Resultado Fácil'){
   let c=0,dv=0,sem=0;
   L.forEach(o=>{
     const cur=has(o.d,o.s);
     if(!cur||!cur.m||cur.m.length!==5){sem++;return}
+    if(cur.m.some((v,i)=>v!==o.m[i])){srcConflict(cur,o,source);dv++;return}
+    srcTrack(cur,source,'complementar',false);
     if(cur.x6&&cur.x6.length===5&&!cur.x6c)return;
-    if(cur.m.every((v,i)=>v===o.m[i])){cur.x6=o.x6;delete cur.x6c;c++}else dv++;
+    cur.x6=o.x6;delete cur.x6c;c++;
   });
-  if(c)save();
+  if(c)save();if(c||dv)srcSave();
   return{c,dv,sem};
 }
 const rfMsg=r=>[r.c?`${r.c} completados com o 6º ao 10º`:'Nada para completar',r.dv?`${r.dv} com milhares diferentes (ignorados)`:'',r.sem?`${r.sem} sem sorteio lançado no app`:''].filter(Boolean).join(' · ');
@@ -1631,10 +1681,10 @@ function lkColar(){
   if(!L.length){
     let R=rfParse(LKT,LKD||today(),false);   // texto copiado do Resultado Fácil / Play Bicho (1º ao 10º)
     if(!R.length)R=dpParse(LKT,LKD||today());   // texto copiado do Deu no Poste (1º ao 10º)
-    if(R.length){const r=rfAdd(R),msg=rfMsg(r);LKT='';lkNote('texto colado (6º ao 10º): '+msg,true);render();toast(msg);return}
+    if(R.length){const r=rfAdd(R,'Texto colado (fonte complementar)'),msg=rfMsg(r);LKT='';lkNote('texto colado (6º ao 10º): '+msg,true);render();toast(msg);return}
     toast('Nenhum resultado LK no texto colado');return
   }
-  const n=lkAdd(L);LKT='';const c6=lk6();
+  const n=lkAdd(L,'Texto colado (Look Loterias)');LKT='';const c6=lk6();
   lkNote('texto colado: '+lkMsg(n,c6,'nada novo'),true);
   if(n)reposicionar();
   render();toast(lkMsg(n,c6,'Nada novo: tudo já estava lançado'));
@@ -2243,11 +2293,14 @@ function slotStrip(d,fn,sel){
   const st=i=>has(d,i)?'ok':(d<td||(d===td&&mins(slotTime(d,i))<=m))?'pen':'fut';
   return `<div class="strip">${ST.map((_,i)=>{const t=slotTime(d,i+1),k=st(i+1);return `<button class="sl ${k}${i+1===sel?' on':''}" onclick="${fn}(${i+1})"><b>${t}</b><small>${k==='ok'?'lançado':k==='pen'?'pendente':'aguarda'}</small></button>`}).join('')}</div>`;
 }
-function todayCard(){
+function todayCard(R){
   const d=hd,td=today(),n=ST.filter((t,i)=>has(d,i+1)).length;
   const lab=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+  const next=R&&R.t?R.t:null,pred=next&&R.S?ord5(R).map(i=>`${AE[i]} ${N[i]}`).join(' · '):'';
+  const summary=next?`<div style="margin:8px 0;padding:10px;border-radius:12px;background:var(--s2)"><b>Próximo sorteio · ${slotTime(next.d,next.s)}</b><div class="sub">${next.d.split('-').reverse().join('/')} · ${falta(next)}</div><div style="margin-top:5px"><b>Sugestão atual:</b> ${esc(pred)||'indisponível'}</div><div class="sub">Método v${VAR.versao} · sugestão, não previsão garantida.</div></div>`:'';
   return `<section class="card">
     <div class="sectionhead"><h2>Resultados do dia</h2><span class="pillnote">${n} de 8</span></div>
+    ${summary}
     <div class="day">
       <button onclick="mvH(-1)" aria-label="Dia anterior">‹</button>
       <span class="dpk">${lab}${d===td?' · hoje':''}<input type="date" value="${d}" max="${td}" onchange="irData(this.value)" aria-label="Escolher a data"></span>
@@ -2256,7 +2309,8 @@ function todayCard(){
     ${d!==td?'<button class="g wide" style="margin:0 0 10px;min-height:38px" onclick="hd=today();render()">Voltar para hoje</button>':''}${slotStrip(d,'irSlot',0)}
     <button class="p big" onclick="lkSync([hd])" ${LKB?'disabled':''}>${LKB?'Buscando…':(d===td?'Atualizar resultados':'Buscar este dia')}</button>
     <div class="fine${LKS&&LKS.ok?' okk':''}">${esc(lkStatus())}</div>
-  </section>`;
+    <div class="sub" style="margin-top:8px">A atualização de resultados reflete a última consulta à fonte Look; itens antigos/importados podem não ter procedência registrada.</div>
+  </section>${sourceAuditHtml()}`;
 }
 // Texto curto do que puxou cada bicho (os 2 critérios que mais pesaram na pontuação).
 function motivos(F,R,b){
@@ -2295,7 +2349,7 @@ function cincoCard(R){
 let FRZ={};try{FRZ=JSON.parse(localStorage.getItem('frz')||'{}')}catch(e){}
 function freeze(R){
   const t=R.t;if(!D.length||has(t.d,t.s)||T==='d'||T==='l')return;
-  const k=t.d+':'+t.s,v={t:[...R.S.top5],x:R.S.X,c:c5xx4(R.S.X),n:packS(R.S),o:packS(R.SB),r:aleat(k)};   // n = novo (mostrado), o = antigo, r = aleatório (log para o backup)
+  const k=t.d+':'+t.s,v={t:[...R.S.top5],x:R.S.X,c:c5xx4(R.S.X),n:packS(R.S),o:packS(R.SB),r:aleat(k),mv:VAR.versao};   // n = novo (mostrado), o = antigo, r = aleatório (log para o backup)
   {const lp=D[D.length-1],a=lp&&lp.p&&lp.p[0];if(a&&PUX[a])v.u=[a,...PUX[a],puxAtiva(a)?1:0]}   // u = puxada de TODO bicho (para analisar depois): [bicho anterior, 4 puxados, 1 se estava ativa e aparecendo na mensagem / 0 se só registrada]
   if(JSON.stringify(FRZ[k])===JSON.stringify(v))return;
   FRZ[k]=v;
@@ -2687,7 +2741,7 @@ function lastCard(R){
   return list.map(x=>resultCard(x,R,`Resultado · ${slotTime(x.d,x.s)}`,x.d.slice(5).split('-').reverse().join('/'))).join('');
 }
 function vH(R,det){
-  if(!D.length)return det?'':todayCard();
+  if(!D.length)return det?'':todayCard(R);
   const total=D.length,tested=R.tot.n,pct=tested?R.tot.h/tested*100:0;
   const latest=D[D.length-1];
   const counts=Array(25).fill(0),recent=D.slice(-40);
@@ -2700,7 +2754,7 @@ function vH(R,det){
   const F=feats(D,R.t.s,R.t.d),S=R.S,why=FN.map((name,i)=>({name,weight:R.W[i],value:F[i][S.X-1],score:R.W[i]*F[i][S.X-1]})).sort((a,b)=>b.score-a.score);
   const reasons=why.map(x=>`<div class="reason"><div><b>${x.name}</b><div class="bar"><i style="width:${Math.max(2,x.weight*100)}%"></i></div></div><small class="num mu">peso ${(x.weight*100).toFixed(0)}%</small></div>`).join('');
   const top=cells.slice(0,3).map(x=>`${pad(x.b)} ${x.name}`).join(' · ');
-  const home=`${desvioCard()}${todayCard()}${lastCard(R)}
+  const home=`${desvioCard()}${todayCard(R)}${lastCard(R)}
   <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º · acaso 20,0%</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>`;
   if(!det)return home;
   return `<details class="more" ${OP.h?'open':''} ontoggle="OP.h=this.open"><summary>Ver análises detalhadas</summary>
@@ -3192,6 +3246,8 @@ function abStats(R,all){
   return {n:L.length,rows,d};
 }
 let HPN=5,HPI=0,HPV=1;try{HPV=+(localStorage.getItem('hpv')||1)||1}catch(e){}try{HPN=+localStorage.getItem('hpn')||5}catch(e){}
+let HPPER='all';try{HPPER=['all','90','30'].includes(localStorage.getItem('hpper'))?localStorage.getItem('hpper'):'all'}catch(e){}
+const setHPPER=v=>{if(!['all','90','30'].includes(v))return;HPPER=v;LSS('hpper',v);render()};
 let HPM=1;try{HPM=+(localStorage.getItem('hpm')||1)||1}catch(e){}
 const HP_PAGA={1:20,5:4,10:2};   // por R$ 1 no grupo: 1º prêmio paga 20, 1º ao 5º paga 4, 1º ao 10º paga 2
 const setHPM=m=>{HPM=m;LSS('hpm',String(m));const y=scrollY;render();scrollTo(0,y)};
@@ -3205,6 +3261,79 @@ const setHPN=n=>{HPN=n;LSS('hpn',String(n));const y=scrollY;render();scrollTo(0,
 function copiaGrupos(t){try{navigator.clipboard.writeText(t).then(()=>toast('Copiado: '+t),()=>toast(MSG_COPIA_ERRO))}catch(e){toast(MSG_COPIA_ERRO)}}
 function hpLista(e,n){const S=e.S;return n===1?[S.X-1]:n===5?S.top5:(S.t15||S.top5).slice(0,n)}
 function hpChips(L,n,p){return L.map(b=>{const h=b===p-1;return `<span class="${h?'hit':''}">${AE[b]}${n===1?' '+N[b]:n===5?' '+pad(b+1):''}</span>`}).join('')}
+// SAFE_IMPORT_AND_METRICS_HELPERS_START
+function validImportDate(d){
+  if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;
+  const t=new Date(d+'T00:00:00.000Z');return !Number.isNaN(t.getTime())&&t.toISOString().slice(0,10)===d;
+}
+function makeJsonImportPlan(data,current){
+  const arr=Array.isArray(data)?data:data&&data.draws;
+  if(!Array.isArray(arr))throw Error('Formato não reconhecido: não encontrei a lista de sorteios.');
+  const byId=new Map((current||[]).map(x=>[x.d+':'+x.s,x])),seen=new Set(),records=[];
+  let invalid=0,duplicates=0,newCount=0,completions=0,ignored=0,conflicts=0;
+  const nums=a=>Array.isArray(a)&&a.length===5&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=9999);
+  for(const x of arr){
+    if(!x||!validImportDate(x.d)||!Number.isInteger(x.s)||x.s<1||x.s>8||!Array.isArray(x.p)||x.p.length!==5||x.p.some(v=>!Number.isInteger(v)||v<1||v>25)||
+      (x.hr!=null&&(typeof x.hr!=='string'||!/^\d{2}:\d{2}$/.test(x.hr)))||(x.m!=null&&!nums(x.m))||(x.x6!=null&&!nums(x.x6))){invalid++;continue}
+    if(x.m&&x.m.some((v,i)=>bo(v)!==x.p[i])){invalid++;continue}
+    const o={d:x.d,s:x.s,p:[...x.p]};if(x.hr)o.hr=x.hr;if(x.m)o.m=[...x.m];if(x.x6){o.x6=[...x.x6];if(x.x6c)o.x6c=1}
+    const id=o.d+':'+o.s;if(seen.has(id)){duplicates++;continue}seen.add(id);records.push(o);
+    const cur=byId.get(id);if(!cur){newCount++;continue}
+    const arrDiff=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&(a.length!==b.length||a.some((v,i)=>v!==b[i]));
+    if(arrDiff(cur.p,o.p)||arrDiff(cur.m,o.m)||((cur.hr&&o.hr)&&cur.hr!==o.hr)||arrDiff(cur.x6,o.x6))conflicts++;
+    if((o.x6&&(!cur.x6||cur.x6c)&&!o.x6c)||(!cur.m&&o.m)||(!cur.hr&&o.hr))completions++;else ignored++;
+  }
+  const auxiliary=['metodo','log_palpites','log_palpitao','log_milhares','log_milhares_auto','historico_copias','log_auto','log_sugestao_milhares','avisos_acima_do_acaso'].filter(k=>data&&data[k]!=null);
+  return{records,invalid,duplicates,newCount,completions,ignored,conflicts,auxiliary};
+}
+function makeTextImportPlan(text,current){
+  const byId=new Map((current||[]).map(x=>[x.d+':'+x.s,x])),seen=new Set(),records=[];
+  let invalid=0,duplicates=0,replacements=0;
+  const lines=String(text||'').split(/\r?\n/);
+  for(const line of lines){if(!line.trim())continue;
+    const q=line.trim().match(/^(\d{4}-\d{2}-\d{2});([1-8]);(\d+(?:,\d+){4})(?:;(\d{4}(?:,\d{4}){4}))?$/);
+    if(!q||!validImportDate(q[1])){invalid++;continue}
+    const m=q[4]?q[4].split(',').map(Number):null;
+    if(m&&m.some(v=>v<0||v>9999)){invalid++;continue}
+    let nums=q[3].split(',').map(Number);if(m)nums=m.map(bo);if(nums.some(v=>v<1||v>25)){invalid++;continue}
+    const o={d:q[1],s:+q[2],p:nums};if(m)o.m=m;
+    const id=o.d+':'+o.s;if(seen.has(id)){duplicates++;continue}seen.add(id);records.push(o);if(byId.has(id))replacements++;
+  }
+  return{records,invalid,duplicates,replacements,newCount:records.length-replacements};
+}
+function importPreviewMessage(kind,plan){
+  if(kind==='JSON')return `PRÉVIA DO BACKUP JSON\n\nVálidos: ${plan.records.length} sorteios\nNovos: ${plan.newCount}\nCompletariam dados existentes: ${plan.completions}\nJá existentes sem complemento: ${plan.ignored}\nConflitos com registros locais: ${plan.conflicts} (o registro local será mantido)\nDuplicados no arquivo: ${plan.duplicates}\nInválidos ignorados: ${plan.invalid}\nGrupos auxiliares encontrados: ${(plan.auxiliary||[]).length} (serão mesclados sem substituir entradas existentes).\n\nImportar agora? Nenhum dado será alterado se você cancelar.`;
+  return `PRÉVIA DO BACKUP TXT\n\nVálidos: ${plan.records.length} sorteios\nNovos: ${plan.newCount}\nRegistros locais que serão substituídos: ${plan.replacements}\nDuplicados no arquivo: ${plan.duplicates}\nLinhas inválidas ignoradas: ${plan.invalid}\n\nO comportamento antigo de substituição será mantido somente após sua confirmação. Importar agora?`;
+}
+function confirmImportPlan(plan,ask,apply){
+  if(!plan||!plan.records||!plan.records.length||typeof ask!=='function'||typeof apply!=='function')return false;
+  if(!ask(plan.message))return false;
+  apply();return true;
+}
+function wilson95(h,n){
+  if(!n)return null;const z=1.96,p=h/n,z2=z*z,den=1+z2/n,center=(p+z2/(2*n))/den,half=z*Math.sqrt(p*(1-p)/n+z2/(4*n*n))/den;
+  return[Math.max(0,center-half)*100,Math.min(1,center+half)*100];
+}
+// SAFE_IMPORT_AND_METRICS_HELPERS_END
+function modelPerformanceCard(R,nPick){
+  const opts=[['all','Histórico todo'],['90','90 dias'],['30','30 dias']],end=today(),start=HPPER==='all'?'0000-00-00':sh(end,+HPPER*-1+1);
+  const inRange=x=>x.d>=start&&x.d<=end,walk=R.log.filter(e=>inRange(e.x)),hits=walk.filter(e=>hpLista(e,nPick).includes(e.x.p[0]-1)).length,ci=wilson95(hits,walk.length),chance=nPick/25*100;
+  const frozen={};Object.entries(FRZ).forEach(([key,g])=>{
+    const q=key.match(/^(\d{4}-\d{2}-\d{2}):([1-8])$/);if(!q||!g||!Array.isArray(g.t)||!inRange({d:q[1]}))return;
+    const x=has(q[1],+q[2]);if(!x)return;const name=Number.isInteger(g.mv)?`Método v${g.mv}`:'Versão não registrada (legado)';
+    const a=frozen[name]||(frozen[name]={n:0,h:0,first:q[1],last:q[1]});a.n++;if(g.t.slice(0,nPick).includes(x.p[0]-1))a.h++;if(q[1]<a.first)a.first=q[1];if(q[1]>a.last)a.last=q[1];
+  });
+  const windows=opts.map(([v,t])=>`<button class="${HPPER===v?'on':''}" onclick="setHPPER('${v}')">${t}</button>`).join('');
+  const fmtDate=d=>d&&d!=='0000-00-00'?d.split('-').reverse().join('/'):'';
+  const ciText=ci?`${ci[0].toFixed(1).replace('.',',')}%–${ci[1].toFixed(1).replace('.',',')}%`:'—';
+  const ver=`Método v${VAR.versao} · walk-forward atual`;
+  const frozenRows=Object.entries(frozen).sort((a,b)=>a[0].localeCompare(b[0])).map(([name,a])=>{const w=wilson95(a.h,a.n);return `<div class="r"><div class="bn"><b>${esc(name)}</b><br><small>${a.h} de ${a.n} · ${pc(a.h/a.n*100)}% · IC 95% ${w[0].toFixed(1).replace('.',',')}–${w[1].toFixed(1).replace('.',',')}% · ${fmtDate(a.first)}–${fmtDate(a.last)}</small></div><small>acaso ${pc(chance)}%</small></div>`}).join('');
+  return `<div class="card"><div class="sectionhead"><h2>Desempenho por período e versão</h2><span class="pillnote">${nPick} ${nPick===1?'bicho':'bichos'}</span></div>
+    <div class="sub">Acerto do bicho do 1º prêmio entre os ${nPick} sugeridos; referência de acaso: ${pc(chance)}%. Selecione um período.</div><div class="seg five" style="margin:8px 0">${windows}</div>
+    <div class="r"><div class="bn"><b>${ver}</b><br><small>${hits} de ${walk.length} · ${walk.length?pc(hits/walk.length*100):'—'}% · IC 95% ${ciText}${walk.length?` · ${fmtDate(walk[0].x.d)}–${fmtDate(walk[walk.length-1].x.d)}`:''}</small></div><small>acaso ${pc(chance)}%</small></div>
+    <div style="margin-top:12px"><b>Sugestões congeladas antes do sorteio</b><div class="sub">Estas sugestões foram registradas antes do resultado. O histórico legado pode não conter o número da versão; não atribuímos versão por inferência.</div>${frozenRows||'<div class="sub" style="margin-top:6px">Nenhuma sugestão congelada conferida neste período.</div>'}</div>
+    <div class="sub" style="margin-top:10px">O IC de Wilson expressa incerteza amostral, não prevê o próximo sorteio. O walk-forward é uma reavaliação do método atual sobre dados passados; não é evidência independente. Versões antigas sem metadado aparecem como legado.</div></div>`;
+}
 function histPalCard(R){
   const n=HPN,log=R.log;
   const seg=[1,5,7,10,12,15].map(v=>`<button class="${v===n?'on':''}" onclick="setHPN(${v})" aria-label="${v} ${v===1?'bicho':'bichos'}">${v}</button>`).join('');
@@ -3247,7 +3376,7 @@ function histPalCard(R){
   <div class="sub">Deslize o dedo para o lado ou use as setas para trocar de dia. Escolha quantos bichos quer ver. Cada linha mostra o que o app teria sugerido naquele horário (só com dados anteriores a ele) e o bicho que saiu no 1º prêmio. O verde é o que acertou.</div>
   <div class="seg" style="margin:10px 0 6px">${seg}</div>
   <div class="kpi" style="margin:8px 0"><small>Acerto com ${n} ${n===1?'bicho':'bichos'} · acaso ${pc(acaso)}%</small><b class="num">${pc(tx)}% <span class="mu" style="font-size:13px">(${h} de ${log.length})</span></b></div>
-  ${prox}${corpo}</div>`;
+  ${modelPerformanceCard(R,n)}${prox}${corpo}</div>`;
 }
 function abCard(R){
   const all=ABP==='all',st=abStats(R,all),r=st.rows,dd=ABS.split('-').reverse().slice(0,2).join('/');
@@ -3544,54 +3673,62 @@ function vD(){
   </details></div>
   <div class="card"><h2>Nuvem (Cloudflare KV)</h2><div class="sub" style="margin:6px 0 8px">Salva e sincroniza seus sorteios automaticamente entre celular e PC.</div><label class="lb">Senha da nuvem (para gravar)<input type="password" autocomplete="off" value="${esc(LSG('nvk')||'')}" onchange="setNvk(this.value)"></label><div class="row"><button class="p" onclick="cloudLoad(false)" ${CLD_B?'disabled':''}>${CLD_B?'Sincronizando…':'Sincronizar agora'}</button><button class="g" onclick="cloudSave(false)">Enviar para nuvem</button></div><div class="fine${CLD_S&&CLD_S.ok?' okk':''}">${esc(cldStatus())}</div></div>
   <div class="card"><h2>Horário do 6º sorteio</h2><div class="sub" style="margin:6px 0 8px">Antes da data abaixo o 6º sorteio é às 18:20; a partir dela, às 19:20. Quando o site informa o horário real, ele vale mais do que esta regra. Deixe a data em branco para usar sempre 18:20.</div><label class="lb">19:20 a partir de<input type="date" value="${CUT6}" onchange="setCut6(this.value)"></label></div>
-  <div class="card"><h2>Backup e segurança</h2><div class="row"><button class="p" onclick="bkpJson()">Backup completo JSON</button><button class="g" onclick="bkp()">Backup TXT</button></div><div class="row"><input type="file" accept=".json,application/json" id="fjson" style="display:none" onchange="imJson(this.files[0])"><button class="g" onclick="$('#fjson').click()">Importar JSON</button><input type="file" accept=".txt,text/plain" id="fi" style="display:none" onchange="im(this.files[0])"><button class="g" onclick="$('#fi').click()">Importar TXT antigo</button></div><div class="sub">${D.length} sorteios guardados neste aparelho. Último backup: ${bk()||'nunca'}. O JSON inclui todos os campos e a versão do formato.</div></div>
+  <div class="card"><h2>Backup e segurança</h2><div class="row"><button class="p" onclick="bkpJson()">Backup completo JSON</button><button class="g" onclick="bkp()">Backup TXT</button></div><div class="row"><input type="file" accept=".json,application/json" id="fjson" style="display:none" onchange="imJson(this.files[0])"><button class="g" onclick="$('#fjson').click()">Importar JSON</button><input type="file" accept=".txt,text/plain" id="fi" style="display:none" onchange="im(this.files[0])"><button class="g" onclick="$('#fi').click()">Importar TXT antigo</button></div><div class="sub">${D.length} sorteios guardados neste aparelho. Último backup: ${bk()||'nunca'}. O JSON inclui todos os campos e a versão do formato.</div></div>${sourceAuditHtml()}
   <div class="card"><h2 style="margin-bottom:6px">Últimos lançamentos</h2>${ls||'<span class="mu">Nada lançado ainda.</span>'}</div>
   <div class="card"><h2>Sobre as análises</h2><div class="sub" style="margin-top:6px">O sistema compara palpites anteriores com resultados cadastrados e usa somente dados anteriores a cada sorteio no teste histórico. Estatísticas passadas não garantem nem asseguram vantagem em sorteios futuros.</div></div>`;
 }
 function bkpJson(){
   try{auAtualiza(true)}catch(e){}
-  const payload={app:'Palpite do Le',format:2,exportedAt:new Date().toISOString(),draws:D,metodo:{...VAR,nota:'n=novo (mostrado), o=antigo, r=aleatório; t=5 bichos (índice 0-24), x=bicho principal (1-25); u=puxada [bicho anterior, 4 puxados (1-25), 1 se estava aparecendo na mensagem ou 0 se só registrada]',palpitao:{v:PZ_V,nota:'k=data:horário → [versão, 20 dezenas (00-99) sugeridas, acertos entre os 5 prêmios (só depois do sorteio)]. Paga R$ 1: 3 acertos 8, 4 acertos 80, 5 acertos 800'},puxada_contagem_desde:PUX_INI,milhares_auto:{v:AU_V,desde:AU_INI,formato:'k=data:horário → [versão, depois para frio, quente, inteligente e aleatório: milhar 1º (0/1), milhares das 5 que entraram, centenas 1º, centenas dos 5]; as milhares são refeitas pelo app, não ficam no backup',sugestao:'k=data:horário → [versão, modo automático (índice em f,q,i,r), bicho (posição 0-24 na sugestão) de cada uma das 5 milhares que estava no conjunto automático (-1 = fora), depois a posição 0-99 de cada uma das 5 milhares na lista do bicho para f,q,i,r (-1 = fora)]'}},log_palpites:FRZ,log_palpitao:PZG,log_milhares:MLG,log_milhares_auto:AUG,historico_copias:AUH,log_auto:auLogExp(),log_auto_nota:'k=data:horário → [modo que o Auto escolheu (0 frio, 1 quente, 2 inteligente, 3 aleatório), milhar 1º (0/1), milhares das 5 que pegou, centena 1º, centenas das 5]. O Auto escolhe só com dias anteriores do mesmo horário.',log_sugestao_milhares:SGM,avisos_acima_do_acaso:AVL};
+  const payload={app:'Palpite do Le',format:2,exportedAt:new Date().toISOString(),draws:D,metodo:{...VAR,nota:'n=novo (mostrado), o=antigo, r=aleatório; t=5 bichos (índice 0-24), x=bicho principal (1-25); u=puxada [bicho anterior, 4 puxados (1-25), 1 se estava aparecendo na mensagem ou 0 se só registrada]',palpitao:{v:PZ_V,nota:'k=data:horário → [versão, 20 dezenas (00-99) sugeridas, acertos entre os 5 prêmios (só depois do sorteio)]. Paga R$ 1: 3 acertos 8, 4 acertos 80, 5 acertos 800'},puxada_contagem_desde:PUX_INI,milhares_auto:{v:AU_V,desde:AU_INI,formato:'k=data:horário → [versão, depois para frio, quente, inteligente e aleatório: milhar 1º (0/1), milhares das 5 que entraram, centenas 1º, centenas dos 5]; as milhares são refeitas pelo app, não ficam no backup',sugestao:'k=data:horário → [versão, modo automático (índice em f,q,i,r), bicho (posição 0-24 na sugestão) de cada uma das 5 milhares que estava no conjunto automático (-1 = fora), depois a posição 0-99 de cada uma das 5 milhares na lista do bicho para f,q,i,r (-1 = fora)]'}},log_palpites:FRZ,log_palpitao:PZG,log_milhares:MLG,log_milhares_auto:AUG,historico_copias:AUH,log_auto:auLogExp(),log_auto_nota:'k=data:horário → [modo que o Auto escolheu (0 frio, 1 quente, 2 inteligente, 3 aleatório), milhar 1º (0/1), milhares das 5 que pegou, centena 1º, centenas das 5]. O Auto escolhe só com dias anteriores do mesmo horário.',log_sugestao_milhares:SGM,avisos_acima_do_acaso:AVL,proveniencia:SRC_META,conflitos_fontes:SRC_CONFLICTS};
   const blob=new Blob([JSON.stringify(payload)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='palpite-do-le-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   LSS('bk',today());toast('Backup JSON gerado');render();
 }
-function imJson(f){
-  if(!f)return;const r=new FileReader();r.onload=()=>{try{
-    const data=JSON.parse(r.result),arr=Array.isArray(data)?data:data.draws;if(!Array.isArray(arr))throw Error('Formato não reconhecido');
-    let n=0,f=0,ig=0;for(const x of arr){if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(x.d)||!Number.isInteger(x.s)||x.s<1||x.s>8||!Array.isArray(x.p)||x.p.length!==5||x.p.some(v=>!Number.isInteger(v)||v<1||v>25))continue;
-      const o={d:x.d,s:x.s,p:[...x.p]};if(typeof x.hr==='string'&&/^\d{2}:\d{2}$/.test(x.hr))o.hr=x.hr;if(Array.isArray(x.m)&&x.m.length===5&&x.m.every(v=>Number.isInteger(v)&&v>=0&&v<=9999))o.m=[...x.m];
-      if(Array.isArray(x.x6)&&x.x6.length===5&&x.x6.every(v=>Number.isInteger(v)&&v>=0&&v<=9999)){o.x6=[...x.x6];if(x.x6c)o.x6c=1}
-      const cur=D.find(y=>y.d===o.d&&y.s===o.s);let c6=false;if(cur&&o.x6&&(!cur.x6||cur.x6c)&&!o.x6c){cur.x6=o.x6;delete cur.x6c;c6=true}
-      if(!cur){D.push(o);n++;continue}
-      if(!cur.m&&o.m){cur.m=o.m;cur.p=o.m.map(bo);if(o.hr)cur.hr=o.hr;f++;continue}   // completa com as milhares
-      if(!cur.hr&&o.hr){cur.hr=o.hr;f++;continue}                                    // completa o horário
-      if(c6)f++;else ig++;}
-    if(data&&data.log_milhares_auto&&typeof data.log_milhares_auto==='object'){for(const k of Object.keys(data.log_milhares_auto)){if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!AUG[k]&&Array.isArray(data.log_milhares_auto[k])&&(data.log_milhares_auto[k].length===17||data.log_milhares_auto[k].length===21))AUG[k]=data.log_milhares_auto[k]}arkLimpa();LSS('aug',JSON.stringify(AUG))}
-    if(data&&data.historico_copias&&typeof data.historico_copias==='object'){for(const id of Object.keys(data.historico_copias)){const g=data.historico_copias[id];if(/^\d{4}-\d{2}-\d{2}:[1-8]:[^:]+:\d+$/.test(id)&&!AUH[id]&&g&&typeof g.t==='number'&&typeof g.k==='string'&&typeof g.e==='string'&&typeof g.q==='number')AUH[id]={t:g.t,k:g.k,e:g.e,q:g.q,...(g.r&&Array.isArray(g.r.h)&&typeof g.r.z==='number'?{r:{h:g.r.h.filter(Number.isInteger),z:g.r.z}}:{})}}LSS('auh',JSON.stringify(AUH))}
-    if(data&&data.log_sugestao_milhares&&typeof data.log_sugestao_milhares==='object'){for(const k of Object.keys(data.log_sugestao_milhares)){const g=data.log_sugestao_milhares[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!SGM[k]&&Array.isArray(g)&&(g.length===27||g.length===52)&&g[0]===AU_V)SGM[k]=g}LSS('sgm',JSON.stringify(SGM))}
-    if(data&&data.log_palpites&&typeof data.log_palpites==='object'){for(const k of Object.keys(data.log_palpites)){if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!FRZ[k])FRZ[k]=data.log_palpites[k]}LSS('frz',JSON.stringify(FRZ))}
-    if(data&&data.log_palpitao&&typeof data.log_palpitao==='object'){for(const k of Object.keys(data.log_palpitao)){const g=data.log_palpitao[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!PZG[k]&&Array.isArray(g)&&g[0]===PZ_V&&Array.isArray(g[1])&&g[1].length===20&&g[1].every(v=>Number.isInteger(v)&&v>=0&&v<=99))PZG[k]=g}LSS('pzg',JSON.stringify(PZG));PZC=null}
-    if(data&&Array.isArray(data.log_milhares)){data.log_milhares.forEach(g=>{if(g&&Number.isFinite(g.t)&&(g.b||g.m)&&!MLG.some(x=>x.t===g.t))MLG.push(mlNorm(g))});mlSave()}
-    if(data&&Array.isArray(data.avisos_acima_do_acaso)){data.avisos_acima_do_acaso.forEach(v=>{if(v&&Number.isInteger(v.j)&&v.j>=0&&v.j<MOD.length&&typeof v.ini==='string'&&!AVL.some(a=>a.j===v.j&&a.ini===v.ini))AVL.push(v)});LSS('avl',JSON.stringify(AVL))}
-    if(!n&&!f&&!ig)throw Error('Nenhum sorteio válido encontrado');save();auto();toast(`${n} novos · ${f} completados · ${ig} já existiam (nada foi substituído)`);render();
-  }catch(e){alert('Não foi possível importar: '+e.message)}};r.readAsText(f);
+function commitJsonImport(data,plan){
+  let n=0,f=0,ig=0;
+  for(const o of plan.records){
+    const cur=D.find(y=>y.d===o.d&&y.s===o.s);let c6=false;
+    if(cur&&o.x6&&(!cur.x6||cur.x6c)&&!o.x6c){cur.x6=o.x6;delete cur.x6c;c6=true}
+    if(!cur){D.push(o);n++;continue}
+    if(!cur.m&&o.m){cur.m=o.m;cur.p=o.m.map(bo);if(o.hr)cur.hr=o.hr;f++;continue}
+    if(!cur.hr&&o.hr){cur.hr=o.hr;f++;continue}
+    if(c6)f++;else ig++;
+  }
+  if(data&&data.log_milhares_auto&&typeof data.log_milhares_auto==='object'){for(const k of Object.keys(data.log_milhares_auto)){if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!AUG[k]&&Array.isArray(data.log_milhares_auto[k])&&(data.log_milhares_auto[k].length===17||data.log_milhares_auto[k].length===21))AUG[k]=data.log_milhares_auto[k]}arkLimpa();LSS('aug',JSON.stringify(AUG))}
+  if(data&&data.historico_copias&&typeof data.historico_copias==='object'){for(const id of Object.keys(data.historico_copias)){const g=data.historico_copias[id];if(/^\d{4}-\d{2}-\d{2}:[1-8]:[^:]+:\d+$/.test(id)&&!AUH[id]&&g&&typeof g.t==='number'&&typeof g.k==='string'&&typeof g.e==='string'&&typeof g.q==='number')AUH[id]={t:g.t,k:g.k,e:g.e,q:g.q,...(g.r&&Array.isArray(g.r.h)&&typeof g.r.z==='number'?{r:{h:g.r.h.filter(Number.isInteger),z:g.r.z}}:{})}}LSS('auh',JSON.stringify(AUH))}
+  if(data&&data.log_sugestao_milhares&&typeof data.log_sugestao_milhares==='object'){for(const k of Object.keys(data.log_sugestao_milhares)){const g=data.log_sugestao_milhares[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!SGM[k]&&Array.isArray(g)&&(g.length===27||g.length===52)&&g[0]===AU_V)SGM[k]=g}LSS('sgm',JSON.stringify(SGM))}
+  if(data&&data.log_palpites&&typeof data.log_palpites==='object'){for(const k of Object.keys(data.log_palpites)){if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!FRZ[k])FRZ[k]=data.log_palpites[k]}LSS('frz',JSON.stringify(FRZ))}
+  if(data&&data.log_palpitao&&typeof data.log_palpitao==='object'){for(const k of Object.keys(data.log_palpitao)){const g=data.log_palpitao[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!PZG[k]&&Array.isArray(g)&&g[0]===PZ_V&&Array.isArray(g[1])&&g[1].length===20&&g[1].every(v=>Number.isInteger(v)&&v>=0&&v<=99))PZG[k]=g}LSS('pzg',JSON.stringify(PZG));PZC=null}
+  if(data&&Array.isArray(data.log_milhares)){data.log_milhares.forEach(g=>{if(g&&Number.isFinite(g.t)&&(g.b||g.m)&&!MLG.some(x=>x.t===g.t))MLG.push(mlNorm(g))});mlSave()}
+  if(data&&Array.isArray(data.avisos_acima_do_acaso)){data.avisos_acima_do_acaso.forEach(v=>{if(v&&Number.isInteger(v.j)&&v.j>=0&&v.j<MOD.length&&typeof v.ini==='string'&&!AVL.some(a=>a.j===v.j&&a.ini===v.ini))AVL.push(v)});LSS('avl',JSON.stringify(AVL))}
+  srcMergeImported(data&&data.proveniencia,plan.records);
+  save();auto();toast(`${n} novos · ${f} completados · ${ig} já existiam (nada foi substituído)`);render();
 }
+function imJson(file){
+  if(!file)return;const reader=new FileReader();reader.onload=()=>{try{
+    const data=JSON.parse(reader.result),plan=makeJsonImportPlan(data,D);
+    if(!plan.records.length)throw Error('Nenhum sorteio válido encontrado; nenhum dado foi alterado.');
+    plan.message=importPreviewMessage('JSON',plan);
+    if(!confirmImportPlan(plan,message=>confirm(message),()=>commitJsonImport(data,plan)))toast('Importação cancelada; nenhum dado foi alterado.');
+  }catch(e){alert('Não foi possível importar: '+e.message)}finally{const input=$('#fjson');if(input)input.value=''}};reader.readAsText(file);
+}
+
 function bkp(){
   const t=D.map(x=>`${x.d};${x.s};${x.p.join(',')}`+(x.m?`;${x.m.map(v=>pd(v,4)).join(',')}`:'')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download='bichos-'+today()+'.txt';a.click();
   LSS('bk',today());
   toast('Backup gerado');render();
 }
-function im(f){
-  if(!f)return;const r=new FileReader();
-  r.onload=()=>{let n=0;
-    r.result.split(/\r?\n/).forEach(l=>{
-      const q=l.trim().match(/^(\d{4}-\d{2}-\d{2});([1-8]);(\d+(?:,\d+){4})(?:;(\d{4}(?:,\d{4}){4}))?$/);if(!q)return;
-      let p=q[3].split(',').map(Number),m=q[4]?q[4].split(',').map(Number):null;
-      if(m)p=m.map(bo);if(p.some(v=>v<1||v>25))return;
-      D=D.filter(x=>!(x.d===q[1]&&x.s===+q[2]));const o={d:q[1],s:+q[2],p};if(m)o.m=m;D.push(o);n++});
-    save();auto();toast(n+' sorteios importados');render()};
-  r.readAsText(f);
+function im(file){
+  if(!file)return;const reader=new FileReader();reader.onload=()=>{try{
+    const plan=makeTextImportPlan(reader.result,D);
+    if(!plan.records.length)throw Error('Nenhum sorteio TXT válido encontrado; nenhum dado foi alterado.');
+    plan.message=importPreviewMessage('TXT',plan);
+    if(!confirmImportPlan(plan,message=>confirm(message),()=>{
+      for(const o of plan.records){const k=srcKey(o.d,o.s);delete SRC_META[k];D=D.filter(x=>!(x.d===o.d&&x.s===o.s));D.push(o)}
+      srcSave();save();auto();toast(`${plan.newCount} novos · ${plan.replacements} substituídos após confirmação`);render();
+    }))toast('Importação cancelada; nenhum dado foi alterado.');
+  }catch(e){alert('Não foi possível importar: '+e.message)}finally{const input=$('#fi');if(input)input.value=''}};reader.readAsText(file);
 }
 
 /* ---------- histórico e padrões ---------- */
