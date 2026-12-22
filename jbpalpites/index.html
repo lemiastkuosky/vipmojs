@@ -382,6 +382,14 @@ nav button.on{color:var(--gd)}
 .hp-o b{display:block;font-size:13px}
 .hp-o.hit b{color:var(--ok)}
 .hp-nx{background:var(--s2);border-radius:12px;padding:10px;margin:10px 0}
+.urg{font-weight:700;animation:urg 2s ease-in-out infinite}.urg.u1{color:var(--gd)}.urg.u2{color:#ff9f43;animation-duration:1.2s}.urg.u3{color:var(--bad);animation-duration:.6s}
+@keyframes urg{50%{opacity:.25}}
+.prox{margin:10px 0 18px;padding:14px 10px;border:1.5px solid var(--gd);border-radius:14px;background:var(--s2);text-align:center}
+.prox small{display:block;color:var(--mu);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.prox strong{display:block;font-size:34px;line-height:1.2;color:var(--gd)}
+.prox .px-t{margin:12px 0 8px;padding-top:12px;border-top:1px solid var(--ln)}
+.px-b{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.px-b span{padding:6px 10px;border-radius:99px;background:var(--s3);font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2104,7 +2112,8 @@ function sugText(R){
     R.t.d===today()?`📅 *BICHOS DA DATA DE HOJE*`:`📅 *BICHOS DO DIA ${fmtd(R.t.d)}*`,
     [...new Set(dtB(R.t.d))].map(b=>`${AE[b-1]} ${N[b-1]}`).join(' · '),``,
     ...(px?[`🔗 *Puxada do ${N[px.a-1]} p/ a próxima:* ${px.l.map(b=>N[b-1]).join(' · ')}`,``]:[]),
-        ...unidBloco(R.t),
+        ...duplaLinhas(),
+    ...unidBloco(R.t),
     `🐢 *BICHOS ATRASADOS* 🐢`,
     ...at.lista.map(o=>`${AE[o.b-1]} ${N[o.b-1]} · *${o.n} ${o.n===1?'dia':'dias'}*${dtB(R.t.d).includes(o.b)?' 🎯':''}`),``,
     `🎯 *PALPITE DO LE PARA O 1º PRÊMIO*`,
@@ -2126,6 +2135,7 @@ function sugResumo(R){
     `⏰ Para o sorteio das *${slotTime(R.t.d,R.t.s)}* (${fmtd(R.t.d)})`,``,
     R.t.d===today()?`📅 *BICHOS DA DATA DE HOJE*`:`📅 *BICHOS DO DIA ${fmtd(R.t.d)}*`,
     [...new Set(dtB(R.t.d))].map(b=>`${AE[b-1]} ${N[b-1]}`).join(' · '),``,
+    ...duplaLinhas(),
     ...unidBloco(R.t),
     `🐢 *BICHOS ATRASADOS* 🐢`,
     ...at.lista.map(o=>`${AE[o.b-1]} ${N[o.b-1]} · *${o.n} ${o.n===1?'dia':'dias'}*${dtB(R.t.d).includes(o.b)?' 🎯':''}`),``,
@@ -2222,6 +2232,7 @@ function sh5(){
     `🎯 *5 BICHOS PARA AS ${tm}* · Palpite do Le`,``,
     `Para o 1º prêmio:`,``,
     ...ord.map((i,n)=>`${K[n]} ${AE[i]} *${N[i]}* (grupo ${pad(i+1)})`),``,
+    ...duplaLinhas(),
     `⚠️ _${AVISOS[lastA]}_`,'',`_🕒 Gerado em ${agora()}_`
   ];
   wa(L.join('\n'));
@@ -2293,11 +2304,29 @@ function slotStrip(d,fn,sel){
   const st=i=>has(d,i)?'ok':(d<td||(d===td&&mins(slotTime(d,i))<=m))?'pen':'fut';
   return `<div class="strip">${ST.map((_,i)=>{const t=slotTime(d,i+1),k=st(i+1);return `<button class="sl ${k}${i+1===sel?' on':''}" onclick="${fn}(${i+1})"><b>${t}</b><small>${k==='ok'?'lançado':k==='pen'?'pendente':'aguarda'}</small></button>`}).join('')}</div>`;
 }
+// cor e piscada da contagem do próximo sorteio
+function urg(t){
+  if(t.d!==today())return '';
+  const m=mins(slotTime(t.d,t.s))-nowMin();
+  return m<=0||m>30?'':m>10?'urg u1':m>5?'urg u2':'urg u3';
+}
+// curiosidade Tigre × Gato, olhando o último sorteio (1º ao 5º)
+function duplaLinhas(){
+  const p=D.length?D[D.length-1].p:[],t=p.includes(22),g=p.includes(14);
+  if(t===g)return [];
+  const b=t?14:22;
+  return [`🐯🐱 *Dupla Tigre × Gato:* saiu ${t?'Tigre':'Gato'}, de olho no ${AE[b-1]} *${N[b-1]}*`,`_Só curiosidade, sem vantagem comprovada_`,``];
+}
 function todayCard(R){
   const d=hd,td=today(),n=ST.filter((t,i)=>has(d,i+1)).length;
   const lab=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
   const next=R&&R.t?R.t:null,pred=next&&R.S?ord5(R).map(i=>`${AE[i]} ${N[i]}`).join(' · '):'';
-  const summary=next?`<div style="margin:8px 0;padding:10px;border-radius:12px;background:var(--s2)"><b>Próximo sorteio · ${slotTime(next.d,next.s)}</b><div class="sub">${next.d.split('-').reverse().join('/')} · ${falta(next)}</div><div style="margin-top:5px"><b>Sugestão atual:</b> ${esc(pred)||'indisponível'}</div><div class="sub">Método v${VAR.versao} · sugestão, não previsão garantida.</div></div>`:'';
+  const summary=next?`<div class="prox">
+    <small>Próximo sorteio</small><strong>${slotTime(next.d,next.s)}</strong>
+    <div class="sub">${next.d.split('-').reverse().join('/')} · <span class="${urg(next)}">${falta(next)}</span></div>
+    <small class="px-t">Sugestão atual</small>
+    <div class="px-b">${R.S?ord5(R).map(i=>`<span>${AE[i]} ${esc(N[i])}</span>`).join(''):'indisponível'}</div>
+  </div>`:'';
   return `<section class="card">
     <div class="sectionhead"><h2>Resultados do dia</h2><span class="pillnote">${n} de 8</span></div>
     ${summary}
@@ -2310,7 +2339,7 @@ function todayCard(R){
     <button class="p big" onclick="lkSync([hd])" ${LKB?'disabled':''}>${LKB?'Buscando…':(d===td?'Atualizar resultados':'Buscar este dia')}</button>
     <div class="fine${LKS&&LKS.ok?' okk':''}">${esc(lkStatus())}</div>
     <div class="sub" style="margin-top:8px">A atualização de resultados reflete a última consulta à fonte Look; itens antigos/importados podem não ter procedência registrada.</div>
-  </section>${sourceAuditHtml()}`;
+  </section>`;
 }
 // Texto curto do que puxou cada bicho (os 2 critérios que mais pesaram na pontuação).
 function motivos(F,R,b){
@@ -2741,7 +2770,7 @@ function lastCard(R){
   return list.map(x=>resultCard(x,R,`Resultado · ${slotTime(x.d,x.s)}`,x.d.slice(5).split('-').reverse().join('/'))).join('');
 }
 function vH(R,det){
-  if(!D.length)return det?'':todayCard(R);
+  if(!D.length)return det?'':todayCard(R)+sourceAuditHtml();
   const total=D.length,tested=R.tot.n,pct=tested?R.tot.h/tested*100:0;
   const latest=D[D.length-1];
   const counts=Array(25).fill(0),recent=D.slice(-40);
@@ -2755,7 +2784,7 @@ function vH(R,det){
   const reasons=why.map(x=>`<div class="reason"><div><b>${x.name}</b><div class="bar"><i style="width:${Math.max(2,x.weight*100)}%"></i></div></div><small class="num mu">peso ${(x.weight*100).toFixed(0)}%</small></div>`).join('');
   const top=cells.slice(0,3).map(x=>`${pad(x.b)} ${x.name}`).join(' · ');
   const home=`${desvioCard()}${todayCard(R)}${lastCard(R)}
-  <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º · acaso 20,0%</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>`;
+  <div class="card"><div class="sectionhead"><h2>Visão geral</h2><span class="pillnote">Histórico ativo</span></div><div class="dashgrid"><div class="kpi"><small>Sorteios cadastrados</small><b>${total}</b></div><div class="kpi"><small>Palpites conferidos</small><b>${tested}</b></div><div class="kpi"><small>Acertos do funil no 1º · acaso 20,0%</small><b>${tested?pct.toFixed(1).replace('.',',')+'%':'—'}</b></div><div class="kpi"><small>Acertos registrados</small><b>${R.tot.h}</b></div></div><div class="sub">Último lançamento: ${latest.d.split('-').reverse().join('/')} · ${slotTime(latest.d,latest.s)}</div></div>${sourceAuditHtml()}`;
   if(!det)return home;
   return `<details class="more" ${OP.h?'open':''} ontoggle="OP.h=this.open"><summary>Ver análises detalhadas</summary>
   <div class="card"><div class="sectionhead"><h2>Desempenho recente</h2><span class="pillnote">Últimos ${logs.length} testes</span></div>${logs.length?`<div class="spark">${bars}</div><div class="legend"><span>Mais antigo</span><span>Amarelo = acerto</span><span>Mais recente</span></div>`:'<div class="sub">Ainda não há previsões conferidas para montar o gráfico.</div>'}<div class="sub" style="margin-top:10px">O gráfico mostra acertos e não acertos do funil no 1º prêmio. Não representa garantia de desempenho futuro.</div></div>
