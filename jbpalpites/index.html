@@ -2316,12 +2316,13 @@ function urg(t){
   const m=mins(slotTime(t.d,t.s))-nowMin();
   return m<=0||m>30?'':m>10?'urg u1':m>5?'urg u2':'urg u3';
 }
-// curiosidade Tigre × Gato, olhando o último sorteio (1º ao 5º)
+// Tigre × Gato: conta os que saíram hoje no 1º prêmio desde a última vez que o outro apareceu
 function duplaLinhas(){
-  const p=D.length?D[D.length-1].p:[],t=p.includes(22),g=p.includes(14);
-  if(t===g)return [];
-  const b=t?14:22;
-  return [`🐯🐱 *Dupla Tigre × Gato:* saiu ${t?'Tigre':'Gato'}, de olho no ${AE[b-1]} *${N[b-1]}*`,`_Só curiosidade, sem vantagem comprovada_`,``];
+  const conta=(a,b)=>{let n=0;for(let i=D.length-1;i>=0&&D[i].d===today()&&D[i].p[0]!==b;i--)n+=D[i].p[0]===a?1:0;return n};
+  const t=conta(22,14),g=conta(14,22),n=Math.max(t,g);
+  if(!n||D[D.length-1].s===8)return [];   // depois do último sorteio do dia, zera
+  const b=t>g?14:22,nivel=n>=3?'🚀 *VAI PRA CIMA*':n===2?'⚠️ *ATENÇÃO*':'👀 *Sugestão*';
+  return [`${nivel} · 🐯🐱 ${t>g?'Tigre':'Gato'} no 1º prêmio: ${n}x hoje, de olho no ${AE[b-1]} *${N[b-1]}*`,``];
 }
 function todayCard(R){
   const d=hd,td=today(),n=ST.filter((t,i)=>has(d,i+1)).length;
