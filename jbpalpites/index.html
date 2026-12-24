@@ -403,7 +403,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="lgw"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><button id="led" type="button" onclick="event.stopPropagation();ledToque()" aria-live="polite"><i></i><span>verificando…</span></button></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.56.1</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.57.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -2098,9 +2098,12 @@ function logPuxadaLe(){
   return{nota:'reconstruído com a regra atual (não é o que foi enviado na época). k=data:horário → [bicho que saiu, bicho sugerido, vezes, saiu no 1º prêmio 0/1]',total:{avisos:av,acertos:ac},k};
 }
 const comUnid=()=>D.filter(x=>x.m).sort((a,b)=>a.d===b.d?a.s-b.s:a.d<b.d?-1:1);
-function unidBloco(t){
+function unidBloco(t,dest){
   const l=comUnid().filter(x=>x.d<t.d||(x.d===t.d&&x.s<t.s));if(l.length<30)return [];
   const q=unidAtrasada(l),bi=v=>Math.floor(((v||100)-1)/4);
+  if(dest)return[`━━━━━━━━━━━━━━`,`🔥 *UNIDADE ATRASADA: ${digE(q.k)}* 🔥`,`_${q.n} ${q.n===1?'sorteio':'sorteios'} sem sair no 1º prêmio_`,
+    q.dz.map(v=>`${AE[bi(v)]} *${pad(v)}*`).join(' · '),``,
+    `⭐ *DEZENA SUGERIDA: ${pad(q.dz[0])}* ${AE[bi(q.dz[0])]} ⭐`,``];
   return[`🔥 *UNIDADE ATRASADA: ${digE(q.k)}* 🔥`,`_${q.n} ${q.n===1?'sorteio':'sorteios'} sem sair no 1º prêmio_`,
     q.dz.map(v=>`${AE[bi(v)]} *${pad(v)}*`).join(' · '),``,
     `👉 Dezena sugerida: *${pad(q.dz[0])}* ${AE[bi(q.dz[0])]}`,``];
@@ -2141,16 +2144,16 @@ function sugText(R){
 }
 function sugResumo(R){
   lastA=sorteia(AVISOS,lastA);
-  const at=atrasados(R);
+  const at=atrasados(R),p=at.lista[0],rs=at.lista.slice(1),dd=dtB(R.t.d),SEP='━━━━━━━━━━━━━━',dia=n=>n===1?'dia':'dias';
   return[
-    `🐾 *PALPITE DO LE* · Look Goiás`,``,
-    `⏰ Para o sorteio das *${slotTime(R.t.d,R.t.s)}* (${fmtd(R.t.d)})`,``,
+    `🐾 *PALPITE DO LE* · Look Goiás`,
+    `⏰ Sorteio das *${slotTime(R.t.d,R.t.s)}* (${fmtd(R.t.d)})`,``,
     R.t.d===today()?`📅 *BICHOS DA DATA DE HOJE*`:`📅 *BICHOS DO DIA ${fmtd(R.t.d)}*`,
-    [...new Set(dtB(R.t.d))].map(b=>`${AE[b-1]} ${N[b-1]}`).join(' · '),``,
+    [...new Set(dd)].map(b=>`${AE[b-1]} ${N[b-1]}`).join(' · '),``,
     ...duplaLinhas(),
-    ...unidBloco(R.t),
-    `🐢 *BICHOS ATRASADOS* 🐢`,
-    ...at.lista.map(o=>`${AE[o.b-1]} ${N[o.b-1]} · *${o.n} ${o.n===1?'dia':'dias'}*${dtB(R.t.d).includes(o.b)?' 🎯':''}`),``,
+    ...(p?[SEP,`👑 *O MAIS ATRASADO* 👑`,`${AE[p.b-1]} *${N[p.b-1].toUpperCase()} · ${p.n} ${dia(p.n).toUpperCase()}* 🔥${dd.includes(p.b)?' 🎯':''}`,SEP,``]:[]),
+    ...(rs.length?[`🐢 *BICHOS ATRASADOS*`,``,...rs.map(o=>`${AE[o.b-1]} ${N[o.b-1]} · *${o.n} ${dia(o.n)}*${dd.includes(o.b)?' 🎯':''}`),``]:[]),
+    ...unidBloco(R.t,true),
     `⚠️ _${AVISOS[lastA]}_`,'',`_🕒 Gerado em ${agora()}_`
   ].join('\n');
 }
