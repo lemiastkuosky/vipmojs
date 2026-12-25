@@ -403,7 +403,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="lgw"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><button id="led" type="button" onclick="event.stopPropagation();ledToque()" aria-live="polite"><i></i><span>verificando…</span></button></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.58.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.59.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -2827,6 +2827,14 @@ function drawPalpite(R){
   c.font=`24px ${FF}`;c.fillStyle='#777777';c.fillText(`Gerado em ${agora()}`,W/2,yF+76);
   return cv;
 }
+// empilha imagens de mesma largura numa só (resultado em cima, palpite embaixo)
+function juntaImgs(cvs){
+  if(cvs.length===1)return cvs[0];
+  const W=cvs[0].width,H=cvs.reduce((a,x)=>a+x.height,0),cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const c=cv.getContext('2d');c.fillStyle='#1a1a1a';c.fillRect(0,0,W,H);
+  let y=0;cvs.forEach(x=>{c.drawImage(x,0,y);y+=x.height});
+  return cv;
+}
 // envia uma ou mais imagens com a legenda (compartilhar do celular; sem suporte, salva e abre o WhatsApp)
 async function enviarImgs(legenda,itens){
   const files=itens.map(i=>new File([i.blob],i.nome,{type:'image/png'}));
@@ -2844,15 +2852,15 @@ async function enviarImgs(legenda,itens){
     if(legenda)abrirWa(legenda);
   },itens.map(i=>i.blob));
 }
-// botão do palpite, texto Resumido: o último resultado do dia (se houver) e o card do palpite, com o texto na legenda
+// botão do palpite, texto Resumido: o último resultado do dia (se houver) e o card do palpite, numa imagem só e sem texto
 async function shResumo(){
   const R=LR;if(!R)return;const t=sugResumo(R);
   try{
-    const itens=[],ult=atrasados(R).ult;
-    if(ult&&ult.d===R.t.d&&ult.m&&ult.p){const b=await new Promise(r=>drawResult(ult,hitNames(ult,R)).toBlob(r,'image/png'));if(b)itens.push({blob:b,nome:`look-goias-${ult.d}-${rcHora(ult.d,ult.s)}.png`})}
-    const b2=await new Promise(r=>drawPalpite(R).toBlob(r,'image/png'));
-    if(b2)itens.push({blob:b2,nome:`palpite-look-goias-${R.t.d}-${rcHora(R.t.d,R.t.s)}.png`});
-    if(itens.length)return enviarImgs(t,itens);
+    const cvs=[],ult=atrasados(R).ult;
+    if(ult&&ult.d===R.t.d&&ult.m&&ult.p)cvs.push(drawResult(ult,hitNames(ult,R)));
+    cvs.push(drawPalpite(R));
+    const b=await new Promise(r=>juntaImgs(cvs).toBlob(r,'image/png'));
+    if(b)return enviarImgs('',[{blob:b,nome:`palpite-look-goias-${R.t.d}-${rcHora(R.t.d,R.t.s)}.png`}]);
   }catch(e){}
   previa(t,()=>abrirWa(t));
 }
@@ -2874,9 +2882,9 @@ async function shareResult2(d,s,btn,fmt){
     const legenda=txt?(fmt==='r'?txt:comAvisos(alL,txt)):alL.join('\n\n');   // resumido vai sem o que já saiu
     const cv=drawResult(x,hitNames(x,LR)),blob=await new Promise(r=>cv.toBlob(r,'image/png'));
     const nome=`look-goias-${d}-${rcHora(d,s)}.png`,file=blob&&new File([blob],nome,{type:'image/png'});
-    if(fmt==='r'&&txt){   // Resumido: o resultado e o card do próximo palpite, na mesma mensagem
-      const b2=await new Promise(r=>drawPalpite(LR).toBlob(r,'image/png'));
-      if(blob&&b2){enviarImgs(legenda,[{blob,nome},{blob:b2,nome:`palpite-look-goias-${LR.t.d}-${rcHora(LR.t.d,LR.t.s)}.png`}]);done();return}
+    if(fmt==='r'&&txt){   // Resumido: uma imagem só, com o resultado em cima e o card do próximo palpite embaixo, sem texto
+      const bj=await new Promise(r=>juntaImgs([cv,drawPalpite(LR)]).toBlob(r,'image/png'));
+      if(bj){enviarImgs('',[{blob:bj,nome:`look-goias-${d}-${rcHora(d,s)}-palpite.png`}]);done();return}
     }
     previa(legenda,async()=>{
       let motivo='sem suporte';
