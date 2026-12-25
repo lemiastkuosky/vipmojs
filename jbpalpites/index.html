@@ -403,7 +403,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="lgw"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><button id="led" type="button" onclick="event.stopPropagation();ledToque()" aria-live="polite"><i></i><span>verificando…</span></button></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.57.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.58.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -1766,11 +1766,11 @@ function previa(t,enviar,img){
   const old=document.getElementById('prv');if(old)old.fechar();
   const o=document.createElement('div');o.id='prv';
   o.innerHTML='<div class="prv-box" role="dialog" aria-modal="true" aria-label="Prévia da mensagem"><h2>Prévia da mensagem</h2><div class="prv-sc"></div><div class="prv-a"><button class="p" data-a="enviar">📲 Enviar</button><button data-a="copiar">📋 Copiar</button><button data-a="fechar">Fechar</button></div></div>';
-  const sc=o.querySelector('.prv-sc');let url='';
-  if(img){url=URL.createObjectURL(img);const m=document.createElement('img');m.src=url;m.alt='Imagem do resultado';sc.appendChild(m)}
+  const sc=o.querySelector('.prv-sc');const urls=[];
+  [].concat(img||[]).forEach(b=>{const u=URL.createObjectURL(b);urls.push(u);const m=document.createElement('img');m.src=u;m.alt='Imagem do compartilhamento';sc.appendChild(m)});
   if(t){const p=document.createElement('pre');p.textContent=t;sc.appendChild(p)}
   o.querySelector('[data-a=copiar]').hidden=!t;
-  o.fechar=()=>{if(url)URL.revokeObjectURL(url);o.remove()};
+  o.fechar=()=>{urls.forEach(u=>URL.revokeObjectURL(u));o.remove()};
   o.onclick=e=>{
     const a=e.target===o?'fechar':e.target.dataset.a;
     if(a==='copiar')copiarTxt(t);
@@ -2208,7 +2208,7 @@ function statText(R){
   L.push(``,`━━━━━━━━━━━━━━`,`🔎 _Cada sugestão é conferida com o resultado real do sorteio._`);
   return L.join('\n');
 }
-const shS=()=>formatoTexto(f=>{if(f!=='r')return wa(sugText(LR));const t=sugResumo(LR);previa(t,()=>abrirWa(t))}),shA=()=>wa(statText(LR));
+const shS=()=>formatoTexto(f=>{if(f!=='r')return wa(sugText(LR));shResumo()}),shA=()=>wa(statText(LR));
 function shDt(){
   const R=LR;if(!R)return;
   const db=dtB(R.t.d);
@@ -2767,6 +2767,95 @@ function drawResult(x,tags){
   });
   return cv;
 }
+// ---- card do palpite (Resumido): imagem para compartilhar, no mesmo visual da imagem de resultado ----
+function drawPalpite(R){
+  const W=1080,FF='Roboto, "Helvetica Neue", Arial, sans-serif',GD=cssv('--gd')||'#6fd49a',M=24,P=40,RX=M+P,RW=W-2*RX;
+  const at=atrasados(R),p=at.lista[0],rs=at.lista.slice(1,5),dd=[...new Set(dtB(R.t.d))],dia=n=>n===1?'dia':'dias',bi=v=>Math.floor(((v||100)-1)/4);
+  let q=null;try{const l=comUnid().filter(x=>x.d<R.t.d||(x.d===R.t.d&&x.s<R.t.s));if(l.length>=30)q=unidAtrasada(l)}catch(e){}
+  let pl=null;try{pl=puxLe()}catch(e){}
+  const mc=document.createElement('canvas').getContext('2d');mc.font=`bold 30px ${FF}`;
+  const PH=56,PG=12,pills=[];let ln=0,cx=0;
+  dd.forEach(b=>{const txt=`${AE[b-1]} ${N[b-1]}`,w=Math.ceil(mc.measureText(txt).width)+48;if(cx&&cx+w>RW){ln++;cx=0}pills.push({txt,w,x:cx,l:ln});cx+=w+PG});
+  const yP=262,pillsH=(ln+1)*PH+ln*PG;let y=yP+pillsH+34;
+  const yD=y;if(pl)y+=64;
+  const yB=y,hB=p?250:0;if(p)y+=hB+36;
+  const yR=y,rows=Math.ceil(rs.length/2),hR=rs.length?50+rows*84+(rows-1)*14+34:0;y+=hR;
+  const yU=y,hU=q?270:0;if(q)y+=hU+34;
+  const yF=y,H=yF+78+P+M;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  const rr=(x0,y0,w,h,r)=>{c.beginPath();c.moveTo(x0+r,y0);c.arcTo(x0+w,y0,x0+w,y0+h,r);c.arcTo(x0+w,y0+h,x0,y0+h,r);c.arcTo(x0,y0+h,x0,y0,r);c.arcTo(x0,y0,x0+w,y0,r);c.closePath()};
+  const fit=(txt,max,start,min,pre)=>{let f=start;c.font=`${pre} ${f}px ${FF}`;while(c.measureText(txt).width>max&&f>min){f-=2;c.font=`${pre} ${f}px ${FF}`}};
+  c.fillStyle='#1a1a1a';c.fillRect(0,0,W,H);
+  rr(M,M,W-2*M,H-2*M,40);c.fillStyle='#242424';c.fill();c.lineWidth=2;c.strokeStyle='#3d3d3d';c.stroke();
+  c.textAlign='left';c.textBaseline='alphabetic';
+  c.font=`bold 58px ${FF}`;c.fillStyle='#ffffff';c.fillText('PALPITE DO LE',RX,M+P+56);
+  c.font=`33px ${FF}`;c.fillStyle='#a9a9a9';c.fillText(`Look Goiás · Sorteio das ${slotTime(R.t.d,R.t.s)} · ${fmtd(R.t.d)}`,RX,M+P+112);
+  c.font=`bold 26px ${FF}`;c.fillStyle='#a9a9a9';c.fillText(R.t.d===today()?'BICHOS DA DATA DE HOJE':`BICHOS DO DIA ${fmtd(R.t.d)}`,RX,yP-18);
+  pills.forEach(pp=>{const px=RX+pp.x,py=yP+pp.l*(PH+PG);rr(px,py,pp.w,PH,28);c.fillStyle='rgba(111,212,154,.13)';c.fill();c.lineWidth=2;c.strokeStyle='rgba(111,212,154,.4)';c.stroke();
+    c.textBaseline='middle';c.font=`bold 30px ${FF}`;c.fillStyle=GD;c.fillText(pp.txt,px+24,py+PH/2+2);c.textBaseline='alphabetic'});
+  if(pl){fit(`${pl.niv} · saiu ${pl.txt}`,RW,32,22,'');c.fillStyle='#ffffff';c.fillText(`${pl.niv} · saiu ${pl.txt}`,RX,yD+30)}
+  if(p){
+    rr(RX,yB,RW,hB,34);c.fillStyle='rgba(255,202,40,.14)';c.fill();c.lineWidth=3;c.strokeStyle='rgba(255,202,40,.55)';c.stroke();
+    c.textAlign='center';c.font=`bold 32px ${FF}`;c.fillStyle='#ffca28';c.fillText('👑 O MAIS ATRASADO 👑',W/2,yB+60);
+    fit(`${AE[p.b-1]} ${N[p.b-1].toUpperCase()}`,RW-60,96,44,'bold');c.fillStyle='#ffffff';c.fillText(`${AE[p.b-1]} ${N[p.b-1].toUpperCase()}`,W/2,yB+156);
+    c.font=`bold 42px ${FF}`;c.fillStyle='#ffca28';c.fillText(`${p.n} ${dia(p.n)} sem sair${dd.includes(p.b)?' · 🎯 bicho da data':''}`,W/2,yB+216);
+    c.textAlign='left';
+  }
+  if(rs.length){
+    c.font=`bold 26px ${FF}`;c.fillStyle='#a9a9a9';c.fillText('BICHOS ATRASADOS',RX,yR+28);
+    const cw=(RW-14)/2;
+    rs.forEach((o,i)=>{const bx=RX+(i%2)*(cw+14),by=yR+50+Math.floor(i/2)*98;
+      rr(bx,by,cw,84,26);c.fillStyle='rgba(255,255,255,.06)';c.fill();c.lineWidth=2;c.strokeStyle='rgba(255,255,255,.08)';c.stroke();
+      c.textBaseline='middle';const nm=`${AE[o.b-1]} ${N[o.b-1]}${dd.includes(o.b)?' 🎯':''}`;
+      fit(nm,cw-190,34,22,'600');c.fillStyle='#ffffff';c.textAlign='left';c.fillText(nm,bx+22,by+44);
+      c.font=`bold 34px ${FF}`;c.fillStyle=GD;c.textAlign='right';c.fillText(`${o.n} ${dia(o.n)}`,bx+cw-22,by+44);c.textAlign='left';c.textBaseline='alphabetic'});
+  }
+  if(q){
+    const cw=(RW-20)/2,ux=RX,dx=RX+cw+20;
+    rr(ux,yU,cw,hU,34);c.fillStyle='rgba(255,255,255,.06)';c.fill();c.lineWidth=2;c.strokeStyle='rgba(255,255,255,.08)';c.stroke();
+    c.textAlign='left';c.font=`bold 26px ${FF}`;c.fillStyle='#a9a9a9';c.fillText('UNIDADE ATRASADA',ux+30,yU+52);
+    c.font=`bold 128px ${FF}`;c.fillStyle='#ffffff';c.fillText(String(q.k),ux+30,yU+168);
+    c.font=`28px ${FF}`;c.fillStyle='#a9a9a9';c.fillText(`${q.n} ${q.n===1?'sorteio':'sorteios'} sem sair`,ux+30,yU+212);
+    c.font=`bold 36px ${FF}`;c.fillStyle='#ffffff';c.fillText(q.dz.map(pad).join(' · '),ux+30,yU+256);
+    rr(dx,yU,cw,hU,34);c.fillStyle='rgba(111,212,154,.16)';c.fill();c.lineWidth=3;c.strokeStyle='rgba(111,212,154,.55)';c.stroke();
+    c.textAlign='center';c.font=`bold 26px ${FF}`;c.fillStyle=GD;c.fillText('⭐ DEZENA SUGERIDA ⭐',dx+cw/2,yU+52);
+    c.font=`bold 150px ${FF}`;c.fillStyle='#ffffff';c.fillText(pad(q.dz[0]),dx+cw/2,yU+184);
+    c.font=`54px ${FF}`;c.fillText(AE[bi(q.dz[0])],dx+cw/2,yU+250);
+  }
+  c.textAlign='center';let av='';try{av=AVISOS[lastA]||''}catch(e){}
+  if(av){fit(av,RW,26,18,'italic');c.fillStyle='#a9a9a9';c.fillText(av,W/2,yF+30)}
+  c.font=`24px ${FF}`;c.fillStyle='#777777';c.fillText(`Gerado em ${agora()}`,W/2,yF+76);
+  return cv;
+}
+// envia uma ou mais imagens com a legenda (compartilhar do celular; sem suporte, salva e abre o WhatsApp)
+async function enviarImgs(legenda,itens){
+  const files=itens.map(i=>new File([i.blob],i.nome,{type:'image/png'}));
+  previa(legenda,async()=>{
+    let motivo='sem suporte';
+    const tent=[files];if(files.length>1)tent.push([files[files.length-1]]);
+    for(const f of tent){
+      if(navigator.canShare&&navigator.canShare({files:f})){
+        try{await navigator.share(legenda?{files:f,text:legenda}:{files:f});return}
+        catch(e){if(e&&e.name==='AbortError')return;motivo=e.name}
+      }
+    }
+    itens.forEach((i,k)=>setTimeout(()=>{const u=URL.createObjectURL(i.blob),a=document.createElement('a');a.href=u;a.download=i.nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},k*400));
+    toast(`(${motivo}) Imagens salvas. Anexe no WhatsApp.`);
+    if(legenda)abrirWa(legenda);
+  },itens.map(i=>i.blob));
+}
+// botão do palpite, texto Resumido: o último resultado do dia (se houver) e o card do palpite, com o texto na legenda
+async function shResumo(){
+  const R=LR;if(!R)return;const t=sugResumo(R);
+  try{
+    const itens=[],ult=atrasados(R).ult;
+    if(ult&&ult.d===R.t.d&&ult.m&&ult.p){const b=await new Promise(r=>drawResult(ult,hitNames(ult,R)).toBlob(r,'image/png'));if(b)itens.push({blob:b,nome:`look-goias-${ult.d}-${rcHora(ult.d,ult.s)}.png`})}
+    const b2=await new Promise(r=>drawPalpite(R).toBlob(r,'image/png'));
+    if(b2)itens.push({blob:b2,nome:`palpite-look-goias-${R.t.d}-${rcHora(R.t.d,R.t.s)}.png`});
+    if(itens.length)return enviarImgs(t,itens);
+  }catch(e){}
+  previa(t,()=>abrirWa(t));
+}
 async function shareResult(d,s,btn){
   const x=D.find(y=>y.d===d&&y.s===s);if(!x)return;
   let pode=false;try{const t=LR&&LR.t;pode=!!(t&&!has(t.d,t.s)&&(t.d>x.d||(t.d===x.d&&t.s>x.s)))}catch(e){}
@@ -2785,6 +2874,10 @@ async function shareResult2(d,s,btn,fmt){
     const legenda=txt?(fmt==='r'?txt:comAvisos(alL,txt)):alL.join('\n\n');   // resumido vai sem o que já saiu
     const cv=drawResult(x,hitNames(x,LR)),blob=await new Promise(r=>cv.toBlob(r,'image/png'));
     const nome=`look-goias-${d}-${rcHora(d,s)}.png`,file=blob&&new File([blob],nome,{type:'image/png'});
+    if(fmt==='r'&&txt){   // Resumido: o resultado e o card do próximo palpite, na mesma mensagem
+      const b2=await new Promise(r=>drawPalpite(LR).toBlob(r,'image/png'));
+      if(blob&&b2){enviarImgs(legenda,[{blob,nome},{blob:b2,nome:`palpite-look-goias-${LR.t.d}-${rcHora(LR.t.d,LR.t.s)}.png`}]);done();return}
+    }
     previa(legenda,async()=>{
       let motivo='sem suporte';
       if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
