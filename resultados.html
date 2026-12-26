@@ -90,9 +90,35 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 header h1{background:linear-gradient(100deg,#ffca28 35%,#fff 50%,#ffca28 65%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brilho 2.8s linear infinite}
 @keyframes brilho{from{background-position:100% 0}to{background-position:-66.6% 0}}
 @media (prefers-reduced-motion:reduce){header h1{animation:none}}
+button,#modo button,.rc-wa{border:1px solid #c9a032}
+button.on,.wa,#modo button.on{border-color:#fff0b8}
+.sl{border-color:rgba(255,202,40,.4)}
+#splash{position:fixed;inset:0;z-index:2000;background:#1a1a1a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;animation:sai .35s ease 1.3s forwards}
+#splash .logo{width:92px;height:92px;border-radius:28px;font-size:34px;animation:entra .6s cubic-bezier(.2,1.5,.4,1) both}
+#splash b{font-size:25px;font-weight:800;color:#ffca28;animation:entra .5s ease .2s both}
+#splash i{width:160px;height:3px;border-radius:3px;background:#ffca28;transform-origin:left;animation:enche 1.1s ease .15s both}
+@keyframes entra{from{opacity:0;transform:scale(.6)}}
+@keyframes enche{from{transform:scaleX(0)}}
+@keyframes sai{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{display:none}}
+.pop-box{border:1px solid #c9a032;border-radius:22px;animation:sobe .3s cubic-bezier(.2,1.3,.4,1)}
+.pop-msg strong{text-align:center;font-size:19px;color:#ffca28}
+.pop-sub{white-space:normal;margin-top:12px}
+.pop-l{display:block;text-align:center;font-size:13.5px}
+.pop-r{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:10px 12px;border-radius:14px;background:#2f2f2f;color:#fff}
+.pop-r i{font-style:normal;font-weight:800;font-size:13px;min-width:38px;padding:3px 0;text-align:center;border-radius:8px;background:#ffca28;color:#201803}
+.pop-r b{font-size:22px;font-weight:800;color:#ffca28;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.pop-r em{font-style:normal;font-weight:600;font-size:14px;margin-left:auto;text-align:right}
+.pop-r+.pop-l{margin-top:12px}
+@keyframes sobe{from{opacity:0;transform:translateY(30px) scale(.95)}}
+@media (prefers-reduced-motion:reduce){.pop-box{animation:none}}
+#nova{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:998;max-width:536px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 14px;background:#242424;border:1px solid #c9a032;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#nova span{flex:1;font-weight:700}
+#nova button{padding:0 16px}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="logo">VIP</div><b>RESULTADOS VIP</b><i></i></div>
 <header><div class="logo">VIP</div><h1>RESULTADOS VIP</h1></header>
 <div class="ft-line hd-line" style="margin-bottom:12px"></div>
 <div class="ops" id="modo" style="grid-template-columns:repeat(2,1fr);margin-bottom:10px"></div>
@@ -100,7 +126,7 @@ header h1{background:linear-gradient(100deg,#ffca28 35%,#fff 50%,#ffca28 65%) 0 
 <div class="nav"><button onclick="mudar(-1)" aria-label="Dia anterior">‹</button><input type="date" id="dia" aria-label="Data do resultado"><button id="prox" onclick="mudar(1)" aria-label="Próximo dia">›</button></div>
 <label class="mu" style="display:block;margin-top:12px">Marca d’água da imagem<input id="marca" maxlength="22" placeholder="GRUPO VIP"></label>
 <div id="v"></div>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.1.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.2.0</span></footer>
 <script>
 const PX='https://patient-sun-0112.le-miastkuosky.workers.dev/?url=';
 // Para ligar Nacional e Rio: colocar o link e a função que lê a página
@@ -173,7 +199,8 @@ function mostrar(){
   pintaModo();if(modo==='atr'){mostrarAtr();return}
   $('#prox').disabled=$('#dia').value>=new Date().toLocaleDateString('sv-SE');
   const f=F[op],d=$('#dia').value,v=$('#v');
-  $('#ops').innerHTML=Object.entries(F).map(([k,x])=>`<button class="${k===op?'on':''}" onclick="escolher('${k}')">${x.nome}</button>`).join('');
+  $('#ops').innerHTML=Object.entries(F).map(([k,x])=>`<button class="${k===op?'on':''}" onclick="escolher('${k}')">${x.nome}</button>`).join('')+'<button disabled>Federal</button>';
+  $('#ops').style.gridTemplateColumns='repeat(4,1fr)';
   // sábado a Look pode sair 19h no lugar de 18h: o botão acompanha o que foi salvo
   const tem=salvos(op)[d]||[],hs=[...new Set(f.horas.map(h=>h===18&&op!=='nacional'&&tem.some(x=>x.h===19)?19:h))];
   const agora=new Date(),hoje=agora.toLocaleDateString('sv-SE'),min=agora.getHours()*60+agora.getMinutes();
@@ -224,7 +251,15 @@ function popup(m){
   const o=document.createElement('div');o.id='pop';
   o.innerHTML='<div class="pop-box" role="alertdialog" aria-modal="true"><div class="pop-msg"><strong></strong><span class="pop-sub"></span></div><div class="pop-a"><button class="wa">OK</button></div></div>';
   const i=m.indexOf('\n');
-  o.querySelector('strong').textContent=m.slice(0,i);o.querySelector('.pop-sub').textContent=m.slice(i+1);
+  o.querySelector('strong').textContent=m.slice(0,i);const sub=o.querySelector('.pop-sub');
+  m.slice(i+1).split('\n').forEach(t=>{
+    if(!t)return;
+    const r=t.match(/^(\d+h) · 1º (\d{4}) · (.+)$/),l=document.createElement('span');
+    l.className=r?'pop-r':'pop-l';
+    if(r)['i','b','em'].forEach((tag,k)=>{const e=document.createElement(tag);e.textContent=r[k+1];l.appendChild(e)});
+    else l.textContent=t;
+    sub.appendChild(l);
+  });
   o.onclick=e=>{if(e.target===o||e.target.tagName==='BUTTON')o.remove()};
   document.body.appendChild(o);
 }
@@ -418,6 +453,23 @@ try{navigator.storage.persist()}catch(e){}
 $('#dia').value=new Date().toLocaleDateString('sv-SE');
 $('#dia').onchange=()=>{msg='';mostrar()};
 mostrar();
+// aviso de nova versão: compara a data do arquivo aberto com a do publicado
+const ABERTO=Date.parse(document.lastModified);
+async function verVersao(){
+  if($('#nova')||!location.protocol.startsWith('http'))return;
+  try{
+    const r=await fetch(location.pathname+'?t='+Date.now(),{method:'HEAD',cache:'no-store'});
+    const novo=Date.parse(r.headers.get('last-modified'));
+    if(!r.ok||!(novo>ABERTO+2000)||$('#nova'))return;
+    const o=document.createElement('div');o.id='nova';o.setAttribute('role','status');
+    o.innerHTML='<span>🚀 Nova versão disponível</span><button class="wa" style="width:auto;margin:0">Atualizar</button>';
+    o.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+novo);
+    document.body.appendChild(o);
+  }catch(e){}
+}
+verVersao();
+setInterval(verVersao,300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)verVersao()});
 </script>
 </body>
 </html>
