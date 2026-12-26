@@ -67,7 +67,7 @@ footer{margin-top:28px;text-align:center;color:var(--mu);font-size:12.5px;paddin
 <div class="ops" id="ops"></div>
 <div class="nav"><button onclick="mudar(-1)" aria-label="Dia anterior">‹</button><input type="date" id="dia" aria-label="Data do resultado"><button id="prox" onclick="mudar(1)" aria-label="Próximo dia">›</button></div>
 <div id="v"></div>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.0.3</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.0.4</span></footer>
 <script>
 const PX='https://patient-sun-0112.le-miastkuosky.workers.dev/?url=';
 // Para ligar Nacional e Rio: colocar o link e a função que lê a página
@@ -146,10 +146,16 @@ function mostrar(){
   const st=h=>tem.some(x=>x.h===h)?'ok':(d<hoje||(d===hoje&&h*60+20<=min))?'pen':'fut';
   const faixa=`<div class="card"><div class="strip">${hs.map(h=>`<button class="sl ${st(h)}${h===hora?' on':''}" onclick="verHora(${h})"><b>${h}h</b><small>${{ok:'lançado',pen:'pendente',fut:'aguarda'}[st(h)]}</small></button>`).join('')}</div></div>`;
   if(!f.url){v.innerHTML=faixa+`<div class="card mu">${f.nome} ainda não tem o site de resultados ligado.</div>`;return}
-  L=salvos(op)[d]||[];
+  // como no original: o dia em ordem, do mais novo para o mais antigo; sem nada hoje, mostra o último salvo
+  const todos=salvos(op);
+  L=(todos[d]||[]).map(x=>({...x,d})).sort((a,b)=>b.h-a.h);
+  if(!L.length&&!hora&&d===hoje){
+    const u=Object.keys(todos).filter(k=>todos[k].length&&k<d).sort().pop();
+    if(u)L=[{...todos[u].slice().sort((a,b)=>b.h-a.h)[0],d:u}];
+  }
   v.innerHTML=faixa+`<button class="wa" id="upd" onclick="atualizar()">🔄 Atualizar resultados</button>`
    +(msg?`<div class="card mu">${msg}</div>`:'')
-   +(L.some(x=>!hora||x.h===hora)?L.map((x,i)=>hora&&x.h!==hora?'':`<div class="card"><div class="rc-h"><b>${f.titulo}, ${x.h}h - 1º ao 5º</b><small>${rcSub(d)}</small></div>${x.m.map((m,j)=>{const g=grupo(m);return `<div class="pr ${j===0?'p1':j%2?'pe':'po'}"><span class="n">${j+1}º</span><b class="mil num">${pad(m,4)}</b><span class="an">${AE[g-1]} ${N[g-1]}</span><small class="mu num">${pad(g)}</small></div>`}).join('')}<button class="rc-wa" onclick="enviar(${i},this)">📲 Compartilhar imagem</button></div>`).join('')
+   +(L.some(x=>!hora||x.h===hora)?L.map((x,i)=>hora&&x.h!==hora?'':`<div class="card"><div class="rc-h"><b>${f.titulo}, ${x.h}h - 1º ao 5º</b><small>${rcSub(x.d)}</small></div>${x.m.map((m,j)=>{const g=grupo(m);return `<div class="pr ${j===0?'p1':j%2?'pe':'po'}"><span class="n">${j+1}º</span><b class="mil num">${pad(m,4)}</b><span class="an">${AE[g-1]} ${N[g-1]}</span><small class="mu num">${pad(g)}</small></div>`}).join('')}<button class="rc-wa" onclick="enviar(${i},this)">📲 Compartilhar imagem</button></div>`).join('')
    :`<div class="card mu">Nada salvo ${hora?'às '+hora+'h ':''}em ${br(d)}. Toque em Atualizar.</div>`);
 }
 async function atualizar(){
@@ -245,7 +251,7 @@ function drawResult(x,tags){
   return cv;
 }
 async function enviar(i,b){
-  const d=$('#dia').value,x=L[i];b.disabled=true;
+  const x=L[i],d=x.d;b.disabled=true;
   try{
     const blob=await new Promise(r=>drawResult({d,m:x.m,p:x.m.map(grupo),titulo:`${F[op].titulo}, ${x.h}h - 1º ao 5º`},[]).toBlob(r,'image/png'));
     const file=new File([blob],`${op}-${d}-${x.h}h.png`,{type:'image/png'});
@@ -254,6 +260,7 @@ async function enviar(i,b){
   }catch(e){if(e.name!=='AbortError')alert('Não consegui compartilhar a imagem: '+e.message)}
   b.disabled=false;
 }
+try{navigator.storage.persist()}catch(e){}
 $('#dia').value=new Date().toLocaleDateString('sv-SE');
 $('#dia').onchange=()=>{msg='';mostrar()};
 mostrar();
