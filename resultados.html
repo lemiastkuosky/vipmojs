@@ -126,13 +126,15 @@ button.on,.wa,#modo button.on{border-color:#fff0b8}
 <div class="nav"><button onclick="mudar(-1)" aria-label="Dia anterior">‹</button><input type="date" id="dia" aria-label="Data do resultado"><button id="prox" onclick="mudar(1)" aria-label="Próximo dia">›</button></div>
 <label class="mu" style="display:block;margin-top:12px">Marca d’água da imagem<input id="marca" maxlength="22" placeholder="GRUPO VIP"></label>
 <div id="v"></div>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.2.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.3.0</span></footer>
 <script>
 const PX='https://patient-sun-0112.le-miastkuosky.workers.dev/?url=';
 // Para ligar Nacional e Rio: colocar o link e a função que lê a página
 const F={
   look:{nome:'Look',horas:[7,9,11,14,16,18,21,23],titulo:'LOOK - GOIÁS',url:d=>'https://lookloterias.com/resultados/'+d,ler:lerLook},
-  nacional:{nome:'Nacional',horas:[2,8,10,12,15,17,21,23],titulo:'NACIONAL',url:()=>'https://bichocerto.com/resultados/ln/loteria-nacional/',ler:lerCerto},
+  nacional:{nome:'Nacional',horas:[2,8,10,12,15,17,21,23],titulo:'NACIONAL',fontes:[
+    {url:d=>'https://deunoposte.com.br/resultado-loteria-nacional/'+(d===new Date().toLocaleDateString('sv-SE')?'':d.split('-').reverse().join('-')+'/'),ler:lerPoste},
+    {url:()=>'https://bichocerto.com/resultados/ln/loteria-nacional/',ler:lerCerto}],url:true},
   rio:{nome:'Rio',horas:[9,11,14,16,18,21],titulo:'RIO',url:d=>'https://www.resultadofacil.com.br/resultado-do-jogo-do-bicho/rj/do-dia/'+d,ler:lerRio}
 };
 const N='Avestruz,Águia,Burro,Borboleta,Cachorro,Cabra,Carneiro,Camelo,Cobra,Coelho,Cavalo,Elefante,Galo,Gato,Jacaré,Leão,Macaco,Porco,Pavão,Peru,Touro,Tigre,Urso,Veado,Vaca'.split(',');
@@ -143,6 +145,23 @@ const grupo=m=>Math.ceil((m%100||100)/4);
 const br=d=>d.split('-').reverse().join('/');
 let op='look',L=[],pedido=0;
 try{const s=localStorage.getItem('vip_op');if(F[s])op=s}catch(e){}
+
+function lerPoste(html,d){
+  const t=html.replace(/<(script|style)[\s\S]*?<\/\1>/gi,' ').replace(/&(?:ordm|#186|#xba);/gi,'º').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;/g,' ');
+  const hs=[...t.matchAll(/Sorteio\s+das\s+(\d{1,2})\s+Horas/gi)],out=[];
+  const meses='janeiro,fevereiro,março,abril,maio,junho,julho,agosto,setembro,outubro,novembro,dezembro'.split(',');
+  const [a,me,di]=d.split('-'),data=new RegExp('\\b0?'+ +di+'\\s+de\\s+'+meses[me-1]+'\\s+de\\s+'+a,'i');
+  hs.forEach((h,k)=>{
+    const seg=t.slice(h.index,hs[k+1]?hs[k+1].index:undefined).slice(0,700),m=[];
+    if(out.some(x=>x.h===+h[1])||!data.test(seg))return;
+    for(const r of seg.matchAll(/(10|[1-9])º\s+(\d{4})\b/g)){
+      if(+r[1]===m.length+1)m.push(+r[2]);
+      if(m.length===5)break;
+    }
+    if(m.length===5)out.push({h:+h[1],m});
+  });
+  return out;
+}
 
 function lerCerto(html,d){
   const t=html.replace(/<(script|style)[\s\S]*?<\/\1>/gi,' ').replace(/&(?:ordm|#186|#xba);/gi,'º').replace(/<[^>]+>/g,' ').replace(/&#?\w+;/g,' ');
@@ -224,10 +243,17 @@ async function atualizar(){
   b.disabled=true;b.textContent='⏳ Buscando…';
   let m;
   try{
-    const r=await fetch(PX+encodeURIComponent(f.url(d)),{cache:'no-store'});
-    if(!r.ok)throw new Error('o Worker respondeu HTTP '+r.status);
+    // busca em todas as fontes ao mesmo tempo; vale quem já publicou (a primeira da lista tem prioridade)
+    const res=await Promise.allSettled((f.fontes||[f]).map(async s=>{
+      const r=await fetch(PX+encodeURIComponent(s.url(d)),{cache:'no-store',signal:AbortSignal.timeout(12000)});
+      if(!r.ok)throw new Error('o Worker respondeu HTTP '+r.status);
+      return s.ler(await r.text(),d);
+    }));
+    const ok=res.filter(x=>x.status==='fulfilled');
+    if(!ok.length)throw res[0].reason;
+    const achados=ok.flatMap(x=>x.value).filter((n,i,a)=>a.findIndex(y=>y.h===n.h)===i);
     const tudo=salvos(k),lista=tudo[d]||[];
-    const novos=f.ler(await r.text(),d).filter(n=>!lista.some(x=>x.h===n.h));
+    const novos=achados.filter(n=>!lista.some(x=>x.h===n.h));
     if(novos.length){
       tudo[d]=lista.concat(novos).sort((a,b)=>b.h-a.h);
       localStorage.setItem('vip_r_'+k,JSON.stringify(tudo));
