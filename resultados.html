@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1a1a1a">
-<title>GRUPO VIP</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<title>RESULTADOS VIP</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -71,18 +72,35 @@ footer{margin-top:28px;text-align:center;color:var(--mu);font-size:12.5px;paddin
 .pop-msg p{margin:0 0 10px}.pop-msg p:last-child{margin:0}
 .pop-msg strong{display:block;font-size:16.5px}
 .pop-sub{display:block;margin-top:5px;font-weight:400;color:var(--mu);font-size:14.5px;line-height:1.5;white-space:pre-line}
+.oculto{display:none!important}
 .pop-a{display:flex;gap:8px}.pop-a button{flex:1}
 .prv-box h2,.pop-msg{margin:0}.prv-a button,.pop-a button{flex:1}
+body{background:radial-gradient(120% 320px at 50% 0,#332b12,transparent) no-repeat}
+button{cursor:pointer;transition:transform .08s}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.logo{box-shadow:0 6px 20px rgba(255,202,40,.3)}
+#modo{gap:4px;padding:4px;background:#111;border-radius:16px}
+#modo button{border:0;background:transparent;color:#a9a9a9;font-weight:700}
+#modo button.on{background:#ffca28;color:#201803}
+.card{border-color:#333;border-radius:20px}
+.card .r{margin-top:6px;padding:10px 12px;border:0;border-radius:12px;background:#2c2c2c;font-weight:600;font-variant-numeric:tabular-nums}
+.card .mu+.r{background:linear-gradient(90deg,rgba(255,202,40,.28),#2c2c2c)}
+.wa{min-height:50px;border-radius:14px}
+header h1{background:linear-gradient(100deg,#ffca28 35%,#fff 50%,#ffca28 65%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brilho 2.8s linear infinite}
+@keyframes brilho{from{background-position:100% 0}to{background-position:-66.6% 0}}
+@media (prefers-reduced-motion:reduce){header h1{animation:none}}
 </style>
 </head>
 <body>
-<header><div class="logo">VIP</div><h1>GRUPO VIP</h1></header>
+<header><div class="logo">VIP</div><h1>RESULTADOS VIP</h1></header>
 <div class="ft-line hd-line" style="margin-bottom:12px"></div>
+<div class="ops" id="modo" style="grid-template-columns:repeat(2,1fr);margin-bottom:10px"></div>
 <div class="ops" id="ops"></div>
 <div class="nav"><button onclick="mudar(-1)" aria-label="Dia anterior">‹</button><input type="date" id="dia" aria-label="Data do resultado"><button id="prox" onclick="mudar(1)" aria-label="Próximo dia">›</button></div>
 <label class="mu" style="display:block;margin-top:12px">Marca d’água da imagem<input id="marca" maxlength="22" placeholder="GRUPO VIP"></label>
 <div id="v"></div>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.0.6</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.1.0</span></footer>
 <script>
 const PX='https://patient-sun-0112.le-miastkuosky.workers.dev/?url=';
 // Para ligar Nacional e Rio: colocar o link e a função que lê a página
@@ -152,6 +170,7 @@ function lerLook(html,d){
 const salvos=k=>{try{return JSON.parse(localStorage.getItem('vip_r_'+k))||{}}catch(e){return {}}};
 let msg='',hora=0;   // 0 = todos os horários
 function mostrar(){
+  pintaModo();if(modo==='atr'){mostrarAtr();return}
   $('#prox').disabled=$('#dia').value>=new Date().toLocaleDateString('sv-SE');
   const f=F[op],d=$('#dia').value,v=$('#v');
   $('#ops').innerHTML=Object.entries(F).map(([k,x])=>`<button class="${k===op?'on':''}" onclick="escolher('${k}')">${x.nome}</button>`).join('');
@@ -216,6 +235,98 @@ function previa(img,enviarAgora){
   const fecha=()=>{URL.revokeObjectURL(url);o.remove()};
   o.onclick=e=>{const a=e.target===o?'fechar':e.target.dataset.a;if(a){fecha();if(a==='enviar')enviarAgora()}};
   document.body.appendChild(o);
+}
+
+// ---- Atrasados das bancas (Rio, Look, Nacional e Federal): puxa a tabela do hojenobicho.com e monta a mensagem igual à do VipMojs ----
+const ATRB=[['rj','PT Rio','Rio'],['lk','Look Goiás','Look'],['ln','Loteria Nacional','Nacional'],['fd','Federal','Federal']];
+const ATRPX='https://vipmojs.vercel.app/api/proxy?url=';   // reserva: o Worker acima é tentado primeiro
+let ATR={sel:'',busy:false,res:{},err:''},modo='res';
+try{if(localStorage.getItem('vip_modo')==='atr')modo='atr'}catch(e){}
+const atrNome=g=>(ATRB.find(x=>x[0]===g)||[])[1]||g;
+const escH=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function pintaModo(){
+  $('#modo').innerHTML=[['res','📋 Resultados'],['atr','⏱️ Atrasados']].map(([k,n])=>`<button class="${k===modo?'on':''}" onclick="setModo('${k}')">${n}</button>`).join('');
+  ['#ops','.nav','label.mu'].forEach(q=>{const e=$(q);if(e)e.classList.toggle('oculto',modo==='atr')});
+}
+function setModo(k){modo=k;try{localStorage.setItem('vip_modo',k)}catch(e){}mostrar()}
+// lê o texto da página e acha, para cada bicho, quantos dias está sem sair
+function atrParse(html){
+  const doc=new DOMParser().parseFromString(String(html||'').replace(/<br\s*\/?>/gi,' ').replace(/<\/(td|th|tr|li|div|p|h\d|span|a|b|strong)>/gi,' $&'),'text/html');
+  doc.querySelectorAll('script,style,nav,footer,header').forEach(e=>e.remove());
+  const tx=(doc.body?doc.body.textContent:'').replace(/\s+/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),out=[];
+  N.forEach((nm,i)=>{
+    const n=nm.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),m=tx.match(new RegExp(n+'.{0,50}?(\\d+)\\s*(?:dias|atras|sorteio)','i'));
+    if(m)out.push({b:i+1,n:parseInt(m[1],10)});
+  });
+  return out;
+}
+async function atrFetch(sig){
+  const u='https://hojenobicho.com/atrasados/'+sig+'/';let err='';
+  for(const p of [PX,ATRPX]){
+    try{
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+      const r=await fetch(p+encodeURIComponent(u),{cache:'no-store',signal:ac.signal});clearTimeout(tm);
+      if(!r.ok){err='o site respondeu '+r.status;continue}
+      const L=atrParse(await r.text());
+      if(L.length>=20)return L;
+      err='não achei a tabela na página';
+    }catch(e){err=e&&e.name==='AbortError'?'demorou demais':'sem conexão'}
+  }
+  throw new Error(err||'falhou');
+}
+async function atrPuxa(g){
+  if(ATR.busy)return;
+  ATR.sel=g;ATR.err='';
+  if(ATR.res[g]&&Date.now()-ATR.res[g].t<180000){mostrar();return}
+  ATR.busy=true;mostrar();
+  try{
+    const L=await atrFetch(g);
+    ATR.res[g]={t:Date.now(),lista:L.filter(o=>o.n>0).sort((a,b)=>b.n-a.n||a.b-b.b),rec:L.filter(o=>o.n===0).map(o=>o.b)};
+  }catch(e){ATR.err=e.message||'falhou'}
+  ATR.busy=false;if(modo==='atr')mostrar();
+}
+// mensagem "Apenas os atrasados" do VipMojs
+function atrMsg(g){
+  const r=ATR.res[g];if(!r)return '';
+  const dt=new Date(r.t),p2=v=>String(v).padStart(2,'0'),dm=`${p2(dt.getDate())}/${p2(dt.getMonth()+1)}`,DV='━━━━━━━━━━━━━━━';
+  const ln=(o,i)=>`${i+1}º ${AE[o.b-1]} ${N[o.b-1]} ➔ ${o.n} ${o.n===1?'dia':'dias'} atrás`,L=r.lista;
+  let m=`📊 *${dm} - VIP ATRASADOS ${atrNome(g).toUpperCase()}* \n\n${DV}\n\n🎯 Top 5 (Mais chances)\n`+L.slice(0,5).map((o,i)=>ln(o,i)).join('\n');
+  if(L.length>5)m+=`\n\n⚠️ Top 10 (Chances médias)\n`+L.slice(5,10).map((o,i)=>ln(o,i+5)).join('\n');
+  if(L.length>10)m+=`\n\n🔵 Demais Atrasados\n`+L.slice(10).map((o,i)=>ln(o,i+10)).join('\n');
+  m+=`\n\n${DV}\n✅ *SAÍRAM RECENTEMENTE:*\n\n`+(r.rec.length?r.rec.map(b=>`${AE[b-1]} ${N[b-1]} (Hoje)`).join('\n'):'Nenhum registrado para hoje.');
+  return m+`\n\n${DV}\n🤖 _VIP - I.A. EM TEMPO REAL_\n\n_RELATÓRIO GERADO AS ${p2(dt.getHours())}:${p2(dt.getMinutes())}HS_`;
+}
+function abrirWa(t){
+  let u='https://api.whatsapp.com/send?text='+encodeURIComponent(t);
+  if(u.length>6000){u='https://api.whatsapp.com/send';popup('Texto grande\nCopiei o texto: é só colar no WhatsApp.')}
+  try{if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}
+  try{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove()}catch(e){try{location.href=u}catch(e2){}}
+}
+function copiar(t){try{navigator.clipboard.writeText(t).then(()=>popup('Texto copiado\nÉ só colar onde quiser.'),()=>popup('⚠️ Não consegui copiar\nSelecione o texto na prévia e copie.'))}catch(e){popup('⚠️ Não consegui copiar\nSelecione o texto na prévia e copie.')}}
+// prévia do texto antes de enviar (mesmo visual da prévia da imagem)
+function previaTxt(t){
+  const velho=$('#prv');if(velho)velho.remove();
+  const o=document.createElement('div');o.id='prv';
+  o.innerHTML='<div class="prv-box" role="dialog" aria-modal="true" aria-label="Prévia da mensagem"><h2>Prévia da mensagem</h2><div class="prv-sc"><pre></pre></div><div class="prv-a"><button class="wa" data-a="enviar">📲 Enviar</button><button data-a="copiar">📋 Copiar</button><button data-a="fechar">Fechar</button></div></div>';
+  o.querySelector('pre').textContent=t;
+  o.onclick=e=>{const a=e.target===o?'fechar':e.target.dataset.a;if(a==='copiar')copiar(t);else if(a){o.remove();if(a==='enviar')abrirWa(t)}};
+  document.body.appendChild(o);
+}
+function atrShare(){const t=atrMsg(ATR.sel);if(t)previaTxt(t)}
+function atrCopy(){const t=atrMsg(ATR.sel);if(t)copiar(t)}
+function mostrarAtr(){
+  const r=ATR.res[ATR.sel],btns=ATRB.map(x=>`<button class="${ATR.sel===x[0]?'on':''}" ${ATR.busy?'disabled':''} onclick="atrPuxa('${x[0]}')">${x[2]}</button>`).join('');
+  let corpo='';
+  if(ATR.busy)corpo=`<div class="mu" style="margin-top:12px">Buscando ${atrNome(ATR.sel)}…</div>`;
+  else if(ATR.err)corpo=`<div style="margin-top:12px;color:#ffca28">⚠️ Não consegui puxar: ${escH(ATR.err)}.<br><span class="mu">Confira a internet e toque de novo.</span></div>`;
+  else if(r){
+    const hh=new Date(r.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    const row=(o,i)=>`<div class="r"><b style="font-size:17px;min-width:44px;color:${i<5?'#ffca28':'#a9a9a9'}">${i+1}º</b><span>${AE[o.b-1]} ${N[o.b-1]}</span><b style="font-size:16px;min-width:0;color:#fff">${o.n} ${o.n===1?'dia':'dias'}</b></div>`;
+    corpo=`<div class="mu" style="margin:12px 0 4px;font-size:13.5px">${atrNome(ATR.sel)} · puxado às ${hh}</div>${r.lista.slice(0,5).map(row).join('')}`
+      +`<div class="mu" style="margin-top:10px;font-size:13.5px">✅ Saíram hoje: ${r.rec.length?r.rec.map(b=>AE[b-1]+' '+N[b-1]).join(' · '):'nenhum ainda'}</div>`
+      +`<button class="wa" onclick="atrShare()">📲 Compartilhar</button><button style="width:100%;margin-top:8px" onclick="atrCopy()">📋 Copiar</button>`;
+  }
+  $('#v').innerHTML=`<div class="card"><b style="font-size:17px">⏱️ Atrasados das bancas</b><div class="mu" style="font-size:13.5px;margin:4px 0 10px">Toque na banca para puxar a tabela de atrasados e compartilhar.</div><div class="ops" style="grid-template-columns:repeat(4,1fr)">${btns}</div>${corpo}</div>`;
 }
 function verHora(h){hora=hora===h?0:h;mostrar()}
 function escolher(k){op=k;msg='';hora=0;try{localStorage.setItem('vip_op',k)}catch(e){}mostrar()}
