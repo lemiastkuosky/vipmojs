@@ -59,6 +59,20 @@ footer{margin-top:28px;text-align:center;color:var(--mu);font-size:12.5px;paddin
 .sl.on,.sl.on b{color:#fff}
 .sl.on{background:#3a3a3a}
 .nav{display:flex;gap:8px;margin-top:8px}.nav input{flex:1;min-width:0;margin:0}.nav button{width:52px;font-size:24px}
+#prv{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center}
+.prv-box{width:100%;max-width:560px;max-height:90vh;max-height:90dvh;display:flex;flex-direction:column;gap:10px;background:#242424;border:1px solid #3d3d3d;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.prv-sc{overflow:auto;background:#2f2f2f;border-radius:12px;padding:12px}
+.prv-sc img{display:block;max-width:100%;margin:0 auto 10px}
+.prv-sc pre{margin:0;white-space:pre-wrap;word-wrap:break-word;font:inherit}
+.prv-a{display:flex;gap:8px}.prv-a button{flex:1}
+#pop{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px}
+.pop-box{width:100%;max-width:420px;max-height:80vh;max-height:80dvh;display:flex;flex-direction:column;gap:14px;background:#242424;border:1px solid #3d3d3d;border-radius:18px;padding:18px 16px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.pop-msg{overflow:auto;font-weight:700;line-height:1.45;word-wrap:break-word}
+.pop-msg p{margin:0 0 10px}.pop-msg p:last-child{margin:0}
+.pop-msg strong{display:block;font-size:16.5px}
+.pop-sub{display:block;margin-top:5px;font-weight:400;color:var(--mu);font-size:14.5px;line-height:1.5;white-space:pre-line}
+.pop-a{display:flex;gap:8px}.pop-a button{flex:1}
+.prv-box h2,.pop-msg{margin:0}.prv-a button,.pop-a button{flex:1}
 </style>
 </head>
 <body>
@@ -68,7 +82,7 @@ footer{margin-top:28px;text-align:center;color:var(--mu);font-size:12.5px;paddin
 <div class="nav"><button onclick="mudar(-1)" aria-label="Dia anterior">‹</button><input type="date" id="dia" aria-label="Data do resultado"><button id="prox" onclick="mudar(1)" aria-label="Próximo dia">›</button></div>
 <label class="mu" style="display:block;margin-top:12px">Marca d’água da imagem<input id="marca" maxlength="22" placeholder="GRUPO VIP"></label>
 <div id="v"></div>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.0.5</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.0.6</span></footer>
 <script>
 const PX='https://patient-sun-0112.le-miastkuosky.workers.dev/?url=';
 // Para ligar Nacional e Rio: colocar o link e a função que lê a página
@@ -172,9 +186,12 @@ async function atualizar(){
       tudo[d]=lista.concat(novos).sort((a,b)=>b.h-a.h);
       localStorage.setItem('vip_r_'+k,JSON.stringify(tudo));
     }
-    m=novos.length?`✓ ${novos.length} ${novos.length===1?'resultado novo salvo':'resultados novos salvos'}`:'Nenhum resultado novo.';
-  }catch(e){m=e.name==='TypeError'?'A busca foi bloqueada antes de chegar ao site. Se este arquivo está aberto na prévia do app, publique e abra pelo link.':'Não consegui atualizar: '+e.message}
-  if(k===op&&d===$('#dia').value){msg=m;mostrar()}else mostrar();
+    const hhmm=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    const linhas=novos.slice().sort((a,b)=>a.h-b.h).slice(-4).map(x=>{const g=grupo(x.m[0]);return `${x.h}h · 1º ${pad(x.m[0],4)} · ${AE[g-1]} ${N[g-1]} (${pad(g)})`});
+    m=(novos.length?`✅ ${novos.length===1?'Resultado '+f.nome+' das '+novos[0].h+'h':novos.length+' resultados '+f.nome+' novos'}`:'👍 Tudo em dia')+'\n'
+      +(novos.length?linhas.join('\n'):'Nenhum resultado novo desde a última busca.')+`\n\n📅 ${br(d)}\n🕒 Atualizado às ${hhmm}`;
+  }catch(e){m='⚠️ Não consegui buscar\n'+(e.name==='TypeError'?'A busca foi bloqueada antes de chegar ao site. Se este arquivo está aberto na prévia do app, publique e abra pelo link.':e.message)}
+  mostrar();popup(m);
 }
 function mudar(n){
   const c=$('#dia'),x=new Date((c.value||new Date().toLocaleDateString('sv-SE'))+'T12:00:00');
@@ -182,6 +199,23 @@ function mudar(n){
   const d=x.toLocaleDateString('sv-SE');
   if(d>new Date().toLocaleDateString('sv-SE'))return;
   c.value=d;msg='';hora=0;mostrar();
+}
+function popup(m){
+  const velho=$('#pop');if(velho)velho.remove();
+  const o=document.createElement('div');o.id='pop';
+  o.innerHTML='<div class="pop-box" role="alertdialog" aria-modal="true"><div class="pop-msg"><strong></strong><span class="pop-sub"></span></div><div class="pop-a"><button class="wa">OK</button></div></div>';
+  const i=m.indexOf('\n');
+  o.querySelector('strong').textContent=m.slice(0,i);o.querySelector('.pop-sub').textContent=m.slice(i+1);
+  o.onclick=e=>{if(e.target===o||e.target.tagName==='BUTTON')o.remove()};
+  document.body.appendChild(o);
+}
+function previa(img,enviarAgora){
+  const o=document.createElement('div');o.id='prv';
+  o.innerHTML='<div class="prv-box" role="dialog" aria-modal="true" aria-label="Prévia da imagem"><h2>Prévia da imagem</h2><div class="prv-sc"><img alt="Imagem do resultado"></div><div class="prv-a"><button class="wa" data-a="enviar">📲 Enviar</button><button data-a="fechar">Fechar</button></div></div>';
+  const url=URL.createObjectURL(img);o.querySelector('img').src=url;
+  const fecha=()=>{URL.revokeObjectURL(url);o.remove()};
+  o.onclick=e=>{const a=e.target===o?'fechar':e.target.dataset.a;if(a){fecha();if(a==='enviar')enviarAgora()}};
+  document.body.appendChild(o);
 }
 function verHora(h){hora=hora===h?0:h;mostrar()}
 function escolher(k){op=k;msg='';hora=0;try{localStorage.setItem('vip_op',k)}catch(e){}mostrar()}
@@ -258,9 +292,13 @@ async function enviar(i,b){
   try{
     const blob=await new Promise(r=>drawResult({d,m:x.m,p:x.m.map(grupo),titulo:`${F[op].titulo}, ${x.h}h - 1º ao 5º`},[]).toBlob(r,'image/png'));
     const file=new File([blob],`${op}-${d}-${x.h}h.png`,{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file]});
-    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click()}
-  }catch(e){if(e.name!=='AbortError')alert('Não consegui compartilhar a imagem: '+e.message)}
+    previa(blob,async()=>{
+      try{
+        if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file]});
+        else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();popup('Imagem salva\nAnexe no WhatsApp pela galeria ou pelos downloads.')}
+      }catch(e){if(e.name!=='AbortError')popup('⚠️ Não consegui compartilhar\n'+e.message)}
+    });
+  }catch(e){popup('⚠️ Não consegui gerar a imagem\n'+e.message)}
   b.disabled=false;
 }
 try{$('#marca').value=localStorage.getItem('vip_marca')||''}catch(e){}
