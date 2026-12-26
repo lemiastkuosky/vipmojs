@@ -66,8 +66,9 @@ footer{margin-top:28px;text-align:center;color:var(--mu);font-size:12.5px;paddin
 <div class="ft-line hd-line" style="margin-bottom:12px"></div>
 <div class="ops" id="ops"></div>
 <div class="nav"><button onclick="mudar(-1)" aria-label="Dia anterior">‹</button><input type="date" id="dia" aria-label="Data do resultado"><button id="prox" onclick="mudar(1)" aria-label="Próximo dia">›</button></div>
+<label class="mu" style="display:block;margin-top:12px">Marca d’água da imagem<input id="marca" maxlength="22" placeholder="GRUPO VIP"></label>
 <div id="v"></div>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.0.4</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.0.5</span></footer>
 <script>
 const PX='https://patient-sun-0112.le-miastkuosky.workers.dev/?url=';
 // Para ligar Nacional e Rio: colocar o link e a função que lê a página
@@ -191,6 +192,8 @@ const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).tri
 // cores da marca d'água (RGB); sorteia uma diferente a cada imagem
 const WMC=['255,202,40','78,150,255','111,212,154','242,128,106','190,130,255','255,120,190','64,220,230','255,159,67'];
 let lastWM=-1;
+// texto da marca d'água: fica salvo o último digitado; vazio = GRUPO VIP
+const marca=()=>$('#marca').value.trim()||'GRUPO VIP';
 function drawResult(x,tags){
   const W=1080,FF='Roboto, "Helvetica Neue", Arial, sans-serif',GD=cssv('--gd'),GR=cssv('--gd-rgb'),M=24,P=40,RX=M+P,RW=W-2*RX,RH=110,GAP=14;
   // etiquetas verdes: mede e quebra em linhas antes de criar a imagem
@@ -214,13 +217,13 @@ function drawResult(x,tags){
   c.save();rr(M,M,W-2*M,H-2*M,40);c.clip();
   c.translate(W/2,H/2+30);c.rotate(-0.3);c.textAlign='center';c.textBaseline='middle';
   let sf=104;c.font=`900 ${sf}px ${FF}`;
-  while(c.measureText('GRUPO VIP').width>800&&sf>40){sf-=4;c.font=`900 ${sf}px ${FF}`}
-  const tw=c.measureText('GRUPO VIP').width,bw=tw+110,bh=sf+90;
+  while(c.measureText(marca()).width>800&&sf>40){sf-=4;c.font=`900 ${sf}px ${FF}`}
+  const tw=c.measureText(marca()).width,bw=tw+110,bh=sf+90;
   let wi;do{wi=Math.floor(Math.random()*WMC.length)}while(wi===lastWM);lastWM=wi;
   c.strokeStyle=c.fillStyle='rgba('+WMC[wi]+',.18)';
   c.lineWidth=12;rr(-bw/2,-bh/2,bw,bh,30);c.stroke();
   c.lineWidth=3;rr(-bw/2+20,-bh/2+20,bw-40,bh-40,18);c.stroke();
-  c.fillText('GRUPO VIP',0,4);
+  c.fillText(marca(),0,4);
   c.restore();
   // título e subtítulo
   c.textAlign='left';c.textBaseline='alphabetic';
@@ -260,6 +263,8 @@ async function enviar(i,b){
   }catch(e){if(e.name!=='AbortError')alert('Não consegui compartilhar a imagem: '+e.message)}
   b.disabled=false;
 }
+try{$('#marca').value=localStorage.getItem('vip_marca')||''}catch(e){}
+$('#marca').oninput=()=>{try{localStorage.setItem('vip_marca',$('#marca').value)}catch(e){}};
 try{navigator.storage.persist()}catch(e){}
 $('#dia').value=new Date().toLocaleDateString('sv-SE');
 $('#dia').onchange=()=>{msg='';mostrar()};
