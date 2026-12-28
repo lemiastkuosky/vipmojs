@@ -3558,8 +3558,12 @@ function histPalCard(R){
       const _rrr=_rr100.length>=50?_rr100.filter(q=>hpLista(q,n).includes(q.x.p[0]-1)).length/_rr100.length:null;
       const _acaso2=n/25;
       const _vg=_mmr!==null&&_rrr!==null&&_mmr>=_acaso2&&_rrr>=_acaso2;
-      const _sgn=_vg?'<span style="display:block;font-weight:800;color:#3ecf7a">🟢 ENTRAR?*</span>':'<span style="display:block;font-weight:800;color:#ff6b6b">🔴 NÃO ENTRAR</span>';
-      return `<div class="hp-r"><span class="hp-t num">${slotTime(e.x.d,e.x.s)}</span><span class="hp-c">${hpChips(hpLista(e,n),n,p)}</span><span class="hp-o ${ok?'hit':''}"><b>${ok?'✓ acertou':'✗ errou'}</b>${_sgn}saiu ${AE[p-1]} ${N[p-1]}${sde==null?'':`<small style="display:block;font-weight:700;color:${cr(sde)}">${sg(sde)} R$</small>`}</span></div>`}).join('');
+      const _sgn=_vg?'<span style="display:block;font-weight:800;color:#3ecf7a">Sinal: ENTRAR?*</span>':'<span style="display:block;font-weight:800;color:#ff6b6b">Sinal: NÃO ENTRAR</span>';
+      const _dec=_vg
+        ? (sde==null?'':sde>0?'<small style="display:block;color:var(--ok)">Decisão: boa · lucro simulado</small>':sde<0?'<small style="display:block;color:var(--bad)">Decisão: ruim · perda simulada</small>':'<small style="display:block">Decisão: empate simulado</small>')
+        : (sde==null?'':sde<0?'<small style="display:block;color:var(--ok)">Decisão: boa · perda evitada</small>':sde>0?'<small style="display:block;color:var(--mu)">Decisão: perdeu lucro possível</small>':'<small style="display:block">Decisão: sem diferença</small>');
+      const _fin=sde==null?'':`<small style="display:block;font-weight:700;color:${cr(sde)}">Simulação se apostasse: ${sg(sde)} R$</small>`;
+      return `<div class="hp-r"><span class="hp-t num">${slotTime(e.x.d,e.x.s)}</span><span class="hp-c">${hpChips(hpLista(e,n),n,p)}</span><span class="hp-o ${ok?'hit':''}"><b>${ok?'Palpite: acertou':'Palpite: errou'}</b>${_sgn}<small style="display:block">Saiu: ${AE[p-1]} ${N[p-1]}</small>${_fin}${_dec}</span></div>`}).join('');
     const fd=fin(g.L),sdd=fd.w==null?null:fd.w-fd.g;
     const totDia=g.L.length?`<div style="border-top:1px solid var(--ln);margin-top:8px;padding-top:8px"><div class="sub" style="margin:0 0 4px;text-align:center">Total do dia · ${g.L.length} ${g.L.length===1?'horário':'horários'} · ${n} ${n===1?'bicho':'bichos'} · R$ ${fm(HPV)} cada</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center"><div><small class="mu">Gastou</small><br><b>${fm(fd.g)}</b></div><div><small class="mu">Ganhou</small><br><b>${fd.w==null?'—':fm(fd.w)}</b></div><div><small class="mu">Saldo</small><br><b style="color:${sdd==null?'inherit':cr(sdd)}">${sdd==null?'—':sg(sdd)}</b></div></div></div>`:'';
     const ate=k=>{const c=sh(td,-(k-1));return log.filter(e=>e.x.d>=c&&e.x.d<=td)};
@@ -3793,12 +3797,13 @@ const vDet=(k,t,h)=>`<details class="more" ${OP[k]?'open':''} ontoggle="OP.${k}=
 function vN(R){
   try{auAtualiza()}catch(e){}
   const hf=honestRun('all').forte?' ⚠':'';
-  const tabs=[['c','Resumo'],['gp','Grupo'],['dz','Dezena'],['ce','Centena'],['m','Milhar']];
+  const tabs=[['c','Resumo'],['gp','Grupo'],['dz','Dezena'],['ce','Centena'],['m','Milhar'],['pz','Palpitão']];
   const nav=`<div class="seg six">${tabs.map(([k,n])=>`<button class="${SUB===k?'on':''}" onclick="setSub('${k}')">${n}</button>`).join('')}</div>`;
   const g=GRP.find(x=>x[0]===SUB),L=g&&g[3];
   let body;
-  if(SUB==='gp')body=auSug(R&&R.t)+histPalCard(R)+mfRun(()=>vA(R),L)+mfRun(()=>vG(R,false),L);
-  else if(SUB==='m')body=vAuto(R,'m')+mfRun(()=>vA(R),L)+mfRun(()=>vG(R,false),L);
+  if(SUB==='gp')body=histPalCard(R)+mfRun(()=>vA(R),L)+mfRun(()=>vG(R,false),L);
+  else if(SUB==='m')body=auSug(R&&R.t)+vAuto(R,'m')+mfRun(()=>vA(R),L)+mfRun(()=>vG(R,false),L);
+  else if(SUB==='pz')body=pzCard(R);
   else if(g)body=mfRun(()=>vA(R),L)+mfRun(()=>vG(R,false),L);
   else body=visaoGeral(R)+vAuto(R,'r')+mfRun(()=>vA(R),'r')+vDet('mh','⚖️ Teste de honestidade',vHon(R));
   return nav+body;
