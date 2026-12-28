@@ -406,7 +406,7 @@ nav button.on{color:var(--gd)}
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="lgw"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><button id="led" type="button" onclick="event.stopPropagation();ledToque()" aria-live="polite"><i></i><span>verificando…</span></button></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.74.1</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.74.2</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -3561,6 +3561,7 @@ function histPalCard(R){
         else{if(P.length<10)return{g:L.length*n*HPV,w:null};h+=li.filter(b=>P.slice(0,10).includes(b+1)).length}}
       return{g:L.length*n*HPV,w:h*HP_PAGA[HPM]*HPV}};
     const sg=v=>(v>0?'+':v<0?'−':'')+fm(Math.abs(v)),cr=v=>v>0?'var(--gd)':v<0?'#ff6b6b':'inherit';
+    let _nh=0,_nt=0;
     const rows=g.L.slice().sort((a,b)=>a.x.s-b.x.s).map(e=>{
       const p=e.x.p[0],ok=hpLista(e,n).includes(p-1),fe=fin([e]),sde=fe.w==null?null:fe.w-fe.g;
       const _pos=log.findIndex(q=>q.x.d===e.x.d&&q.x.s===e.x.s);
@@ -3575,9 +3576,13 @@ function histPalCard(R){
       const _tie=sde===0;
       // Uma resposta só por horário: o AVISO acertou ou errou. Acertar o bicho não muda o título.
       const _fal=_vg?'ENTRAR':'NÃO ENTRAR';
-      const _cor=sde==null||_tie?'var(--mu)':_good?'#3ecf7a':'#ff6b6b';
-      const _tit=sde==null?'Sem resultado':_tie?'➖ Empate':_good?'✓ Acertou':'✗ Errou';
-      return `<div class="hp-r"><span class="hp-t num">${slotTime(e.x.d,e.x.s)}</span><span class="hp-c">${hpChips(hpLista(e,n),n,p)}</span><span class="hp-o"><b>${_fal}</b><b style="color:${_cor}">${_tit}</b><small class="mu" style="display:block;margin-top:3px">Saiu ${AE[p-1]} ${N[p-1]}</small></span></div>`}).join('');
+      // "Errou" só quando mandou ENTRAR e não veio
+      const _tit=_vg?(ok?'✓ Acertou':'✗ Errou'):(ok?'🎯 Bicho veio':'✓ Evitou perda');
+      const _cor=_vg?(ok?'#3ecf7a':'#ff6b6b'):(ok?'#ffca28':'#3ecf7a');
+      _nt++;if(ok)_nh++;
+      let _meta='';
+      if(ok&&_nh===2){const v=(2*HP_PAGA[1]-_nt*n)*HPV;_meta=`<small style="display:block;color:#ffca28;font-weight:700">🏁 2º acerto: parar · ${v>0?'+':v<0?'−':''}R$ ${fm(Math.abs(v))}</small>`}
+      return `<div class="hp-r"><span class="hp-t num">${slotTime(e.x.d,e.x.s)}</span><span class="hp-c">${hpChips(hpLista(e,n),n,p)}</span><span class="hp-o"><b>${_fal}</b><b style="color:${_cor}">${_tit}</b><small class="mu" style="display:block;margin-top:3px">Saiu ${AE[p-1]} ${N[p-1]}</small>${_meta}</span></div>`}).join('');
     const fd=fin(seg_(g.L)),sdd=fd.w==null?null:fd.w-fd.g;
     const totDia=g.L.length?`<div style="border-top:1px solid var(--ln);margin-top:8px;padding-top:8px"><div class="sub" style="margin:0 0 4px;text-align:center">${HPS?'Só onde disse ENTRAR':'Total do dia'} · ${seg_(g.L).length} ${seg_(g.L).length===1?'horário':'horários'} · ${n} ${n===1?'bicho':'bichos'} · R$ ${fm(HPV)} cada</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center"><div><small class="mu">Gastou</small><br><b>${fm(fd.g)}</b></div><div><small class="mu">Ganhou</small><br><b>${fd.w==null?'—':fm(fd.w)}</b></div><div><small class="mu">Saldo</small><br><b style="color:${sdd==null?'inherit':cr(sdd)}">${sdd==null?'—':sg(sdd)}</b></div></div></div>`:'';
     const ate=k=>{const c=sh(td,-(k-1));return log.filter(e=>e.x.d>=c&&e.x.d<=td)};
