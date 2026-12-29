@@ -423,7 +423,7 @@ body.compacto main{padding-top:8px}
 <div class="ft-line hd-line"></div>
 <div id="diastatus" style="padding:8px 12px 0"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.79.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.79.3</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -1193,6 +1193,7 @@ function run(){
 }
 
 /* ---------- estado e ações ---------- */
+const DISCLAIMER='Estatística passada não garante resultado futuro. O sinal não mostrou vantagem além do acaso nos testes.';
 let T='h',cur=[0,0,0,0,0],curM=['','','','',''],ix=0,ps=null,fd=today(),fs=1,hd=today(),rd=today(),LS=null,tm,LR,SUB='c';try{const _sv=LSG('sub');if(['c','gp','dz','ce','m','pz'].includes(_sv))SUB=_sv}catch(e){}
 const OP={};   // lembra quais blocos "Ver mais" e cards de modalidade estão abertos
 function toggleMod(key){OP[key]=!OP[key];render()}
@@ -4198,24 +4199,18 @@ const temaCard=()=>`<div class="card"><h2>Tema</h2><div class="sub" style="margi
 const atlCard=()=>`<div class="card"><h2>Botão flutuante</h2><div class="sub" style="margin-top:4px">Atalho “📲 Enviar” que fica na tela para compartilhar o último resultado de hoje.</div><div class="hf"><button class="${ATLON?'on':''}" onclick="setAtl(true)">Ligado</button><button class="${ATLON?'':'on'}" onclick="setAtl(false)">Desligado</button></div></div>`;
 function diaStatusHtml(){
   try{
-    const R=LR;if(!R||!R.log||!R.t)return '';
-    const td=today(),n=HPN,log=R.log;
-    const hoje=log.filter(e=>e.x.d===td);
-    let ent=0,acEnt=0,acAll=0,gastou=0,ganhou=0,dayHits=0,dayMiss=0,idxDia=0;
-    for(const e of hoje){
-      const ok=hpLista(e,n).includes(e.x.p[0]-1);
-      const falta=2-dayHits;
-      const vg=falta>0&&Math.max(0,8-idxDia)>=falta&&dayMiss<2;
-      idxDia++;
-      if(ok)acAll++;
-      if(vg){ent++;gastou+=n*HPV;if(ok){acEnt++;dayHits++;ganhou+=20*HPV}else dayMiss++}
-    }
-    const saldo=ganhou-gastou;
-    const stopTxt=dayHits>=2?' · STOP':dayMiss>=2?' · parou hoje':'';
-    const proxTxt=R.t?` · próximo ${slotTime(R.t.d,R.t.s)}`:'';
-    const fm2=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-    const sTxt=(saldo>0?'+':saldo<0?'−':'')+fm2(Math.abs(saldo));
-    return `<a class="dia-status" href="#" onclick="event.preventDefault();go('a');setSub('gp');return false" aria-label="Ver grupo">Hoje · ${ent} ENTRAR · ${acEnt} acerto${acEnt===1?'':'s'} em ENTRAR (${acAll} no total)${stopTxt} · saldo ~R$ ${sTxt}${proxTxt}</a>`;
+    const fm2=v=>(+v).toFixed(2).replace('.',',');
+    const n=HPN,td=today(),h=(LR.log||[]).filter(e=>e.x.d===td),ac=h.filter(e=>hpLista(e,n).includes(e.x.p[0]-1)).length;
+    const saldo=(ac*HP_PAGA[1]-h.length*n)*HPV;
+    const prox=LR.t?slotTime(LR.t.d,LR.t.s):'—';
+    const cor=saldo>0?'#3ecf7a':saldo<0?'#ff6b6b':'inherit';
+    const col=(t,v,c)=>`<div><div class="mu" style="font-size:12px;font-weight:400">${t}</div><div style="font-size:19px;color:${c||'inherit'}">${v}</div></div>`;
+    // cor pelo saldo do que já aconteceu hoje: verde positivo, vermelho negativo, cinza sem resultado ou empate
+    const bd=saldo>0?'#3ecf7a':saldo<0?'#ff6b6b':'var(--ln)';
+    const bg=saldo>0?'rgba(62,207,122,.14)':saldo<0?'rgba(255,107,107,.14)':'var(--s2)';
+    return `<a class="dia-status" style="border:2px solid ${bd};background:${bg}" href="#" onclick="event.preventDefault();go('a');setSub('gp');return false">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${col('Próximo',prox)}${col('Acertos hoje',h.length?ac+' de '+h.length:'—')}${col('Saldo hoje',h.length?(saldo>0?'+':saldo<0?'−':'')+'R$ '+fm2(Math.abs(saldo)):'—',cor)}</div>
+      <div class="mu" style="font-size:11px;font-weight:400;margin-top:6px">Simulação com ${n} ${n===1?'bicho':'bichos'} a R$ ${fm2(HPV)} cada, 1º prêmio</div></a>`;
   }catch(e){return ''}
 }
 function calcChipHtml(){
@@ -4237,7 +4232,7 @@ function render(){
   pzSync();
   pfSync(LR);
   {const _ds=$('#diastatus');if(_ds)_ds.innerHTML=diaStatusHtml();}
-  $('#v').innerHTML=calcChipHtml()+T==='h'?vH(LR):T==='c'?vC(LR):T==='l'?vL(LR):T==='a'?vN(LR):T==='b'?mlCard(LR)+vB():temaCard()+atlCard()+vD();
+  $('#v').innerHTML=calcChipHtml()+(T==='h'?vH(LR):T==='c'?vC(LR):T==='l'?vL(LR):T==='a'?vN(LR):T==='b'?mlCard(LR)+vB():temaCard()+atlCard()+vD());
   try{auAtualiza()}catch(e){}   // confere acerto/erro das milhares de cada horário já sorteado
   try{if(T==='a'&&!window.__subScrollOk){const _y=+(LSG('subscroll:'+SUB)||0);if(_y>0)setTimeout(()=>scrollTo(0,_y),30);window.__subScrollOk=1}}catch(e){}
 }
