@@ -423,7 +423,7 @@ body.compacto main{padding-top:8px}
 <div class="ft-line hd-line"></div>
 <div id="diastatus" style="padding:8px 12px 0"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.79.3</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.80.1</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -3765,12 +3765,12 @@ function histPalCard(R){
     const corpo=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px">
     <button class="g" style="min-width:52px" onclick="mvHP(1)" aria-label="Dia anterior" ${HPI>=dias.length-1?'disabled':''}>◀</button>
     <div style="text-align:center"><b>${g.d===td?'Hoje · ':''}${dt}</b><div class="sub">${g.L.length?`${ac} de ${g.L.length} ${g.L.length===1?'acerto':'acertos'}`:'sem sorteio conferido'}</div></div>
-    <button class="g" style="min-width:52px" onclick="mvHP(-1)" aria-label="Próximo dia" ${HPI?'':'disabled'}>▶</button></div>${_metaHtml}${rows}${totDia}${finHtml}`;
+    <button class="g" style="min-width:52px" onclick="mvHP(-1)" aria-label="Próximo dia" ${HPI?'':'disabled'}>▶</button></div>${rows}${totDia}${finHtml}`;
   return `<div class="card" data-sw="1"><div class="sectionhead"><h2>Histórico dos palpites</h2><span class="pillnote">${log.length} sorteios</span></div>
   <div class="sub">Deslize o dedo para o lado ou use as setas para trocar de dia. Escolha quantos bichos quer ver. Cada linha mostra o que o app teria sugerido naquele horário (só com dados anteriores a ele) e o bicho que saiu no 1º prêmio.</div>
   <div class="seg" style="margin:10px 0 6px">${seg}</div>
   <div class="kpi" style="margin:8px 0"><small>Acerto com ${n} ${n===1?'bicho':'bichos'} · acaso ${pc(acaso)}%</small><b class="num">${pc(tx)}% <span class="mu" style="font-size:13px">(${h} de ${log.length})</span></b></div>
-  ${placarHtml}${pfHtml}
+  ${compHtml(n)}
   ${modelPerformanceCard(R,n)}${prox}${corpo}</div>`;
 }
 function abCard(R){
@@ -4197,6 +4197,22 @@ function aplicaCompacto(){document.body.classList.toggle('compacto',COMPACTO)}
 function setCompacto(v){COMPACTO=!!v;try{LSS('compacto',v?'1':'0')}catch(e){}aplicaCompacto();render()}
 const temaCard=()=>`<div class="card"><h2>Tema</h2><div class="sub" style="margin-top:4px">Cor dos botões no fundo cinza escuro.</div><div class="hf">${Object.entries(TEMAS).map(([k,n])=>`<button class="${TEMA===k?'on':''}" onclick="setTema('${k}')">${n}</button>`).join('')}</div><div class="sub" style="margin:10px 0 4px">Modo compacto (menos espaço, telas menores no celular):</div><div class="hf"><button class="${COMPACTO?'on':''}" onclick="setCompacto(true)">Compacto ligado</button><button class="${COMPACTO?'':'on'}" onclick="setCompacto(false)">Normal</button></div>${pqDet('Tema e contraste','O tema Branco usa textos secundários em cinza mais escuro sobre fundo claro para não ficar fraco. O modo compacto só reduz espaçamentos — não muda nenhum cálculo.')}</div>`;
 const atlCard=()=>`<div class="card"><h2>Botão flutuante</h2><div class="sub" style="margin-top:4px">Atalho “📲 Enviar” que fica na tela para compartilhar o último resultado de hoje.</div><div class="hf"><button class="${ATLON?'on':''}" onclick="setAtl(true)">Ligado</button><button class="${ATLON?'':'on'}" onclick="setAtl(false)">Desligado</button></div></div>`;
+// comparativo: método olhando o histórico × plano pra frente, nos mesmos sorteios
+function compHtml(n){
+  const P={e:0,a:0},H={e:0,a:0},sl={},ult=[];let dia='',hj=0;
+  (LR.log||[]).forEach(e=>{
+    const x=e.x,h=hpLista(e,n).includes(x.p[0]-1)?1:0,v=PFG[x.d+':'+x.s+':'+n],m=sl[x.s]||(sl[x.s]=[0,0]);
+    if(x.d!==dia){dia=x.d;hj=0}
+    // histórico: entra se o horário e os últimos 100 acertaram pelo menos o da sorte; para no 2º acerto do dia
+    const ent=hj<2&&m[0]>=30&&ult.length>=50&&m[1]/m[0]>=n/25&&ult.reduce((a,b)=>a+b,0)/ult.length>=n/25;
+    if(v&&v[4]!==null){if(ent){H.e++;H.a+=h}if(v[1]===1){P.e++;P.a+=h}}
+    if(ent&&h)hj++;
+    m[0]++;m[1]+=h;ult.push(h);if(ult.length>100)ult.shift();
+  });
+  const linha=(nome,m)=>{const sd=(m.a*HP_PAGA[1]-m.e*n)*HPV;return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ln)"><div><b>${nome}</b><div class="sub" style="margin:2px 0 0">${m.a} acertos em ${m.e} entradas · saldo <b style="color:${sd<0?'#ff6b6b':'#3ecf7a'}">${sd<0?'−':'+'}R$ ${Math.abs(sd).toFixed(0)}</b></div></div><b class="num" style="font-size:22px">${m.e?(m.a/m.e*100).toFixed(1).replace('.',',')+'%':'—'}</b></div>`};
+  return `<div class="card"><h2>Qual acerta mais?</h2>${linha('📜 Olhando o histórico',H)}${linha('➡️ Plano pra frente',P)}
+    <div class="sub">Com ${n} ${n===1?'bicho':'bichos'}, a sorte acerta ${n*4}% e para empatar são precisos ${n*5}%. Inclui sorteios antigos simulados.</div></div>`;
+}
 function diaStatusHtml(){
   try{
     const fm2=v=>(+v).toFixed(2).replace('.',',');
@@ -4231,7 +4247,7 @@ function render(){
   LR=run();freeze(LR);ppSync(LR);
   pzSync();
   pfSync(LR);
-  {const _ds=$('#diastatus');if(_ds)_ds.innerHTML=diaStatusHtml();}
+  {const _ds=$('#diastatus');if(_ds)_ds.innerHTML=T==='h'?diaStatusHtml():'';}
   $('#v').innerHTML=calcChipHtml()+(T==='h'?vH(LR):T==='c'?vC(LR):T==='l'?vL(LR):T==='a'?vN(LR):T==='b'?mlCard(LR)+vB():temaCard()+atlCard()+vD());
   try{auAtualiza()}catch(e){}   // confere acerto/erro das milhares de cada horário já sorteado
   try{if(T==='a'&&!window.__subScrollOk){const _y=+(LSG('subscroll:'+SUB)||0);if(_y>0)setTimeout(()=>scrollTo(0,_y),30);window.__subScrollOk=1}}catch(e){}
