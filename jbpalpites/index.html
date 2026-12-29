@@ -423,7 +423,7 @@ body.compacto main{padding-top:8px}
 <div class="ft-line hd-line"></div>
 <div id="diastatus" style="padding:8px 12px 0"></div>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.80.1</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.80.3</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -3293,11 +3293,10 @@ function pzSync(){
     const up=(k,v)=>{if(JSON.stringify(PZG[k])!==JSON.stringify(v)){PZG[k]=v;mud=true}};
     // log v2: [versao, 20 dezenas do app, acertos do app, sinal 1/0, acertos fixas, dezenas fixas, acertos aleatorias, dezenas aleatorias]
     // gravado ANTES do resultado quando possivel (proximo horario) e conferido depois; vai no backup em log_palpitao.
-    P.rows.slice(-900).forEach(r=>up(r.k,[PZ_V,r.dz,r.h,r.sg,r.fh,r.fx,r.rh,r.rz]));
+    P.rows.slice(-640).forEach(r=>up(r.k,[PZ_V,r.dz,r.h,r.sg,r.fh,r.fx,r.rh,r.rz]));
     if(P.nx.dz&&!has(P.nx.t.d,P.nx.t.s)&&!T.match(/^[dl]$/))up(P.nx.k,[PZ_V,P.nx.dz,null,P.nx.sg&&P.nx.sg.v?1:0,null,P.nx.fx,null,P.nx.rz]);
     const ks=Object.keys(PZG).sort();while(ks.length>650){delete PZG[ks.shift()];mud=true}
     if(mud){LSS('pzg',JSON.stringify(PZG));PZC=null}
-  if(data&&data.log_plano&&typeof data.log_plano==='object'){for(const k of Object.keys(data.log_plano)){const g=data.log_plano[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]:(1|5|7|10|12|15)$/.test(k)&&!PFG[k]&&Array.isArray(g)&&g[0]===PF_V&&[0,1,2,3].includes(g[1])&&[1,5,7,10,12,15].includes(g[2])&&typeof g[3]==='number'&&g[3]>0&&(g[4]===null||g[4]===0||g[4]===1)&&Array.isArray(g[5])&&g[5].length>=1&&g[5].length<=15&&g[5].every(v=>Number.isInteger(v)&&v>=0&&v<=24))PFG[k]=g}LSS('pfg',JSON.stringify(PFG))}
   }catch(e){}
 }
 function pfSync(R){
@@ -4114,6 +4113,7 @@ function commitJsonImport(data,plan){
   if(data&&data.log_palpitao&&typeof data.log_palpitao==='object'){for(const k of Object.keys(data.log_palpitao)){const g=data.log_palpitao[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]$/.test(k)&&!PZG[k]&&Array.isArray(g)&&g[0]===PZ_V&&Array.isArray(g[1])&&g[1].length===20&&g[1].every(v=>Number.isInteger(v)&&v>=0&&v<=99))PZG[k]=g}LSS('pzg',JSON.stringify(PZG));PZC=null}
   if(data&&Array.isArray(data.log_milhares)){data.log_milhares.forEach(g=>{if(g&&Number.isFinite(g.t)&&(g.b||g.m)&&!MLG.some(x=>x.t===g.t))MLG.push(mlNorm(g))});mlSave()}
   if(data&&Array.isArray(data.avisos_acima_do_acaso)){data.avisos_acima_do_acaso.forEach(v=>{if(v&&Number.isInteger(v.j)&&v.j>=0&&v.j<MOD.length&&typeof v.ini==='string'&&!AVL.some(a=>a.j===v.j&&a.ini===v.ini))AVL.push(v)});LSS('avl',JSON.stringify(AVL))}
+  if(data&&data.log_plano&&typeof data.log_plano==='object'){for(const k of Object.keys(data.log_plano)){const g=data.log_plano[k];if(/^\d{4}-\d{2}-\d{2}:[1-8]:(1|5|7|10|12|15)$/.test(k)&&!PFG[k]&&Array.isArray(g)&&g[0]===PF_V&&[0,1,2,3].includes(g[1])&&[1,5,7,10,12,15].includes(g[2])&&typeof g[3]==='number'&&g[3]>0&&(g[4]===null||g[4]===0||g[4]===1)&&Array.isArray(g[5])&&g[5].length>=1&&g[5].length<=15&&g[5].every(v=>Number.isInteger(v)&&v>=0&&v<=24))PFG[k]=g}LSS('pfg',JSON.stringify(PFG));PFCACHE=''}
   srcMergeImported(data&&data.proveniencia,plan.records);
   save();auto();toast(`${n} novos · ${f} completados · ${ig} já existiam (nada foi substituído)`);render();
 }
