@@ -478,7 +478,7 @@ addEventListener('load',sai);setTimeout(sai,6000)})();
 <div id="diastatus" style="padding:0"></div>
 <style>#diastatus:not(:empty){margin-top:14px}</style>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.84.2</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.87.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -3294,6 +3294,7 @@ function pzComp(st,k){
   return [F,H,A];
 }
 const PZ_W0=[.4,.3,.3],PZ_CN=['Frequência recente (100 sorteios)','Frequência neste horário (60 sorteios)','Atraso da dezena'],PZ_ZMIN=2.5,PZ_WN=200;
+const pzRank=(C,w)=>topN(C[0].map((_,z)=>w[0]*C[0][z]+w[1]*C[1][z]+w[2]*C[2][z]),100);
 const pzPick=(C,w)=>topN(C[0].map((_,z)=>w[0]*C[0][z]+w[1]*C[1][z]+w[2]*C[2][z]),20);
 // Pesos medidos: cada critério sozinho escolhe 20 dezenas por horário; na sorte são ~0,98 acerto por horário (dezena repetida conta uma vez).
 // Só entra no palpite o critério que ganhou do acaso com z ≥ 2,5; se nenhum ganhou, os pesos ficam fixos e o card avisa que não há vantagem comprovada.
@@ -3332,7 +3333,7 @@ function pzRun(){
       const C=pzComp(st,k),lg=PZG[k],dz=lg&&lg[0]===PZ_V&&Array.isArray(lg[1])&&lg[1].length===20?lg[1].slice():pzPick(C,pzWts(cs).w),
             h=pzHits(dz,x.m),w=(PZ_PAGA[h]||0),rz=pzRand(k),rh=pzHits(rz,x.m);
       const fx=pzFixas(),fh=pzHits(fx,x.m),sg=pzSinal(rows);
-      rows.push({d:x.d,s:x.s,k,dz,h,w,rh,rw:(PZ_PAGA[rh]||0),rz,fx,fh,fw:(PZ_PAGA[fh]||0),m:dzs,sg:sg.v?1:0,sgA:sg.a,sgB:sg.b});
+      rows.push({d:x.d,s:x.s,k,rk:x.d>=sh(today(),-59)?pzRank(C,pzWts(cs).w):null,dz,h,w,rh,rw:(PZ_PAGA[rh]||0),rz,fx,fh,fw:(PZ_PAGA[fh]||0),m:dzs,sg:sg.v?1:0,sgA:sg.a,sgB:sg.b});
       C.forEach((c,i)=>{cs[i].h+=pzHits(topN(c,20),x.m);cs[i].n++});   // cada critério sozinho, para medir se ganha do acaso
     }
     // atualiza o que o sistema "sabe" depois do sorteio
@@ -3343,7 +3344,7 @@ function pzRun(){
   }
   const t=nextSlot(),tk=t.d+':'+t.s;
   const lg=PZG[tk],nx={t,k:tk,dz:lg&&lg[0]===PZ_V&&Array.isArray(lg[1])&&lg[1].length===20&&!has(t.d,t.s)?lg[1].slice():(st.n>=PZ_MIN?pzPick(pzComp(st,tk),pzWts(cs).w):null)};
-  nx.fx=pzFixas();nx.rz=pzRand(tk);curS=t.s;nx.sg=pzSinal(rows);PZC={key,rows,nx,wt:pzWts(cs),cs};return PZC;
+  nx.rk=st.n>=PZ_MIN?pzRank(pzComp(st,tk),pzWts(cs).w):null;nx.fx=pzFixas();nx.rz=pzRand(tk);curS=t.s;nx.sg=pzSinal(rows);PZC={key,rows,nx,wt:pzWts(cs),cs};return PZC;
 }
 // Guarda no log o que foi mostrado (próximo horário) e o resultado conferido; vai para o backup JSON em log_palpitao.
 function pzSync(){
@@ -3419,6 +3420,28 @@ function pzHonesto(){
   const pc=i=>n?Math.round(L.reduce((a,v)=>a+(PZ_PAGA[v[i]]||0),0)/n*100)+'%':'—';
   return `<div class="sub" style="margin-top:10px"><b>✅ Placar honesto</b> (${n} horários gravados antes do resultado)<br>🧠 ${pc(2)} · 📌 ${pc(4)} · 🎲 ${pc(6)} · sorte pura ≈ 89%<br>${n<300?'Poucos dados: ainda não dá para concluir nada.':'Compare com 89%; diferença pequena ainda pode ser sorte.'}</div>`;
 }
+// Mais jogos (simulação): jogo 1 = as 20 do método; os outros saem das dezenas restantes, sem repetir
+let PZJ=Math.min(5,Math.max(1,+LSG('pzj')||1));
+function setPZJ(n){PZJ=n;LSS('pzj',String(n));render()}
+// cada modo segue a própria lógica: App = próximas do ranking · Fixas = blocos sempre iguais · Aleatórias = novo sorteio a cada horário
+function pzJogos(base,rk,seed){
+  const usa=new Set(base),r=(rk||Array.from({length:100},(_,i)=>i)).filter(z=>!usa.has(z));
+  if(!rk){const g=rngS('jogos:'+seed);for(let i=r.length-1;i>0;i--){const j=Math.floor(g()*(i+1));[r[i],r[j]]=[r[j],r[i]]}}
+  const J=[base];for(let n=1;n<PZJ;n++)J.push(r.slice((n-1)*20,n*20));return J;
+}
+function pzMulti(cur,gd,nx){
+  const seed=r=>PZM==='fix'?'fix:'+cur.prox.join():r.k,rk=r=>PZM==='app'?r.rk:null,rs=v=>(v<0?'−':v>0?'+':'')+'R$ '+Math.abs(v).toFixed(2).replace('.',',');
+  const conta=r=>{let w=0;for(const z of pzJogos(r.Z,rk(r),seed(r)))w+=(PZ_PAGA[pzHits(z,r.m)]||0);return(w-PZJ)*PZV};
+  const dia=cur.rows.filter(r=>r.d===gd.d&&(PZM!=='app'||r.rk)).sort((a,b)=>a.s-b.s),ini=sh(today(),-29);
+  const linhas=dia.map(r=>{const v=conta(r);return `<div style="display:flex;justify-content:space-between;padding:8px 10px;margin-top:4px;border-radius:8px;${v>0?'background:#1f8f55;color:#fff':''}"><b class="num">${slotTime(r.d,r.s)}</b><b class="num" style="${v>0?'':'color:#ff6b6b'}">${rs(v)}</b></div>`}).join('');
+  const t30=cur.rows.filter(r=>r.d>=ini).map(conta),soma=dia.reduce((a,r)=>a+conta(r),0);
+  const prox=cur.prox&&(PZM!=='app'||nx.rk)?pzJogos(cur.prox,rk(nx),seed(nx)).map((z,i)=>`<button class="g" style="width:100%;margin-top:4px" onclick="copiaGrupos('${pzFmt(z)}')">📋 Copiar jogo ${i+1}</button>`).join(''):'';
+  return `<div style="margin-top:16px"><b>🎟️ Mais jogos (simulação · ${cur.ic} ${cur.nm})</b>
+  <div class="seg" style="margin:8px 0">${[1,2,3,4,5].map(n=>`<button class="${PZJ===n?'on':''}" onclick="setPZJ(${n})">${n*20}</button>`).join('')}</div>
+  <div class="sub" style="margin:0">${PZJ} ${PZJ>1?'jogos':'jogo'} por horário · sem repetir · ${{app:'jogos seguintes são as próximas do ranking do App',fix:'sempre os mesmos jogos em todos os horários',ale:'sorteados de novo a cada horário'}[PZM]}</div>${prox}${linhas}
+  <div style="display:flex;justify-content:space-between;padding:8px 10px"><b>Saldo do dia</b><b class="num">${rs(soma)}</b></div>
+  <div class="sub" style="margin:0">30 dias: ${t30.filter(v=>v>0).length} verdes em ${t30.length} horários (pela sorte: cerca de ${Math.round(t30.length*[5,10.1,15.1,20.2,25.2][PZJ-1]/100)}) · saldo ${rs(t30.reduce((a,v)=>a+v,0))}</div></div>`;
+}
 function pzCard(R){
   const P=pzRun(),td=today(),all=P.rows,nx=P.nx;
   const fm=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -3468,6 +3491,7 @@ function pzCard(R){
   const totais=ord.length?tl('Gastou',t=>`<span class="num">${fm(t.g)}</span>`)+tl('Ganhou',t=>`<span class="num">${fm(t.w)}</span>`)+tl('Saldo',t=>`<span class="num"><b style="color:${cor(t.w-t.g)}">${sgn(t.w-t.g)}</b></span>`):'';
   const dayHtml=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px"><button class="g" style="min-width:52px" onclick="mvPZ(1)" aria-label="Dia anterior" ${PZI>=dias.length-1?'disabled':''}>◀</button><div style="text-align:center"><b>${gd.d===td?'Hoje · ':''}${dt}</b><div class="sub">acertos e saldo por horário</div></div><button class="g" style="min-width:52px" onclick="mvPZ(-1)" aria-label="Dia seguinte" ${PZI<=0?'disabled':''}>▶</button></div>
   <div style="${grid};font-size:12px;opacity:.7"><span>Hora</span><span>🧠 App</span><span>📌 Fixas</span><span>🎲 Aleat.</span></div>${linhas||'<div class="sub">Sem resultado neste dia ainda.</div>'}${ord.length?tl('Saldo',t=>`<span class="num" style="padding:0 8px"><b style="color:${t.w>t.g?'#3ecf7a':cor(t.w-t.g)}">${sgn(t.w-t.g)}</b></span>`)+'<div class="sub" style="margin:4px 0 0">🟩 Verde = ganhou (3 ou mais acertos). Com 0, 1 ou 2 não paga.</div>':''}
+  ${pzMulti(cur,gd,nx)}
   ${lines?`<details class="more" ${OP.pzd?'open':''} ontoggle="OP.pzd=this.open"><summary>Ver as dezenas de cada horário (${cur.nm})</summary>${lines}</details>`:''}`;
   // placar prospectivo: so horarios cujo sinal foi gravado no log v2 ANTES do resultado (comparacao honesta verde x vermelho x acaso)
   const prosp=all.filter(r=>PZG[r.k]&&PZG[r.k][0]===PZ_V&&Array.isArray(PZG[r.k][3])===false&&typeof PZG[r.k][3]==='number');
