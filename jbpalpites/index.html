@@ -476,8 +476,9 @@ addEventListener('load',sai);setTimeout(sai,6000)})();
 <header onclick="toca()" role="button" aria-label="Trocar bichinho e frase"><div class="lgw"><div class="logo" id="lg"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="45" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-2" fill="#201803">Le</text><circle cx="51" cy="14" r="4" fill="#201803"/></svg></div><button id="led" type="button" onclick="event.stopPropagation();ledToque()" aria-live="polite"><i></i><span>verificando…</span></button></div><div><h1>Palpite do <span>Le</span></h1><div class="sub" id="sb"></div></div><button class="gear" id="gr" onclick="event.stopPropagation();go('d')" aria-label="Dados, backup e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div class="ft-line hd-line"></div>
 <div id="diastatus" style="padding:0"></div>
+<style>#diastatus:not(:empty){margin-top:14px}</style>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.84.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.84.2</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -3458,14 +3459,15 @@ function pzCard(R){
   // ganho/perda de cada extração, nos três modos
   const K=[['h','w',()=>true],['fh','fw',()=>true],['rh','rw',()=>true]];
   const grid='display:grid;grid-template-columns:.9fr 1fr 1fr 1fr;gap:6px;padding:8px 0;border-top:1px solid var(--ln);font-size:14px;align-items:center';
-  const cel=(sd,sub)=>`<span class="num"><b style="color:${cor(sd)}">${sgn(sd)}</b><small class="mu" style="display:block;font-size:11px">${sub}</small></span>`;
+  // verde = o horário pagou (saldo positivo)
+  const cel=(sd,sub)=>`<span class="num" style="display:block;padding:4px 8px;border-radius:8px;${sd>0?'background:#1f8f55;color:#fff':''}"><b style="color:${sd>0?'#fff':sd<0?'#ff6b6b':'inherit'}">${sgn(sd)}</b><small style="display:block;font-size:11px;${sd>0?'color:#fff':'opacity:.65'}">${sub}</small></span>`;
   const ord=gd.L.slice().sort((a,b)=>a.s-b.s);
   const linhas=ord.map(r=>`<div style="${grid}"><span><b class="num">${slotTime(r.d,r.s)}</b></span>${K.map(([hk,wk,ok])=>ok(r)?cel((r[wk]-1)*PZV,r[hk]+(r[hk]===1?' acerto':' acertos')):'<span class="mu">—</span>').join('')}</div>`).join('');
   const tot=K.map(([hk,wk,ok])=>{const L=ord.filter(ok),g=L.length*PZV,w=L.reduce((s,r)=>s+r[wk]*PZV,0);return{n:L.length,g,w}});
   const tl=(lb,f)=>`<div style="${grid}"><b>${lb}</b>${tot.map(t=>t.n?f(t):'<span class="mu">—</span>').join('')}</div>`;
   const totais=ord.length?tl('Gastou',t=>`<span class="num">${fm(t.g)}</span>`)+tl('Ganhou',t=>`<span class="num">${fm(t.w)}</span>`)+tl('Saldo',t=>`<span class="num"><b style="color:${cor(t.w-t.g)}">${sgn(t.w-t.g)}</b></span>`):'';
   const dayHtml=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px"><button class="g" style="min-width:52px" onclick="mvPZ(1)" aria-label="Dia anterior" ${PZI>=dias.length-1?'disabled':''}>◀</button><div style="text-align:center"><b>${gd.d===td?'Hoje · ':''}${dt}</b><div class="sub">acertos e saldo por horário</div></div><button class="g" style="min-width:52px" onclick="mvPZ(-1)" aria-label="Dia seguinte" ${PZI<=0?'disabled':''}>▶</button></div>
-  <div style="${grid};font-size:12px;opacity:.7"><span>Hora</span><span>🧠 App</span><span>📌 Fixas</span><span>🎲 Aleat.</span></div>${linhas||'<div class="sub">Sem resultado neste dia ainda.</div>'}${ord.length?tl('Saldo',t=>`<span class="num"><b style="color:${cor(t.w-t.g)}">${sgn(t.w-t.g)}</b></span>`):''}
+  <div style="${grid};font-size:12px;opacity:.7"><span>Hora</span><span>🧠 App</span><span>📌 Fixas</span><span>🎲 Aleat.</span></div>${linhas||'<div class="sub">Sem resultado neste dia ainda.</div>'}${ord.length?tl('Saldo',t=>`<span class="num" style="padding:0 8px"><b style="color:${t.w>t.g?'#3ecf7a':cor(t.w-t.g)}">${sgn(t.w-t.g)}</b></span>`)+'<div class="sub" style="margin:4px 0 0">🟩 Verde = ganhou (3 ou mais acertos). Com 0, 1 ou 2 não paga.</div>':''}
   ${lines?`<details class="more" ${OP.pzd?'open':''} ontoggle="OP.pzd=this.open"><summary>Ver as dezenas de cada horário (${cur.nm})</summary>${lines}</details>`:''}`;
   // placar prospectivo: so horarios cujo sinal foi gravado no log v2 ANTES do resultado (comparacao honesta verde x vermelho x acaso)
   const prosp=all.filter(r=>PZG[r.k]&&PZG[r.k][0]===PZ_V&&Array.isArray(PZG[r.k][3])===false&&typeof PZG[r.k][3]==='number');
