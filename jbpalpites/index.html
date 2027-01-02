@@ -478,7 +478,7 @@ addEventListener('load',sai);setTimeout(sai,6000)})();
 <div id="diastatus" style="padding:0"></div>
 <style>#diastatus:not(:empty){margin-top:14px}</style>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.88.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.89.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -3424,6 +3424,8 @@ function pzHonesto(){
 let PZJ=Math.min(5,Math.max(1,+LSG('pzj')||1));
 function setPZJ(n){PZJ=n;LSS('pzj',String(n));render()}
 // cada modo segue a própria lógica: App = próximas do ranking · Fixas = blocos sempre iguais · Aleatórias = novo sorteio a cada horário
+let PZX='';
+function verPZ(k){PZX=PZX===k?'':k;render()}
 function pzJogos(base,rk,seed){
   const usa=new Set(base),r=(rk||Array.from({length:100},(_,i)=>i)).filter(z=>!usa.has(z));
   if(!rk){const g=rngS('jogos:'+seed);for(let i=r.length-1;i>0;i--){const j=Math.floor(g()*(i+1));[r[i],r[j]]=[r[j],r[i]]}}
@@ -3480,18 +3482,26 @@ function pzCard(R){
     for(const z of pzJogos(base,m==='app'?r.rk:null,m==='fix'?'fix:'+fx0:r.k)){const h=pzHits(z,r.m),pg=PZ_PAGA[h]||0;w+=pg;best=Math.max(best,h);if(pg)v++}
     return{sd:(w-PZJ)*PZV,best,v};
   };
-  const linhas=ord.map(r=>`<div style="${grid}"><span><b class="num">${slotTime(r.d,r.s)}</b></span>${M.map(m=>{const c=calc(r,m);return c?cel(c.sd,(PZJ>1?'melhor: ':'')+c.best+(c.best===1?' acerto':' acertos')):'<span class="mu">—</span>'}).join('')}</div>`).join('');
+  const NM={app:'🧠 App',fix:'📌 Fixas',ale:'🎲 Aleatórias'};
+  // dezenas de um horário já sorteado: todos os jogos, com os acertos marcados
+  const abre=r=>{
+    const [k,m]=PZX.split('|');if(k!==r.k||!calc(r,m))return'';
+    const set=new Set(r.m),base=m==='app'?r.dz:m==='fix'?r.fx:r.rz;
+    return `<div style="padding:10px;margin:0 0 8px;border:1px solid var(--gd);border-radius:12px"><b>${NM[m]} · ${slotTime(r.d,r.s)}</b><div class="sub" style="margin:4px 0">Saiu ${r.m.map(pad).join(' ')} · toque no jogo para copiar</div>${pzJogos(base,m==='app'?r.rk:null,m==='fix'?'fix:'+fx0:r.k).map((z,i)=>{const h=pzHits(z,r.m);return `<div onclick="copiaGrupos('${pzFmt(z)}')" style="cursor:pointer;margin-top:8px"><div style="font-size:13px;${h>=3?'color:#3ecf7a;font-weight:800':''}">Jogo ${i+1} · ${h} ${h===1?'certa':'certas'}</div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${z.slice().sort((a,b)=>a-b).map(d=>`<span class="num" style="padding:3px 6px;border-radius:6px;background:${set.has(d)?'#1f8f55;color:#fff;font-weight:800':'var(--s2)'}">${pad(d)}</span>`).join('')}</div></div>`}).join('')}</div>`;
+  };
+  const linhas=ord.map(r=>`<div style="${grid}"><span><b class="num">${slotTime(r.d,r.s)}</b></span>${M.map(m=>{const c=calc(r,m);return c?`<div role="button" tabindex="0" style="cursor:pointer" onclick="verPZ('${r.k}|${m}')">${cel(c.sd,c.best+(c.best===1?' certa':' certas'))}</div>`:'<span class="mu">—</span>'}).join('')}</div>${abre(r)}`).join('');
   const resumo=L=>M.map(m=>{const c=L.map(r=>calc(r,m)).filter(Boolean);return{n:c.length,sd:c.reduce((a,x)=>a+x.sd,0),v:c.filter(x=>x.v).length}});
   const dia=resumo(ord),mes=resumo(all.filter(r=>r.d>=sh(td,-29)));
   const tl=(lb,T,f)=>`<div style="${grid}"><b>${lb}</b>${T.map(t=>`<span class="num" style="padding:0 8px">${t.n?f(t):'—'}</span>`).join('')}</div>`;
   const sal=t=>`<b style="color:${t.sd>0?'#3ecf7a':cor(t.sd)}">${sgn(t.sd)}</b>`;
   const prox=PZM==='app'?nx.dz:PZM==='fix'?nx.fx:nx.rz;
-  const copias=PZJ>1&&prox&&(PZM!=='app'||nx.rk)?`<div class="sub" style="margin:0 0 4px">Copiar para ${slotTime(nx.t.d,nx.t.s)} · ${cur.ic} ${cur.nm}</div><div style="display:flex;gap:6px">${pzJogos(prox,PZM==='app'?nx.rk:null,PZM==='fix'?'fix:'+fx0:nx.k).map((z,i)=>`<button class="g" style="flex:1;min-width:0;padding:10px 0" onclick="copiaGrupos('${pzFmt(z)}')">📋 ${i+1}</button>`).join('')}</div>`:'';
+  const botoes=prox&&(PZJ===1||PZM!=='app'||nx.rk)?`<div style="display:flex;gap:6px">${pzJogos(prox,PZM==='app'?nx.rk:null,PZM==='fix'?'fix:'+fx0:nx.k).map((z,i)=>`<button class="g" style="flex:1;min-width:0;padding:10px 0" onclick="copiaGrupos('${pzFmt(z)}')">📋 ${i+1}</button>`).join('')}</div>`:'';
+  const copias=`<div class="sub" style="margin:8px 0 4px">Copiar para ${slotTime(nx.t.d,nx.t.s)}: escolha o modo</div><div class="seg" style="margin:0 0 6px">${M.map(m=>`<button class="${PZM===m?'on':''}" onclick="setPZM('${m}')">${NM[m]}</button>`).join('')}</div>${botoes}`;
   const qtd=`<div class="sub" style="margin:10px 0 4px">Quantas dezenas jogar por horário (simulação)</div><div class="seg" style="margin:0 0 8px">${[1,2,3,4,5].map(n=>`<button class="${PZJ===n?'on':''}" onclick="setPZJ(${n})">${n*20}</button>`).join('')}</div>${copias}`;
   const dayHtml=`${qtd}<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px"><button class="g" style="min-width:52px" onclick="mvPZ(1)" aria-label="Dia anterior" ${PZI>=dias.length-1?'disabled':''}>◀</button><div style="text-align:center"><b>${gd.d===td?'Hoje · ':''}${dt}</b><div class="sub">acertos e saldo por horário</div></div><button class="g" style="min-width:52px" onclick="mvPZ(-1)" aria-label="Dia seguinte" ${PZI<=0?'disabled':''}>▶</button></div>
   <div style="${grid};font-size:12px;opacity:.7"><span>Hora</span><span>🧠 App</span><span>📌 Fixas</span><span>🎲 Aleat.</span></div>${linhas||'<div class="sub">Sem resultado neste dia ainda.</div>'}${ord.length?tl('Dia',dia,sal):''}${tl('30 dias',mes,sal)}${tl('Verdes',mes,t=>t.v)}
-  <div class="sub" style="margin:4px 0 0">🟩 Verde = o horário deu lucro (3 ou mais acertos em um jogo). "Verdes" conta os últimos 30 dias.</div>
-  ${lines?`<details class="more" ${OP.pzd?'open':''} ontoggle="OP.pzd=this.open"><summary>Ver as dezenas de cada horário (${cur.nm})</summary>${lines}</details>`:''}`;
+  <div class="sub" style="margin:4px 0 0">🟩 Verde = o horário deu lucro (3 ou mais acertos em um jogo). "Verdes" conta os últimos 30 dias. <b>Toque num valor para ver as dezenas.</b></div>
+`;
   // placar prospectivo: so horarios cujo sinal foi gravado no log v2 ANTES do resultado (comparacao honesta verde x vermelho x acaso)
   const prosp=all.filter(r=>PZG[r.k]&&PZG[r.k][0]===PZ_V&&Array.isArray(PZG[r.k][3])===false&&typeof PZG[r.k][3]==='number');
   const pfin=L=>{const g=L.length*PZV,w=L.reduce((a,r)=>a+r.w,0);return{n:L.length,g,w,sd:w-g,med:L.length?L.reduce((a,r)=>a+r.h,0)/L.length:0}};
