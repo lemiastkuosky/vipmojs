@@ -478,7 +478,7 @@ addEventListener('load',sai);setTimeout(sai,6000)})();
 <div id="diastatus" style="padding:0"></div>
 <style>#diastatus:not(:empty){margin-top:14px}</style>
 <main id="v"></main>
-<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.89.0</span></footer>
+<footer><div class="ft-line"></div><div class="ft-txt">Criado por <b>Le Miastkuosky</b></div><span class="ft-ver">v1.90.0</span></footer>
 <div id="t" role="status" aria-live="polite"></div>
 <button id="atl" hidden onclick="shAtl()"></button>
 <button id="atlx" hidden onclick="fecharAtalho()" aria-label="Esconder atalho">✕</button>
@@ -3424,7 +3424,8 @@ function pzHonesto(){
 let PZJ=Math.min(5,Math.max(1,+LSG('pzj')||1));
 function setPZJ(n){PZJ=n;LSS('pzj',String(n));render()}
 // cada modo segue a própria lógica: App = próximas do ranking · Fixas = blocos sempre iguais · Aleatórias = novo sorteio a cada horário
-let PZX='';
+let PZX='',PZSEL=0;
+function verJogo(i,t){PZSEL=i;render();copiaGrupos(t)}
 function verPZ(k){PZX=PZX===k?'':k;render()}
 function pzJogos(base,rk,seed){
   const usa=new Set(base),r=(rk||Array.from({length:100},(_,i)=>i)).filter(z=>!usa.has(z));
@@ -3495,8 +3496,11 @@ function pzCard(R){
   const tl=(lb,T,f)=>`<div style="${grid}"><b>${lb}</b>${T.map(t=>`<span class="num" style="padding:0 8px">${t.n?f(t):'—'}</span>`).join('')}</div>`;
   const sal=t=>`<b style="color:${t.sd>0?'#3ecf7a':cor(t.sd)}">${sgn(t.sd)}</b>`;
   const prox=PZM==='app'?nx.dz:PZM==='fix'?nx.fx:nx.rz;
-  const botoes=prox&&(PZJ===1||PZM!=='app'||nx.rk)?`<div style="display:flex;gap:6px">${pzJogos(prox,PZM==='app'?nx.rk:null,PZM==='fix'?'fix:'+fx0:nx.k).map((z,i)=>`<button class="g" style="flex:1;min-width:0;padding:10px 0" onclick="copiaGrupos('${pzFmt(z)}')">📋 ${i+1}</button>`).join('')}</div>`:'';
-  const copias=`<div class="sub" style="margin:8px 0 4px">Copiar para ${slotTime(nx.t.d,nx.t.s)}: escolha o modo</div><div class="seg" style="margin:0 0 6px">${M.map(m=>`<button class="${PZM===m?'on':''}" onclick="setPZM('${m}')">${NM[m]}</button>`).join('')}</div>${botoes}`;
+  const jg=prox&&(PZJ===1||PZM!=='app'||nx.rk)?pzJogos(prox,PZM==='app'?nx.rk:null,PZM==='fix'?'fix:'+fx0:nx.k):[];
+  const sel=Math.min(PZSEL,jg.length-1);
+  const botoes=jg.length>1?`<div style="display:flex;gap:6px;margin-bottom:6px">${jg.map((z,i)=>`<button class="g" style="flex:1;min-width:0;padding:10px 0;${i===sel?'border-color:var(--gd);color:var(--gd)':''}" onclick="verJogo(${i},'${pzFmt(z)}')">Jogo ${i+1}</button>`).join('')}</div>`:'';
+  const vejo=jg.length?`<div role="button" tabindex="0" onclick="copiaGrupos('${pzFmt(jg[sel])}')" style="cursor:pointer;border:1px solid var(--gd);border-radius:12px;padding:10px"><div class="sub" style="margin:0 0 6px">${jg.length>1?'Jogo '+(sel+1)+' · ':''}toque para copiar</div><div class="num" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center;font-size:20px;font-weight:700;user-select:text;-webkit-user-select:text">${pzFmt(jg[sel]).split(' ').map(d=>`<span>${d}</span>`).join('')}</div></div>`:'';
+  const copias=`<div class="sub" style="margin:8px 0 4px">Suas dezenas para ${slotTime(nx.t.d,nx.t.s)}</div><div class="seg" style="margin:0 0 6px">${M.map(m=>`<button class="${PZM===m?'on':''}" onclick="setPZM('${m}')">${NM[m]}</button>`).join('')}</div>${botoes}${vejo}${novas}`;
   const qtd=`<div class="sub" style="margin:10px 0 4px">Quantas dezenas jogar por horário (simulação)</div><div class="seg" style="margin:0 0 8px">${[1,2,3,4,5].map(n=>`<button class="${PZJ===n?'on':''}" onclick="setPZJ(${n})">${n*20}</button>`).join('')}</div>${copias}`;
   const dayHtml=`${qtd}<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px"><button class="g" style="min-width:52px" onclick="mvPZ(1)" aria-label="Dia anterior" ${PZI>=dias.length-1?'disabled':''}>◀</button><div style="text-align:center"><b>${gd.d===td?'Hoje · ':''}${dt}</b><div class="sub">acertos e saldo por horário</div></div><button class="g" style="min-width:52px" onclick="mvPZ(-1)" aria-label="Dia seguinte" ${PZI<=0?'disabled':''}>▶</button></div>
   <div style="${grid};font-size:12px;opacity:.7"><span>Hora</span><span>🧠 App</span><span>📌 Fixas</span><span>🎲 Aleat.</span></div>${linhas||'<div class="sub">Sem resultado neste dia ainda.</div>'}${ord.length?tl('Dia',dia,sal):''}${tl('30 dias',mes,sal)}${tl('Verdes',mes,t=>t.v)}
@@ -3517,12 +3521,10 @@ function pzCard(R){
   const vv=n<300?`${n} horários conferidos até agora. Só dá para opinar com 300 ou mais. Voltou ${f0(roi)}% do gasto (na sorte pura volta cerca de ${f0(PZ_ACASO*100)}%).`
     :z>=2.5&&roi>=100?`Acima da sorte: voltou ${f0(roi)}% do gasto e acerta ${fz2(ft.med)} por horário (acaso ${fz2(PZ_MU)}).`
     :`Dentro da sorte: voltou ${f0(roi)}% do gasto e acerta ${fz2(ft.med)} por horário (acaso ${fz2(PZ_MU)}).`;
-  return `<div class="card" data-pz="1"><div class="sectionhead"><h2>🎰 Palpitão</h2><span class="pillnote">20 dezenas</span></div>
-  <div class="sub">Escolha como jogar as 20 dezenas (00 a 99). R$ 1 paga 800 com 5 acertos, 80 com 4 e 8 com 3.</div>
-  ${seg}<div class="sub" style="margin:0 0 8px">${cur.ds}</div>
-  ${proxH}${semafPz}${novas}
-  <div class="v" style="margin:10px 0">${vv}</div>
-  ${dayHtml}${placar}${prospHtml}
+  return `<div class="card" data-pz="1"><div class="sectionhead"><h2>🎰 Palpitão</h2><span class="pillnote">${PZJ*20} dezenas</span></div>
+  <div class="sub">Cada jogo tem 20 dezenas. R$ 1 paga 800 com 5 acertos, 80 com 4 e 8 com 3.</div>
+  ${dayHtml}
+  <div class="v" style="margin:10px 0">${vv}</div>${placar}${prospHtml}
   <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><b>💰 Valor por palpite</b><label class="sub" style="margin:0;display:flex;align-items:center;gap:6px">R$<input inputmode="decimal" value="${String(PZV).replace('.',',')}" onchange="setPZV(this.value)" style="width:64px;min-height:38px;padding:0 8px;text-align:center"></label></div>
   <div class="sub" style="margin-top:8px">Todos os métodos ficam no mesmo nível: nenhum garante acerto, e a sorte pura devolve cerca de R$ ${fm(PZ_ACASO)} por R$ 1.</div></div>`;
 }
